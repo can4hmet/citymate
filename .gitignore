@@ -14,3 +14,10 @@ Thumbs.db
 # Supabase local state
 supabase/.branches/
 supabase/.temp/
+
+# Generated: graphify knowledge graph (rebuild with `graphify update app`)
+graphify-out/
+**/graphify-out/
+
+# Python bytecode from skill scripts
+__pycache__/

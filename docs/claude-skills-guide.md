@@ -2,9 +2,20 @@
 
 Bu dosya, bu makinede kurulu Claude Code plugin'lerinin/skill'lerinin CityMate ile ilgisini belgeler; böylece bu projede çalışan herhangi bir oturum (bu dahil, ve eşzamanlı çalışan diğer alt-ajan/oturum) hangi aracın ne zaman kullanılacağını bilir. Envanter 2026-08-05'te bu makinedeki `C:\Users\can\.claude\plugins\` altından çıkarıldı; tek kayıtlı marketplace `claude-plugins-official` (resmi Anthropic marketplace).
 
-## "Graphify" bulunamadı
+## Graphify — kuruldu (2026-08-05)
 
-Bu isimde bir plugin/skill ne kurulu plugin önbelleğinde (`plugins/cache`) ne de kayıtlı tek marketplace'in (`claude-plugins-official`) kataloğunda mevcut — case-insensitive arama dahil "graph" içeren tek eşleşme yok. Muhtemel açıklamalar: (a) farklı bir isimle kastedilmiş olabilir, (b) henüz kurulmamış/farklı bir marketplace'te olabilir, (c) codebase-memory-mcp'nin kullandığı bilgi *grafiği* (knowledge graph) ile karıştırılmış olabilir — o bir plugin değil, zaten bu oturumda aktif bir MCP sunucusu (`mcp__codebase-memory-mcp__*` araçları). Kastedilen başka bir şeyse (tam isim, nereden görüldüğü, bir GitHub reposu vb.) belirtilirse `claude plugin marketplace add <kaynak>` ile o marketplace eklenip aranabilir — bu adım bana açık bir kaynak/URL verilmeden atılamaz.
+Graphify resmi Claude Code marketplace'inde **değil**; bağımsız bir açık kaynak proje ([Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify), PyPI paket adı `graphifyy`). Bu yüzden ilk taramada bulunamamıştı; internetten bulunup kuruldu.
+
+**Ne yapar:** Kod tabanını (ve istenirse dokümanları) tree-sitter ile yerel olarak ayrıştırıp sorgulanabilir bir bilgi grafiğine çevirir. Amaç, ajanların dosyaları körlemesine grep'lemek yerine önce grafiği okuyup çok daha küçük ve isabetli bir bağlam almasıdır.
+
+**Bu makinedeki kurulum:**
+- `pip install graphifyy` (v0.9.33, Python 3.14). Kurulum `C:\Users\can\AppData\Local\Python\pythoncore-3.14-64\Scripts` altına `graphify.exe` bırakır; bu dizin PATH'te olmadığı için **kullanıcı PATH'ine** eklendi (sistem PATH'ine dokunulmadı; önceki değer `%TEMP%\user_path_backup_before_graphify.txt` dosyasına yedeklendi).
+- `graphify install --project --platform claude` ile **projeye özel** kuruldu: `.claude/skills/graphify/`, `.claude/CLAUDE.md`, ve `.claude/settings.json` içine `PreToolUse` hook'ları (Bash|Grep ve Read|Glob öncesi grafiği kontrol eder). Kök `CLAUDE.md`'nin **sonuna** 10 satırlık bir kullanım bölümü eklendi — ürün spesifikasyonunun içeriğine dokunulmadı.
+- Grafik `graphify update app` ile üretildi: 490 düğüm, 674 kenar, 31 topluluk. Çıktı (`app/graphify-out/`) üretilmiş dosya olduğu için gitignore'landı; yeniden üretmek için `graphify update app` yeterli (AST-only, API anahtarı/maliyet gerektirmez).
+
+**Sınır:** Kod dışı içerik (PDF, görsel, doküman) için semantik çıkarım bir LLM backend'i ister; `/graphify` skill'i üzerinden çalıştırıldığında Claude Code oturumunun modelini kullanır, ayrı anahtar gerekmez. Saf kod indekslemesi tamamen yereldir.
+
+**codebase-memory-mcp ile ilişkisi:** İkisi de bilgi grafiği kurar ve işlevleri örtüşür. Bu projenin SessionStart hook'u codebase-memory-mcp'yi öncelikli kılıyor; çakışma durumunda o esas alınır, graphify tamamlayıcı olarak (özellikle `graphify path` / `graphify explain` gibi ilişki sorguları için) kullanılır.
 
 ## Kurulu plugin'ler ve CityMate'teki rolü
 
