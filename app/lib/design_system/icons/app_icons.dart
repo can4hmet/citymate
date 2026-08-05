@@ -27,7 +27,7 @@ abstract final class AppIcons {
 
   // Empty-state variants.
   static const IconData emptyGeneric = LucideIcons.inbox;
-  static const IconData emptyError = LucideIcons.square;
+  static const IconData emptyError = LucideIcons.circleAlert;
   static const IconData emptyOffline = LucideIcons.wifiOff;
   static const IconData emptyNoResults = LucideIcons.eye;
   static const IconData emptyNoPermission = LucideIcons.listChecks;

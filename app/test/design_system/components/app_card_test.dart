@@ -40,4 +40,25 @@ void main() {
 
     expect(find.byType(InkWell), findsNothing);
   });
+
+  testWidgets('renders an accent bar when accentColor is provided', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        const AppCard(
+          accentColor: Colors.teal,
+          child: Text('Kart'),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('app-card-accent-bar')), findsOneWidget);
+  });
+
+  testWidgets('renders no accent bar by default', (tester) async {
+    await tester.pumpWidget(_wrap(const AppCard(child: Text('Kart'))));
+
+    expect(find.byKey(const ValueKey('app-card-accent-bar')), findsNothing);
+  });
 }

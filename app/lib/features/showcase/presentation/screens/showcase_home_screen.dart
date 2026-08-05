@@ -1,5 +1,6 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
@@ -23,12 +24,17 @@ class ShowcaseHomeScreen extends ConsumerWidget {
     final reducedMotion = context.reducedMotion;
 
     final grid = GridView.builder(
-      padding: const EdgeInsets.all(AppSpacing.space2),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.space2,
+        AppSpacing.space1,
+        AppSpacing.space2,
+        AppSpacing.space2,
+      ),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         mainAxisSpacing: AppSpacing.space2,
         crossAxisSpacing: AppSpacing.space2,
-        childAspectRatio: 1.2,
+        childAspectRatio: 0.74,
       ),
       itemCount: ShowcaseCategory.values.length,
       itemBuilder: (context, index) {
@@ -65,7 +71,30 @@ class ShowcaseHomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: reducedMotion ? grid : AnimationLimiter(child: grid),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.space2,
+              AppSpacing.space1,
+              AppSpacing.space2,
+              0,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Renk, tipografi ve bileşenlerin canlı kütüphanesi',
+                style: context.typography.bodySmall.copyWith(
+                  color: context.colors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: reducedMotion ? grid : AnimationLimiter(child: grid),
+          ),
+        ],
+      ),
     );
   }
 

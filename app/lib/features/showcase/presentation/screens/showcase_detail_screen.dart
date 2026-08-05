@@ -1,3 +1,4 @@
+import 'package:citymate/core/utils/accessible_foreground.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/cards/app_card.dart';
@@ -38,12 +39,21 @@ class ShowcaseDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Hero(
-                tag: category.heroTag,
-                child: Icon(
-                  category.icon,
-                  size: 40,
-                  color: context.colors.accent,
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: category.accentColor,
+                  shape: BoxShape.circle,
+                ),
+                child: Hero(
+                  tag: category.heroTag,
+                  child: Icon(
+                    category.icon,
+                    size: 20,
+                    color: accessibleForegroundFor(category.accentColor),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.space2),
@@ -340,28 +350,40 @@ class _LoadingStatesDemoState extends State<_LoadingStatesDemo> {
           ),
         ),
         const SizedBox(height: AppSpacing.space3),
-        const AppEmptyState(
-          variant: AppEmptyStateVariant.empty,
-          title: 'Henüz favori yok',
-          message: 'Beğendiğin işletmeleri favorilere ekle.',
+        const AppCard(
+          variant: AppCardVariant.outlined,
+          child: AppEmptyState(
+            variant: AppEmptyStateVariant.empty,
+            title: 'Henüz favori yok',
+            message: 'Beğendiğin işletmeleri favorilere ekle.',
+          ),
         ),
-        const Divider(),
-        const AppEmptyState(
-          variant: AppEmptyStateVariant.error,
-          title: 'Bir şeyler ters gitti',
-          message: 'Lütfen tekrar deneyin.',
+        const SizedBox(height: AppSpacing.space1),
+        const AppCard(
+          variant: AppCardVariant.outlined,
+          child: AppEmptyState(
+            variant: AppEmptyStateVariant.error,
+            title: 'Bir şeyler ters gitti',
+            message: 'Lütfen tekrar deneyin.',
+          ),
         ),
-        const Divider(),
-        const AppEmptyState(
-          variant: AppEmptyStateVariant.offline,
-          title: 'İnternet bağlantısı yok',
-          message: 'Bağlantı geldiğinde içerik otomatik güncellenir.',
+        const SizedBox(height: AppSpacing.space1),
+        const AppCard(
+          variant: AppCardVariant.outlined,
+          child: AppEmptyState(
+            variant: AppEmptyStateVariant.offline,
+            title: 'İnternet bağlantısı yok',
+            message: 'Bağlantı geldiğinde içerik otomatik güncellenir.',
+          ),
         ),
-        const Divider(),
-        const AppEmptyState(
-          variant: AppEmptyStateVariant.noResults,
-          title: 'Sonuç bulunamadı',
-          message: 'Farklı bir arama terimi deneyin.',
+        const SizedBox(height: AppSpacing.space1),
+        const AppCard(
+          variant: AppCardVariant.outlined,
+          child: AppEmptyState(
+            variant: AppEmptyStateVariant.noResults,
+            title: 'Sonuç bulunamadı',
+            message: 'Farklı bir arama terimi deneyin.',
+          ),
         ),
       ],
     );
