@@ -43,9 +43,12 @@ class ShowcaseCategoryPreview extends StatelessWidget {
         ),
         ShowcaseCategory.inputs => _MiniField(colors: colors),
         ShowcaseCategory.loadingStates => _MiniSkeletonBars(colors: colors),
-        ShowcaseCategory.bottomSheets => _MiniSheetHandle(
-          color: accent,
-          surface: colors.elevatedSurface,
+        ShowcaseCategory.bottomSheets => Align(
+          alignment: Alignment.centerLeft,
+          child: _MiniSheetHandle(
+            color: accent,
+            surface: colors.elevatedSurface,
+          ),
         ),
         ShowcaseCategory.icons => _MiniIconRow(color: colors.textSecondary),
       },
@@ -101,22 +104,31 @@ class _MiniButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No `alignment:` on the Container — setting it makes the Container
+    // expand to the incoming constraints, which turned this specimen into
+    // a full-width call to action instead of a sample of one.
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
         height: 26,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
-        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(AppRadii.button),
         ),
-        child: Text(
-          'Buton',
-          style: context.typography.labelSmall.copyWith(
-            color: accessibleForegroundFor(color),
-            letterSpacing: 0,
-          ),
+        // A min-size Row centres the label vertically without the
+        // Container's expanding `alignment`.
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Buton',
+              style: context.typography.labelSmall.copyWith(
+                color: accessibleForegroundFor(color),
+                letterSpacing: 0,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -163,8 +175,11 @@ class _MiniField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Width-capped so it reads as a specimen of a field rather than an
+    // actual full-width input the reader might try to type into.
     return Container(
       height: 26,
+      width: 168,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1 + 2),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
@@ -230,10 +245,10 @@ class _MiniSheetHandle extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(height: 2, color: color),
+          SizedBox(width: 168, child: Container(height: 2, color: color)),
           Container(
             height: 28,
-            width: double.infinity,
+            width: 168,
             color: surface,
             alignment: Alignment.topCenter,
             padding: const EdgeInsets.only(top: AppSpacing.half),

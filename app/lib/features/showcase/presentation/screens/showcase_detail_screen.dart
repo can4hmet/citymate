@@ -1,4 +1,3 @@
-import 'package:citymate/core/utils/accessible_foreground.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/cards/app_card.dart';
@@ -28,10 +27,14 @@ class ShowcaseDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final category = ShowcaseCategory.fromSlug(categorySlug);
 
+    final colors = context.colors;
+    final stop = ShowcaseCategory.values.indexOf(category) + 1;
+
     // The Hero lives in the body, not AppBar's `leading` — overriding
     // `leading` would replace Flutter's automatic back button, breaking
     // navigation back to the showcase home screen.
     return Scaffold(
+      backgroundColor: colors.background,
       appBar: AppTopBar(title: category.title),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -39,24 +42,47 @@ class ShowcaseDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: category.accentColor,
-                  shape: BoxShape.circle,
-                ),
-                child: Hero(
-                  tag: category.heroTag,
-                  child: Icon(
-                    category.icon,
-                    size: 20,
-                    color: accessibleForegroundFor(category.accentColor),
+              // Arriving at a stop: the marker that travelled here from the
+              // index, the section's position on the line, and a full-bleed
+              // rule. A different rhythm from the home screen's rail on
+              // purpose — §1.2 asks for variety between screens.
+              Row(
+                children: [
+                  Hero(
+                    tag: category.heroTag,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.background,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: colors.accentStrong,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Icon(
+                        category.icon,
+                        size: 14,
+                        color: colors.accentStrong,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: AppSpacing.space1),
+                  Text(
+                    'DURAK ${stop.toString().padLeft(2, '0')} / '
+                    '${ShowcaseCategory.values.length}',
+                    style: context.typography.labelSmall.copyWith(
+                      color: colors.textTertiary,
+                      letterSpacing: 1.4,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.space2),
+              Container(height: 1.5, color: category.accentColor),
+              const SizedBox(height: AppSpacing.space3),
               switch (category) {
                 ShowcaseCategory.colors => const _ColorsDemo(),
                 ShowcaseCategory.typography => const _TypographyDemo(),

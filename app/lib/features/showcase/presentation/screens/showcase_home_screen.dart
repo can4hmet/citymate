@@ -5,7 +5,8 @@ import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/showcase/presentation/showcase_category.dart';
-import 'package:citymate/features/showcase/presentation/widgets/showcase_category_card.dart';
+import 'package:citymate/features/showcase/presentation/widgets/city_boundary_header.dart';
+import 'package:citymate/features/showcase/presentation/widgets/showcase_legend_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
@@ -15,6 +16,11 @@ import 'package:go_router/go_router.dart';
 /// showcase proving the tokens, theming, and reusable components all work
 /// together end to end (see CLAUDE.md §1.6 "bitti tanımı" mapping in the
 /// increment plan). Not a real product screen.
+///
+/// Laid out as a map legend rather than a card grid: a [CityBoundaryHeader]
+/// states the product's thesis once, loudly, and everything under it is a
+/// quiet indexed list of specimens. §1.2 calls out repeated identical cards
+/// and icon+title tiles as the tells of templated work, so neither is used.
 class ShowcaseHomeScreen extends ConsumerWidget {
   const ShowcaseHomeScreen({super.key});
 
@@ -22,45 +28,45 @@ class ShowcaseHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeControllerProvider);
     final reducedMotion = context.reducedMotion;
+    final colors = context.colors;
+    const categories = ShowcaseCategory.values;
 
-    final grid = GridView.builder(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space2,
-        AppSpacing.space1,
-        AppSpacing.space2,
-        AppSpacing.space2,
-      ),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: AppSpacing.space2,
-        crossAxisSpacing: AppSpacing.space2,
-        childAspectRatio: 0.74,
-      ),
-      itemCount: ShowcaseCategory.values.length,
+    final list = ListView.builder(
+      padding: EdgeInsets.zero,
+      itemCount: categories.length + 2,
       itemBuilder: (context, index) {
-        final category = ShowcaseCategory.values[index];
-        final card = ShowcaseCategoryCard(
+        if (index == 0) return const CityBoundaryHeader();
+        if (index == categories.length + 1) {
+          return _LegendFooter(count: categories.length);
+        }
+
+        final position = index - 1;
+        final category = categories[position];
+        final row = ShowcaseLegendRow(
           category: category,
+          isFirst: position == 0,
+          isLast: position == categories.length - 1,
           onTap: () =>
               context.push(AppRoutes.showcaseDetailPath(category.slug)),
         );
 
-        if (reducedMotion) return card;
+        if (reducedMotion) return row;
 
-        return AnimationConfiguration.staggeredGrid(
-          position: index,
-          columnCount: 2,
-          duration: const Duration(milliseconds: 375),
-          child: ScaleAnimation(
-            scale: 0.9,
-            child: FadeInAnimation(child: card),
+        return AnimationConfiguration.staggeredList(
+          position: position,
+          duration: const Duration(milliseconds: 320),
+          child: SlideAnimation(
+            horizontalOffset: 24,
+            child: FadeInAnimation(child: row),
           ),
         );
       },
     );
 
     return Scaffold(
+      backgroundColor: colors.background,
       appBar: AppBar(
+        backgroundColor: colors.voidColor,
         title: const Text('Tasarım Sistemi'),
         actions: [
           IconButton(
@@ -71,30 +77,7 @@ class ShowcaseHomeScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.space2,
-              AppSpacing.space1,
-              AppSpacing.space2,
-              0,
-            ),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Renk, tipografi ve bileşenlerin canlı kütüphanesi',
-                style: context.typography.bodySmall.copyWith(
-                  color: context.colors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: reducedMotion ? grid : AnimationLimiter(child: grid),
-          ),
-        ],
-      ),
+      body: reducedMotion ? list : AnimationLimiter(child: list),
     );
   }
 
@@ -103,4 +86,38 @@ class ShowcaseHomeScreen extends ConsumerWidget {
     ThemeMode.light => AppIcons.themeLight,
     ThemeMode.system => AppIcons.themeSystem,
   };
+}
+
+/// Closes the line the way a legend closes: a terminus tick and the count
+/// of what was listed.
+class _LegendFooter extends StatelessWidget {
+  const _LegendFooter({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.space2,
+        0,
+        AppSpacing.space2,
+        AppSpacing.space4,
+      ),
+      child: Row(
+        children: [
+          Container(width: 12, height: 1.5, color: colors.border),
+          const SizedBox(width: AppSpacing.space1),
+          Text(
+            '$count BÖLÜM · HAT SONU',
+            style: context.typography.labelSmall.copyWith(
+              color: colors.textTertiary,
+              letterSpacing: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
