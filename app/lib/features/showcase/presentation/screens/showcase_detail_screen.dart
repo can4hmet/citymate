@@ -1,14 +1,17 @@
+import 'package:citymate/core/theme/app_palette_families.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/cards/app_card.dart';
 import 'package:citymate/design_system/components/chips/app_chip.dart';
 import 'package:citymate/design_system/components/feedback/app_empty_state.dart';
 import 'package:citymate/design_system/components/feedback/app_skeleton.dart';
+import 'package:citymate/design_system/components/glass/app_glass_button.dart';
+import 'package:citymate/design_system/components/glass/app_glass_surface.dart';
 import 'package:citymate/design_system/components/inputs/app_text_field.dart';
 import 'package:citymate/design_system/components/navigation/app_top_bar.dart';
 import 'package:citymate/design_system/components/sheets/app_bottom_sheet.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
-import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_home_screen.dart'
     show ShowcaseHomeScreen;
@@ -81,7 +84,7 @@ class ShowcaseDetailScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.space2),
-              Container(height: 1.5, color: category.accentColor),
+              Container(height: 1.5, color: colors.accentStrong),
               const SizedBox(height: AppSpacing.space3),
               switch (category) {
                 ShowcaseCategory.colors => const _ColorsDemo(),
@@ -92,6 +95,7 @@ class ShowcaseDetailScreen extends StatelessWidget {
                 ShowcaseCategory.loadingStates => const _LoadingStatesDemo(),
                 ShowcaseCategory.bottomSheets => const _BottomSheetsDemo(),
                 ShowcaseCategory.icons => const _IconsDemo(),
+                ShowcaseCategory.glass => const _GlassDemo(),
               },
             ],
           ),
@@ -155,22 +159,60 @@ class _ColorsDemo extends StatelessWidget {
         _Swatch('Marka (Pin Kırmızısı)', colors.brandPrimary),
         _Swatch('Vurgu (Turkuaz)', colors.accent),
         _Swatch('Premium (Altın)', colors.premiumGold),
-        const SizedBox(height: AppSpacing.space2),
+        const SizedBox(height: AppSpacing.space3),
         Text(
-          'Kategori Renkleri (Pin)',
-          style: context.typography.label.copyWith(color: colors.textSecondary),
+          'KATEGORİ PİNLERİ · EŞİT AĞIRLIK',
+          style: context.typography.labelSmall.copyWith(
+            color: colors.textTertiary,
+            letterSpacing: 1.2,
+          ),
         ),
-        const SizedBox(height: AppSpacing.space1),
-        const _Swatch('Eczane', AppColors.categoryPharmacy),
-        const _Swatch('Restoran', AppColors.categoryRestaurant),
-        const _Swatch('Market', AppColors.categoryMarket),
-        const _Swatch('Hastane', AppColors.categoryHospital),
-        const _Swatch('Berber / Kuaför', AppColors.categoryBarber),
-        const _Swatch('Kafe', AppColors.categoryCafe),
+        const SizedBox(height: AppSpacing.half),
+        Text(
+          'Altısı da tek bir açıklık ve tek bir doygunlukta türetildi; '
+          'yalnızca ton değişir. Böylece hiçbiri diğerinden fazla bağırmaz.',
+          style: context.typography.bodySmall.copyWith(
+            color: colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        _Swatch('Eczane', colors.categories.pharmacy),
+        _Swatch('Kafe', colors.categories.cafe),
+        _Swatch('Restoran', colors.categories.restaurant),
+        _Swatch('Market', colors.categories.market),
+        _Swatch('Hastane', colors.categories.hospital),
+        _Swatch('Berber / Kuaför', colors.categories.barber),
+        const SizedBox(height: AppSpacing.space3),
+        Text(
+          'ULAŞIM HATLARI · BİR TON DAHA SAKİN',
+          style: context.typography.labelSmall.copyWith(
+            color: colors.textTertiary,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.half),
+        Text(
+          'Bir hat, bir pinden çok daha geniş alan kaplar; bu yüzden '
+          'doygunluğu bir kademe düşüktür.',
+          style: context.typography.bodySmall.copyWith(
+            color: colors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        for (final mode in TransitMode.values)
+          _Swatch(_transitLabel(mode), colors.transit.of(mode)),
       ],
     );
   }
 }
+
+String _transitLabel(TransitMode mode) => switch (mode) {
+  TransitMode.minibus => 'Minibüs / Dolmuş',
+  TransitMode.bus => 'Otobüs',
+  TransitMode.sea => 'Deniz ulaşımı',
+  TransitMode.metro => 'Metro',
+  TransitMode.tram => 'Tramvay',
+};
 
 class _TypographyDemo extends StatelessWidget {
   const _TypographyDemo();
@@ -477,6 +519,97 @@ class _IconsDemo extends StatelessWidget {
                 ),
               )
               .toList(),
+        ),
+      ],
+    );
+  }
+}
+
+class _GlassDemo extends StatelessWidget {
+  const _GlassDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return ShowcaseSection(
+      title: 'Cam Yüzeyler',
+      description:
+          'Cam yalnızca haritanın üstünde anlamlıdır: arkasındaki sokakları '
+          'bulanıklaştırıp bağlamı korur. Düz bir zeminde ise bedava değil '
+          '— sadece GPU harcar. Aşağıdaki panel gerçek içeriğin üstünde '
+          'duruyor; sağdaki ikinci panel aynı bileşenin buzlanma kapalı '
+          'hâli, zayıf donanım için geri çekilme yolu.',
+      children: [
+        SizedBox(
+          height: 168,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(AppRadii.card),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        colors.categories.hospital,
+                        colors.categories.barber,
+                        colors.categories.cafe,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: AppSpacing.space2,
+                right: AppSpacing.space2,
+                bottom: AppSpacing.space2,
+                child: AppGlassSurface(
+                  padding: const EdgeInsets.all(AppSpacing.space2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Mahalle Eczanesi',
+                        style: context.typography.heading.copyWith(
+                          color: colors.textPrimary,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        '0,4 km · Nöbetçi',
+                        style: context.typography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                right: AppSpacing.space2,
+                top: AppSpacing.space2,
+                child: AppGlassButton(
+                  label: 'UYDU',
+                  icon: AppIcons.loadingStates,
+                  onPressed: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        AppGlassSurface(
+          frosted: false,
+          padding: const EdgeInsets.all(AppSpacing.space2),
+          child: Text(
+            'Buzlanma kapalı: aynı bileşen, BackdropFilter yok.',
+            style: context.typography.bodySmall.copyWith(
+              color: colors.textSecondary,
+            ),
+          ),
         ),
       ],
     );

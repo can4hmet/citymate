@@ -1,4 +1,5 @@
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/components/glass/app_glass_surface.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
@@ -23,33 +24,38 @@ Future<T?> showAppBottomSheet<T>({
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: colors.surface,
+    backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(AppRadii.sheet),
       ),
     ),
-    builder: (sheetContext) => Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space2,
-        AppSpacing.space1,
-        AppSpacing.space2,
-        AppSpacing.space2,
+    builder: (sheetContext) => AppGlassSurface(
+      borderRadius: const BorderRadius.vertical(
+        top: Radius.circular(AppRadii.sheet),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.only(bottom: AppSpacing.space2),
-            decoration: BoxDecoration(
-              color: colors.border,
-              borderRadius: BorderRadius.circular(AppRadii.chip),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.space2,
+          AppSpacing.space1,
+          AppSpacing.space2,
+          AppSpacing.space2,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              margin: const EdgeInsets.only(bottom: AppSpacing.space2),
+              decoration: BoxDecoration(
+                color: colors.border,
+                borderRadius: BorderRadius.circular(AppRadii.chip),
+              ),
             ),
-          ),
-          builder(sheetContext),
-        ],
+            builder(sheetContext),
+          ],
+        ),
       ),
     ),
   );

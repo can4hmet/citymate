@@ -1,5 +1,7 @@
 import 'package:citymate/core/theme/app_color_scheme.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/components/glass/app_glass_button.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
@@ -42,8 +44,41 @@ class CityBoundaryHeader extends StatelessWidget {
             SizedBox(
               height: 152,
               width: double.infinity,
-              child: RepaintBoundary(
-                child: CustomPaint(painter: _CityBoundaryPainter(colors)),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _CityBoundaryPainter(colors),
+                      ),
+                    ),
+                  ),
+                  // The only place glass belongs: a control floating over
+                  // live map content, where blurring what is behind keeps
+                  // the map readable as context. §4 asks for exactly this
+                  // pair of toggles.
+                  Positioned(
+                    right: AppSpacing.space2,
+                    top: AppSpacing.space2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        AppGlassButton(
+                          label: 'SOKAK',
+                          icon: AppIcons.themeDark,
+                          selected: true,
+                          onPressed: () {},
+                        ),
+                        const SizedBox(height: AppSpacing.half),
+                        AppGlassButton(
+                          label: 'UYDU',
+                          icon: AppIcons.loadingStates,
+                          onPressed: () {},
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
             Padding(

@@ -1,8 +1,8 @@
 import 'package:citymate/core/theme/app_color_scheme.dart';
 import 'package:citymate/core/utils/accessible_foreground.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/components/glass/app_glass_surface.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
-import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/showcase/presentation/showcase_category.dart';
@@ -22,7 +22,10 @@ class ShowcaseCategoryPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final accent = category.accentColor;
+    // A specimen is coloured by what it *is*: a primary button is brand
+    // red, a selected chip is brand red, a sheet edge is the accent.
+    final brand = colors.brandPrimary;
+    final accent = colors.accentStrong;
 
     return SizedBox(
       height: 30,
@@ -32,13 +35,13 @@ class ShowcaseCategoryPreview extends StatelessWidget {
             colors.brandPrimary,
             colors.accent,
             colors.premiumGold,
-            AppColors.categoryMarket,
+            colors.categories.market,
           ],
         ),
         ShowcaseCategory.typography => _AaGlyph(color: colors.textPrimary),
-        ShowcaseCategory.buttons => _MiniButton(color: accent),
+        ShowcaseCategory.buttons => _MiniButton(color: brand),
         ShowcaseCategory.cardsChips => _MiniChips(
-          color: accent,
+          color: brand,
           colors: colors,
         ),
         ShowcaseCategory.inputs => _MiniField(colors: colors),
@@ -51,6 +54,10 @@ class ShowcaseCategoryPreview extends StatelessWidget {
           ),
         ),
         ShowcaseCategory.icons => _MiniIconRow(color: colors.textSecondary),
+        ShowcaseCategory.glass => Align(
+          alignment: Alignment.centerLeft,
+          child: _MiniGlass(colors: colors, accent: accent),
+        ),
       },
     );
   }
@@ -283,6 +290,47 @@ class _MiniIconRow extends StatelessWidget {
             child: Icon(glyph, size: 18, color: color),
           ),
       ],
+    );
+  }
+}
+
+/// A pane of glass over a colour field — the smallest honest picture of
+/// what the glass surface does.
+class _MiniGlass extends StatelessWidget {
+  const _MiniGlass({required this.colors, required this.accent});
+
+  final AppColorScheme colors;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 168,
+      height: 30,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                gradient: LinearGradient(
+                  colors: [accent, colors.categories.barber],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 30,
+            top: 5,
+            bottom: 5,
+            right: 12,
+            child: AppGlassSurface(
+              borderRadius: BorderRadius.circular(6),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

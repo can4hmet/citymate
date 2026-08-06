@@ -1,3 +1,4 @@
+import 'package:citymate/core/theme/app_palette_families.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -13,15 +14,17 @@ import 'package:flutter/material.dart';
 /// spec says the map is not dimmed but *absent*. [hairline] is a quieter
 /// rule than [border], for legend dividers and grid ticks.
 ///
-/// Light-mode contrast rule (computed against the spec's given hex values):
-/// [brandPrimary] (~3.1:1), [accent] (~1.7:1) and [premiumGold] (~1.6:1) all
-/// fail WCAG body-text contrast as thin text/icon strokes on light
-/// surfaces, but reach ~9-9.4:1 when used as a *filled background* under
-/// lightTextPrimary-colored foreground text. Consuming components must
-/// therefore only use these three as fill colors (chip/badge/button
-/// backgrounds, pin/icon fills ≥24px) in light mode, never as small text or
-/// thin icon strokes directly on the light background/surface. Dark mode
-/// has no such restriction (11:1+ against near-black surfaces).
+/// Light-mode rule for the brand tier. Measured against the light
+/// background, [brandPrimary] is 3.01:1, [accent] 1.71:1 and [premiumGold]
+/// 1.57:1 — all three fail as ink there, though they are fine as *fills*
+/// carrying dark text. So in light mode the brand tier may only be a filled
+/// background, never small text or a thin stroke; reach for [accentStrong]
+/// when the accent has to behave like ink. Dark mode has no such
+/// restriction (5.5:1 to 10.5:1 against the dark background).
+///
+/// [categories] and [transit] carry their own theme-appropriate values and
+/// clear the 3:1 graphical threshold in both themes; see [AppColors] for
+/// how the whole palette is derived.
 @immutable
 class AppColorScheme extends ThemeExtension<AppColorScheme> {
   const AppColorScheme({
@@ -38,6 +41,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     required this.accent,
     required this.accentStrong,
     required this.premiumGold,
+    required this.categories,
+    required this.transit,
   });
 
   factory AppColorScheme.dark() => const AppColorScheme(
@@ -54,6 +59,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     accent: AppColors.accent,
     accentStrong: AppColors.accent,
     premiumGold: AppColors.premiumGold,
+    categories: AppCategoryColors.dark(),
+    transit: AppTransitColors.dark(),
   );
 
   factory AppColorScheme.light() => const AppColorScheme(
@@ -70,6 +77,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     accent: AppColors.accent,
     accentStrong: AppColors.accentStrongLight,
     premiumGold: AppColors.premiumGold,
+    categories: AppCategoryColors.light(),
+    transit: AppTransitColors.light(),
   );
 
   /// Outside the city boundary — deliberately not "dimmed map" but empty.
@@ -95,6 +104,12 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
   final Color accentStrong;
   final Color premiumGold;
 
+  /// Pin colours, looked up by [BusinessCategory].
+  final AppCategoryColors categories;
+
+  /// Line colours, looked up by [TransitMode].
+  final AppTransitColors transit;
+
   @override
   AppColorScheme copyWith({
     Color? voidColor,
@@ -110,6 +125,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     Color? accent,
     Color? accentStrong,
     Color? premiumGold,
+    AppCategoryColors? categories,
+    AppTransitColors? transit,
   }) {
     return AppColorScheme(
       voidColor: voidColor ?? this.voidColor,
@@ -125,6 +142,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
       accent: accent ?? this.accent,
       accentStrong: accentStrong ?? this.accentStrong,
       premiumGold: premiumGold ?? this.premiumGold,
+      categories: categories ?? this.categories,
+      transit: transit ?? this.transit,
     );
   }
 
@@ -145,6 +164,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
       accent: Color.lerp(accent, other.accent, t)!,
       accentStrong: Color.lerp(accentStrong, other.accentStrong, t)!,
       premiumGold: Color.lerp(premiumGold, other.premiumGold, t)!,
+      categories: categories.lerp(other.categories, t),
+      transit: transit.lerp(other.transit, t),
     );
   }
 }
