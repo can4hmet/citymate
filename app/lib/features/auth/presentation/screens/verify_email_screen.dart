@@ -62,7 +62,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   }
 
   Future<void> _resend() async {
-    if (_isSending || _secondsLeft > 0) return;
+    if (_isSending || _secondsLeft > 0 || widget.email.isEmpty) return;
     setState(() {
       _isSending = true;
       _failure = null;
@@ -91,77 +91,94 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     final colors = context.colors;
     final failure = _failure;
     final onCooldown = _secondsLeft > 0;
+    // A deep link can land here with no address — from an email client
+    // that mangled the URL, or a hand-typed link. Without one there is
+    // nothing to resend to, so the screen says so plainly and sends the
+    // user somewhere that works instead of showing an empty box and a
+    // button that would fail.
+    final hasEmail = widget.email.trim().isNotEmpty;
 
     return AuthScaffold(
       title: 'Gelen kutunuzu kontrol edin',
-      subtitle:
-          'Hesabınızı etkinleştirmek için size bir doğrulama bağlantısı '
-          'gönderdik. Bağlantıya tıkladıktan sonra giriş yapabilirsiniz.',
+      subtitle: hasEmail
+          ? 'Hesabınızı etkinleştirmek için size bir doğrulama bağlantısı '
+                'gönderdik. Bağlantıya tıkladıktan sonra giriş '
+                'yapabilirsiniz.'
+          : 'Hangi adrese gönderdiğimizi bu ekrandan okuyamıyoruz. Giriş '
+                'yapmayı deneyin: adresiniz doğrulanmamışsa oradan yeni bir '
+                'bağlantı isteyebilirsiniz.',
       // Back goes to sign-in, not into the sign-up form: the account
       // already exists, so returning to sign-up would only produce a
       // duplicate attempt.
       onBack: () => context.go(AppRoutes.signIn),
       children: [
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.space2),
-          decoration: BoxDecoration(
-            color: colors.surfaceMuted,
-            borderRadius: BorderRadius.circular(AppRadii.control),
+        if (!hasEmail) ...[
+          AppButton(
+            label: 'Giriş ekranına dön',
+            onPressed: () => context.go(AppRoutes.signIn),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'GÖNDERİLDİĞİ ADRES',
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: colors.textTertiary,
+        ] else ...[
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.space2),
+            decoration: BoxDecoration(
+              color: colors.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadii.control),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'GÖNDERİLDİĞİ ADRES',
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: colors.textTertiary,
+                  ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.half),
-              Text(
-                widget.email,
-                style: AppTextStyles.body.copyWith(
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w800,
+                const SizedBox(height: AppSpacing.half),
+                Text(
+                  widget.email,
+                  style: AppTextStyles.body.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        if (failure != null) ...[
-          AuthNotice(message: authFailureMessage(failure)),
-          const SizedBox(height: AppSpacing.space3),
-        ] else if (_sentOnce) ...[
-          const AuthNotice(
-            message: 'Doğrulama e-postası yeniden gönderildi.',
-            tone: AuthNoticeTone.success,
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.space3),
+          if (failure != null) ...[
+            AuthNotice(message: authFailureMessage(failure)),
+            const SizedBox(height: AppSpacing.space3),
+          ] else if (_sentOnce) ...[
+            const AuthNotice(
+              message: 'Doğrulama e-postası yeniden gönderildi.',
+              tone: AuthNoticeTone.success,
+            ),
+            const SizedBox(height: AppSpacing.space3),
+          ],
+          Text(
+            'E-posta birkaç dakika içinde gelmezse spam veya gereksiz klasörünü '
+            'kontrol edin.',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: colors.textTertiary,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space3),
+          AppButton(
+            label: onCooldown
+                ? 'Tekrar gönder ($_secondsLeft sn)'
+                : 'Doğrulama e-postasını tekrar gönder',
+            variant: AppButtonVariant.secondary,
+            isLoading: _isSending,
+            onPressed: onCooldown || _isSending ? null : _resend,
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          AppButton(
+            label: 'Giriş ekranına dön',
+            variant: AppButtonVariant.text,
+            onPressed: () => context.go(AppRoutes.signIn),
+          ),
         ],
-        Text(
-          'E-posta birkaç dakika içinde gelmezse spam veya gereksiz klasörünü '
-          'kontrol edin.',
-          style: AppTextStyles.bodySmall.copyWith(
-            color: colors.textTertiary,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space3),
-        AppButton(
-          label: onCooldown
-              ? 'Tekrar gönder ($_secondsLeft sn)'
-              : 'Doğrulama e-postasını tekrar gönder',
-          variant: AppButtonVariant.secondary,
-          isLoading: _isSending,
-          onPressed: onCooldown || _isSending ? null : _resend,
-        ),
-        const SizedBox(height: AppSpacing.space2),
-        AppButton(
-          label: 'Giriş ekranına dön',
-          variant: AppButtonVariant.text,
-          onPressed: () => context.go(AppRoutes.signIn),
-        ),
       ],
     );
   }

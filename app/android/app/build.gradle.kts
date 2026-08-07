@@ -7,7 +7,12 @@ plugins {
 
 android {
     namespace = "com.citymate.citymate"
-    compileSdk = flutter.compileSdkVersion
+    // Pinned rather than following flutter.compileSdkVersion:
+    // flutter_secure_storage 11 compiles against SDK 37, and Gradle refuses
+    // to build a project whose compileSdk is lower than any plugin's.
+    // Install it from Android Studio → SDK Manager if a build reports
+    // "Failed to find Platform SDK with path: platforms;android-37".
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

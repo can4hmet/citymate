@@ -15,15 +15,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// signs in on every launch — but it is now encrypted with a key the app
 /// cannot export.
 ///
-/// `encryptedSharedPreferences: true` moves Android off the plain XML file
-/// onto AndroidX EncryptedSharedPreferences, which encrypts both keys and
-/// values with a Keystore-held master key and keeps the result out of
-/// auto-backup.
-///
-/// The package is pinned to 9.x rather than the current 11.x: 11 compiles
-/// against Android SDK 37, which is not installable in this environment
-/// and blocks every device build. Worth revisiting once SDK 37 is
-/// available — 11 makes the same protection the default.
+/// Android takes the package default: as of flutter_secure_storage 11 that
+/// is AES-GCM data encryption under a Keystore-wrapped RSA key, which is
+/// what the old `encryptedSharedPreferences: true` flag used to opt into.
+/// The flag is gone in 11 because the protection became the default, not
+/// because it was dropped.
 ///
 /// iOS is pinned to `first_unlock` rather than the package default. The
 /// default (`unlocked`) makes the session unreadable while the phone is
@@ -36,7 +32,6 @@ class SecureSessionStorage extends LocalStorage {
   static const _key = 'citymate.supabase.session';
 
   static const _storage = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 
