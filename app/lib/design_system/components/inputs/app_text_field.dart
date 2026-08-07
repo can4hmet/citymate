@@ -80,7 +80,7 @@ class _AppTextFieldState extends State<AppTextField> {
                     : null,
               )
             : _isValid
-            ? Icon(Icons.check_circle, color: colors.accent)
+            ? Icon(Icons.check_circle, color: colors.brand)
             : null,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.space2,

@@ -39,7 +39,7 @@ class AppGlassButton extends StatelessWidget {
     final foreground = !enabled
         ? colors.textTertiary
         : selected
-        ? colors.accentStrong
+        ? colors.brand
         : colors.textPrimary;
 
     return Semantics(
@@ -49,12 +49,12 @@ class AppGlassButton extends StatelessWidget {
       label: label,
       child: AppGlassSurface(
         frosted: frosted,
-        borderRadius: BorderRadius.circular(AppRadii.chip),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onPressed,
-            borderRadius: BorderRadius.circular(AppRadii.chip),
+            borderRadius: BorderRadius.circular(AppRadii.pill),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
               child: Padding(

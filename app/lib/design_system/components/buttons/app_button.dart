@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
+import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:flutter/material.dart';
 
 enum AppButtonVariant { primary, secondary, text }
@@ -48,7 +49,7 @@ class AppButton extends StatelessWidget {
           );
 
     final constrainedChild = ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 52),
       child: Center(child: child),
     );
 
@@ -66,9 +67,9 @@ class AppButton extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             foregroundColor: context.colors.textPrimary,
             side: BorderSide(color: context.colors.border),
-            minimumSize: const Size(44, 44),
+            minimumSize: const Size(44, 52),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadii.control),
             ),
           ),
           child: constrainedChild,
@@ -82,9 +83,9 @@ class AppButton extends StatelessWidget {
   }
 
   Color _foregroundColor(BuildContext context) => switch (variant) {
-    AppButtonVariant.primary => Colors.white,
+    AppButtonVariant.primary => context.colors.onBrand,
     AppButtonVariant.secondary => context.colors.textPrimary,
-    AppButtonVariant.text => context.colors.accent,
+    AppButtonVariant.text => context.colors.brand,
   };
 }
 

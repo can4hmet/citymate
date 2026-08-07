@@ -28,13 +28,13 @@ class AppChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final fill = color ?? colors.brandPrimary;
+    final fill = color ?? colors.brand;
 
     final background = !enabled
-        ? colors.elevatedSurface.withValues(alpha: 0.5)
+        ? colors.surfaceMuted.withValues(alpha: 0.5)
         : selected
         ? fill
-        : colors.elevatedSurface;
+        : colors.surfaceMuted;
 
     final foreground = !enabled
         ? colors.textSecondary
@@ -50,7 +50,7 @@ class AppChip extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.chip),
+          borderRadius: BorderRadius.circular(AppRadii.pill),
           onTap: enabled ? () => onSelected(!selected) : null,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
@@ -60,7 +60,7 @@ class AppChip extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 color: background,
-                borderRadius: BorderRadius.circular(AppRadii.chip),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
                 border: Border.all(
                   color: selected ? fill : colors.border,
                 ),

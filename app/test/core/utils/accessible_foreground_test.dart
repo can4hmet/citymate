@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('picks a dark foreground for light accent colors', () {
-    expect(accessibleForegroundFor(AppColors.accent), Colors.black87);
-    expect(accessibleForegroundFor(AppColors.premiumGold), Colors.black87);
+    expect(accessibleForegroundFor(AppColors.categoryMarket), Colors.black87);
+    expect(accessibleForegroundFor(AppColors.premiumGoldDark), Colors.black87);
   });
 
   test('picks a white foreground for dark/saturated accent colors', () {

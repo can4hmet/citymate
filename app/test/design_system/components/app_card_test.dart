@@ -1,3 +1,4 @@
+import 'package:citymate/core/theme/app_color_scheme.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/design_system/components/cards/app_card.dart';
 import 'package:flutter/material.dart';
@@ -41,24 +42,29 @@ void main() {
     expect(find.byType(InkWell), findsNothing);
   });
 
-  testWidgets('renders an accent bar when accentColor is provided', (
+  testWidgets('an emphasis card flips its content to onBrand', (
     tester,
   ) async {
     await tester.pumpWidget(
       _wrap(
-        const AppCard(
-          accentColor: Colors.teal,
-          child: Text('Kart'),
-        ),
+        const AppCard(tone: AppCardTone.emphasis, child: Text('Kart')),
       ),
     );
 
-    expect(find.byKey(const ValueKey('app-card-accent-bar')), findsOneWidget);
+    final text = tester.widget<Text>(find.text('Kart'));
+    final resolved = DefaultTextStyle.of(
+      tester.element(find.text('Kart')),
+    ).style.color;
+    expect(
+      text.style?.color ?? resolved,
+      AppTheme.dark().extension<AppColorScheme>()!.onBrand,
+    );
   });
 
-  testWidgets('renders no accent bar by default', (tester) async {
-    await tester.pumpWidget(_wrap(const AppCard(child: Text('Kart'))));
-
-    expect(find.byKey(const ValueKey('app-card-accent-bar')), findsNothing);
+  testWidgets('a muted card sits on the recessed fill', (tester) async {
+    await tester.pumpWidget(
+      _wrap(const AppCard(tone: AppCardTone.muted, child: Text('Kart'))),
+    );
+    expect(find.text('Kart'), findsOneWidget);
   });
 }

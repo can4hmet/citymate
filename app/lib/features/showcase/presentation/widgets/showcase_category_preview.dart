@@ -24,16 +24,16 @@ class ShowcaseCategoryPreview extends StatelessWidget {
     final colors = context.colors;
     // A specimen is coloured by what it *is*: a primary button is brand
     // red, a selected chip is brand red, a sheet edge is the accent.
-    final brand = colors.brandPrimary;
-    final accent = colors.accentStrong;
+    final brand = colors.brand;
+    final accent = colors.brand;
 
     return SizedBox(
       height: 30,
       child: switch (category) {
         ShowcaseCategory.colors => _ColorDots(
           colors: [
-            colors.brandPrimary,
-            colors.accent,
+            colors.brand,
+            colors.brand,
             colors.premiumGold,
             colors.categories.market,
           ],
@@ -50,7 +50,7 @@ class ShowcaseCategoryPreview extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: _MiniSheetHandle(
             color: accent,
-            surface: colors.elevatedSurface,
+            surface: colors.surfaceMuted,
           ),
         ),
         ShowcaseCategory.icons => _MiniIconRow(color: colors.textSecondary),
@@ -121,7 +121,7 @@ class _MiniButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(AppRadii.button),
+          borderRadius: BorderRadius.circular(AppRadii.control),
         ),
         // A min-size Row centres the label vertically without the
         // Container's expanding `alignment`.
@@ -158,7 +158,7 @@ class _MiniChips extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled ? color : Colors.transparent,
         border: filled ? null : Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(AppRadii.chip),
+        borderRadius: BorderRadius.circular(AppRadii.pill),
       ),
       child: Text(
         label,
@@ -190,7 +190,7 @@ class _MiniField extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1 + 2),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.textField),
+        borderRadius: BorderRadius.circular(AppRadii.control),
         border: Border.all(color: colors.border, width: 1.5),
       ),
       child: Text(
@@ -264,7 +264,7 @@ class _MiniSheetHandle extends StatelessWidget {
               height: 4,
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(AppRadii.chip),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
               ),
             ),
           ),

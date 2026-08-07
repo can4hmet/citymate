@@ -54,7 +54,7 @@ class AppGlassSurface extends StatelessWidget {
     // A dark panel needs to stay dark to keep text legible over a bright
     // map; a light one needs the opposite. Opacity is high enough that the
     // panel reads as a surface, low enough that the map still shows.
-    final tint = colors.elevatedSurface.withValues(
+    final tint = colors.surfaceMuted.withValues(
       alpha: frosted ? (isDark ? 0.72 : 0.78) : 1,
     );
 

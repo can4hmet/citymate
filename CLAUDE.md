@@ -532,33 +532,55 @@ Paket boyutunu makul tutmak için harita detay seviyesi sınırlıdır. Çok bü
 ## 10. Tasarım Sistemi
 
 ### Genel İlke
-Varsayılan **koyu mod**; kullanıcı isterse açık moda geçer. Dil: sade, kart tabanlı, modern, sıradandan farklı. Aşağıdaki paletler **başlangıç noktasıdır**; nihai değerler [Kalite Standardı](#1-kalite-standardı-ve-yapım-kuralları) bölümündeki tasarım araştırmasıyla rafine edilir.
+Uygulama **hem açık hem koyu temayı** eksiksiz destekler. Açık tema esastır: soluk mavi-gri zemin, beyaz kartlar, lacivert vurgu blokları. Koyu tema bunun **tersidir**: lacivert zemin, yükseltilmiş lacivert kartlar, açık renkli vurgu bloğu.
 
-### Renk Paleti — Koyu Mod (Varsayılan)
+Dil: sade, ferah, kart tabanlı. **Arayüzde renk yoktur.** Her yüzey, çizgi ve etiket tek bir lacivert tonunun (OKLCH 258°) farklı açıklıklarıdır; marka rengi de aynı laciverttir. Bir şeyin öne çıkması gerekiyorsa bunu renkle değil **ağırlık, kontrast ve boşlukla** yapar.
 
-| Rol | Renk | Hex |
-|---|---|---|
-| Zemin — şehir dışı boş alan | Gece laciverti | `#0B0F17` |
-| Yüzey / kart | Koyu panel | `#121826` |
-| Yükseltilmiş yüzey | | `#1A2336` |
-| Kenarlık / çizgi | | `#243049` |
-| Ana metin | | `#EAEFF7` |
-| İkincil metin | | `#8A94A8` |
-| Marka (ana renk) | Pin kırmızısı | `#FF5A4E` |
-| Vurgu / aksiyon | Turkuaz | `#3DDCD0` |
-| **Premium aksanı** | Altın | `#F5C451` |
+**Renk veridir, süs değildir.** Renk yalnızca anlam taşıdığı yerde belirir: haritadaki kategori pinleri, ulaşım hatları, ve üç işlevsel durum (premium / hata / başarı). Hiçbir kart, buton, başlık veya ikon rozeti renkle boyanmaz.
 
-> Şehir sınırının dışı bu zemin rengiyle boş kalır; harita yalnızca şehrin içinde vardır.
+Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme `tools/palette/` altındadır ve kurallar `palette_system_test.dart` ile doğrulanır.
 
-### Renk Paleti — Açık Mod
+### Renk Paleti — Açık Tema
 
 | Rol | Hex |
 |---|---|
-| Zemin | `#F2F5F2` |
-| Kart | `#FFFFFF` |
-| Kenarlık | `#E3E8E4` |
-| Ana metin | `#16263D` |
-| İkincil metin | `#5E6B7E` |
+| Zemin — şehir dışı boş alan | `#E3E8EF` |
+| Sayfa zemini | `#F0F4F9` |
+| Kart / yüzey | `#FFFFFF` |
+| Sessiz dolgu (ikon butonu, çip) | `#E0E8F4` |
+| İnce çizgi | `#D8DEE7` |
+| Kenarlık | `#C7CEDA` |
+| Üçüncül metin | `#7C8797` |
+| İkincil metin | `#586679` |
+| Ana metin | `#122136` |
+| **Vurgu bloğu (marka)** | `#12233C` — üzerine beyaz |
+
+### Renk Paleti — Koyu Tema (açık temanın tersi)
+
+| Rol | Hex |
+|---|---|
+| Zemin — şehir dışı boş alan | `#030711` |
+| Sayfa zemini | `#09111D` |
+| Kart / yüzey | `#131C2A` |
+| Sessiz dolgu | `#1F2937` |
+| İnce çizgi | `#28313E` |
+| Kenarlık | `#384250` |
+| Üçüncül metin | `#6B7584` |
+| İkincil metin | `#99A2B0` |
+| Ana metin | `#F2F5FB` |
+| **Vurgu bloğu (marka)** | `#E9EDF4` — üzerine lacivert |
+
+> Vurgu bloğu ekranda **tek** olmalıdır. İkincisi eklendiği anda hiçbiri vurgu olmaktan çıkar.
+
+### İşlevsel Renkler — her birinin tek bir görevi var
+
+| Rol | Açık tema | Koyu tema |
+|---|---|---|
+| Premium işareti (kilit) | `#97750D` | `#D6B35A` |
+| Hata | `#AF3C3A` | `#E97871` |
+| Başarı | `#397949` | `#78B685` |
+
+Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
 ### Harita Temaları
 
@@ -569,52 +591,60 @@ Varsayılan **koyu mod**; kullanıcı isterse açık moda geçer. Dil: sade, kar
 | Neon Mor | `#120B22` | `#2E1C5E` | `#6A4ACF` | Premium |
 | Petrol Yeşili | `#0A1511` | `#0F4038` | `#2F6A55` | Premium |
 
-> Bu tablo yalnızca **Sokak görünümünün** renk temalarıdır. **Uydu** ayrı ve bağımsız bir görünüm eksenidir, renk teması almaz — gerçek uydu görüntüsü kullanılır (bkz. Kullanıcı Tarafında Neler Var → Harita Görünümü).
+> Bu tablo yalnızca **Sokak görünümünün** renk temalarıdır. **Uydu** ayrı ve bağımsız bir görünüm eksenidir, renk teması almaz.
 
 ### Kategori Renkleri — İşletmeler (Pin)
 
-| Kategori | Hex |
-|---|---|
-| Eczane | `#FF5A6E` |
-| Restoran | `#FBBF24` |
-| Market | `#34D399` |
-| Hastane | `#38BDF8` |
-| Berber / Kuaför | `#A78BFA` |
-| Kafe | `#F97316` |
+Altısı da tek bir açıklık ve tek bir doygunlukta türetilmiştir; yalnızca ton değişir. Böylece hiçbir kategori diğerinden fazla bağırmaz. Tonlar birbirinden en az 40°, marka renginden en az 29° uzaktır. Yalnızca harita pinlerinde ve filtre çiplerinde görünürler.
+
+| Kategori | Koyu tema | Açık tema |
+|---|---|---|
+| Eczane | `#C98BA8` | `#975A77` |
+| Kafe | `#C9926B` | `#966239` |
+| Restoran | `#9CA766` | `#6C7738` |
+| Market | `#6DAF8B` | `#3E805C` |
+| Hastane | `#64A7CD` | `#35789C` |
+| Berber / Kuaför | `#9D95D2` | `#6F67A0` |
 
 ### Ulaşım Renkleri — Hatlar (Çizgi)
 
-| Ulaşım Türü | Hex |
-|---|---|
-| Metro | `#5B7CFA` |
-| Tramvay | `#E0508F` |
-| Otobüs | `#8FB339` |
-| Minibüs / Dolmuş | `#B08968` |
-| Deniz ulaşımı | `#2E86AB` |
+Pinlerden bir kademe daha sakin: bir hat, bir pinden çok daha geniş alan kaplar.
 
-**Kural:** İşletmeler **pin**, ulaşım hatları **çizgi** biçimindedir; şekil farkı ikisini haritada ayırır. Kategori ve hat rengi haritada, filtre çipinde ve kartlarda **her yerde aynıdır** — kullanıcı renkten türü tanır. Premium öğeler altın (`#F5C451`) aksanla işaretlenir.
+| Ulaşım Türü | Koyu tema | Açık tema |
+|---|---|---|
+| Metro | `#778CB9` | `#50648E` |
+| Tramvay | `#A67CA1` | `#7C5578` |
+| Otobüs | `#8E905C` | `#676835` |
+| Minibüs / Dolmuş | `#B37D6B` | `#885645` |
+| Deniz ulaşımı | `#5299A1` | `#277078` |
+
+**Kural:** İşletmeler **pin**, ulaşım hatları **çizgi** biçimindedir; şekil farkı ikisini haritada ayırır. Kategori ve hat rengi haritada, filtre çipinde ve kartlarda **her yerde aynıdır** — kullanıcı renkten türü tanır.
 
 ### İkonlar
-Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir özel ikon seti** kullanılır; hepsi aynı çizgi kalınlığı, aynı köşe yumuşaklığı ve aynı optik boyutta olur.
+Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir ikon seti** kullanılır; hepsi aynı çizgi kalınlığı, aynı köşe yumuşaklığı ve aynı optik boyutta olur. İkonlar tek renklidir — arayüzdeki her ikon metin rengindedir, rozetlenmez.
 
 ### Tipografi
-- **Baloo 2** (700/800) — başlıklar ve marka. Yuvarlak hatlar, resmiyetten uzak ama düzenli ve güvenilir bir görünüm verir.
+- **Baloo 2** (700/800) — başlıklar ve marka.
 - **Manrope** (400–800) — gövde metni, etiket, buton.
-- İkisi de Türkçe karakterleri tam destekler.
+- İkisi de Türkçe karakterleri tam destekler ve uygulamaya gömülüdür (çevrimdışı çalışması için ağdan indirilmez).
 
 | Stil | Font / Ağırlık | Boyut |
 |---|---|---|
-| Display | Baloo 2 / 800 | 32–42 |
-| Başlık | Baloo 2 / 700 | 20–24 |
+| Display | Baloo 2 / 800 | 36–42 |
+| Başlık | Baloo 2 / 700 | 22–24 |
 | Gövde | Manrope / 500 | 14–16 |
 | Etiket | Manrope / 800 (büyük harf) | 11–12 |
 
+**İri sayı kalıbı:** Bir ölçüm (puan, mesafe, süre, ücret) küçük ve sessiz bir üst etiket, altında iri bir sayı, yanında birimi olarak yazılır. Sayıyı önemli kılan şey renk değil, etrafındaki sessizliktir.
+
 ### Bileşen Kuralları
-- Köşe yarıçapı: kartlar 18–22px, butonlar 13–16px, çipler tam yuvarlak.
+- Köşe yarıçapı öğenin boyutuyla ölçeklenir: küçük yüzeyler 12, buton ve girdiler 16, kartlar 24, hero kartlar 28, alt paneller 32, çipler tam yuvarlak.
+- Kartlar açık temada neredeyse görünmeyen yumuşak bir gölgeyle, koyu temada ince bir çizgiyle ayrılır.
 - Pin: damla biçimli, kategori renkli, ince beyaz kenarlık.
 - Hat çizgisi: ulaşım türü renginde, duraklar hat üzerinde küçük noktalarla işaretli.
 - Premium kilidi: kilitli özelliğin yanında küçük altın kilit ikonu.
-- Boşluk düzeni: 8'in katları.
+- Boşluk düzeni: 8'in katları (ikon-etiket mikro aralığı için tek istisna 4). Kart içi 24, bölümler arası 32.
+- **Cam yüzeyler** yalnızca haritanın üstünde yüzen panel ve kontrollerde kullanılır — arkasında bulanıklaştırılacak içerik yoksa cam bedava değildir, sadece GPU harcar. Düşük donanım için buzlanma kapatılabilir.
 - Harita altlığında yabancı işletme etiketi bulunmaz; her işletme CityMate'in kendi pinidir.
 - Şehir sınırı ince bir çizgiyle belirtilir; sınırın dışı boştur.
 

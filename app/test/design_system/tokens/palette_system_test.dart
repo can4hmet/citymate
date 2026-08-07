@@ -104,7 +104,7 @@ void main() {
       for (final category in BusinessCategory.values) {
         final pin = dark.categories.of(category);
         expect(
-          hueGap(pin, dark.brandPrimary),
+          hueGap(pin, dark.brand),
           greaterThan(12),
           reason: '${category.name} is too close to the brand red',
         );

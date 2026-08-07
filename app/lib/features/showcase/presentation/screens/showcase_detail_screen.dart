@@ -61,14 +61,14 @@ class ShowcaseDetailScreen extends StatelessWidget {
                         color: colors.background,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: colors.accentStrong,
+                          color: colors.brand,
                           width: 1.5,
                         ),
                       ),
                       child: Icon(
                         category.icon,
                         size: 14,
-                        color: colors.accentStrong,
+                        color: colors.brand,
                       ),
                     ),
                   ),
@@ -84,7 +84,7 @@ class ShowcaseDetailScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.space2),
-              Container(height: 1.5, color: colors.accentStrong),
+              Container(height: 1.5, color: colors.brand),
               const SizedBox(height: AppSpacing.space3),
               switch (category) {
                 ShowcaseCategory.colors => const _ColorsDemo(),
@@ -154,10 +154,10 @@ class _ColorsDemo extends StatelessWidget {
       children: [
         _Swatch('Zemin', colors.background),
         _Swatch('Yüzey', colors.surface),
-        _Swatch('Yükseltilmiş yüzey', colors.elevatedSurface),
+        _Swatch('Yükseltilmiş yüzey', colors.surfaceMuted),
         _Swatch('Kenarlık', colors.border),
-        _Swatch('Marka (Pin Kırmızısı)', colors.brandPrimary),
-        _Swatch('Vurgu (Turkuaz)', colors.accent),
+        _Swatch('Marka (Pin Kırmızısı)', colors.brand),
+        _Swatch('Vurgu (Turkuaz)', colors.brand),
         _Swatch('Premium (Altın)', colors.premiumGold),
         const SizedBox(height: AppSpacing.space3),
         Text(
@@ -315,7 +315,7 @@ class _CardsChipsDemoState extends State<_CardsChipsDemo> {
         ),
         const SizedBox(height: AppSpacing.space1),
         const AppCard(
-          variant: AppCardVariant.outlined,
+          tone: AppCardTone.muted,
           child: Text('Bu bir kenarlıklı karttır.'),
         ),
         const SizedBox(height: AppSpacing.space2),
@@ -419,7 +419,7 @@ class _LoadingStatesDemoState extends State<_LoadingStatesDemo> {
         ),
         const SizedBox(height: AppSpacing.space3),
         const AppCard(
-          variant: AppCardVariant.outlined,
+          tone: AppCardTone.muted,
           child: AppEmptyState(
             variant: AppEmptyStateVariant.empty,
             title: 'Henüz favori yok',
@@ -428,7 +428,7 @@ class _LoadingStatesDemoState extends State<_LoadingStatesDemo> {
         ),
         const SizedBox(height: AppSpacing.space1),
         const AppCard(
-          variant: AppCardVariant.outlined,
+          tone: AppCardTone.muted,
           child: AppEmptyState(
             variant: AppEmptyStateVariant.error,
             title: 'Bir şeyler ters gitti',
@@ -437,7 +437,7 @@ class _LoadingStatesDemoState extends State<_LoadingStatesDemo> {
         ),
         const SizedBox(height: AppSpacing.space1),
         const AppCard(
-          variant: AppCardVariant.outlined,
+          tone: AppCardTone.muted,
           child: AppEmptyState(
             variant: AppEmptyStateVariant.offline,
             title: 'İnternet bağlantısı yok',
@@ -446,7 +446,7 @@ class _LoadingStatesDemoState extends State<_LoadingStatesDemo> {
         ),
         const SizedBox(height: AppSpacing.space1),
         const AppCard(
-          variant: AppCardVariant.outlined,
+          tone: AppCardTone.muted,
           child: AppEmptyState(
             variant: AppEmptyStateVariant.noResults,
             title: 'Sonuç bulunamadı',

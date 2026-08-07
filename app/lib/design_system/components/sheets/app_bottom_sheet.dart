@@ -50,7 +50,7 @@ Future<T?> showAppBottomSheet<T>({
               margin: const EdgeInsets.only(bottom: AppSpacing.space2),
               decoration: BoxDecoration(
                 color: colors.border,
-                borderRadius: BorderRadius.circular(AppRadii.chip),
+                borderRadius: BorderRadius.circular(AppRadii.pill),
               ),
             ),
             builder(sheetContext),

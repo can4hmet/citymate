@@ -1,137 +1,114 @@
 import 'package:flutter/painting.dart';
 
-/// CityMate's palette, derived rather than picked.
+/// CityMate's palette: one navy, and colour only where colour is data.
 ///
-/// CLAUDE.md §10 states its tables are a starting point ("Aşağıdaki
-/// paletler **başlangıç noktasıdır**; nihai değerler ... tasarım
-/// araştırmasıyla rafine edilir"). Measuring the original values exposed
-/// three concrete faults, not just a matter of taste:
+/// The earlier palette was systematic but crowded — six category hues, five
+/// transit hues and a three-colour brand meant fourteen colours competing in
+/// the interface. Rigour is not the same as restraint. This revision keeps
+/// the rigour and adds the restraint:
 ///
-/// 1. **Five of the six category colours were stock Tailwind swatches**
-///    (`#FBBF24` amber-400, `#34D399` emerald-400, `#38BDF8` sky-400,
-///    `#A78BFA` violet-400, `#F97316` orange-500). They had been adopted,
-///    not chosen.
-/// 2. **They had no common weight.** In OKLCH their lightness ran from
-///    0.687 to 0.837 and their chroma from 0.139 to 0.203 — a 3.06x spread
-///    in relative luminance. On a dark map the restaurant pin glowed while
-///    the pharmacy pin sank, and `#F97316` (C=0.187) was the second most
-///    saturated colour in the product, which is why it read as shouting.
-/// 3. **Two pairs collided.** Pharmacy sat 11° from the brand red, so a
-///    category was nearly the brand colour; and restaurant sat 1.1° from
-///    the premium gold, so a category pin and a paid-feature badge were
-///    effectively the same colour.
+/// * **The interface is monochrome.** Every surface, rule and label is the
+///   same navy hue (258°) at a different lightness. The brand is that navy
+///   too, so there is no accent colour in the chrome at all. The old
+///   turquoise is gone entirely; it was the most decorative value in the
+///   system and served no job a shade of navy could not.
+/// * **Colour is data, never decoration.** Category and transit colours are
+///   still derived and still uniform within their family, but they appear
+///   only where they carry meaning — a pin on the map, a filter chip. They
+///   never tint a card, a button, a header or an icon badge.
+/// * **Three functional colours, one job each.** The premium golds mark a paid
+///   feature, [errorLight]/[errorDark] mark a failure, [successLight]/
+///   [successDark] mark a confirmation. None of them may be used for
+///   emphasis or flourish.
 ///
-/// Every value below is instead computed in OKLCH — a perceptually uniform
-/// space, so equal numeric steps look like equal visual steps — and then
-/// converted to sRGB, clamping chroma into gamut where needed. Three rules
-/// govern the whole system:
+/// The two themes are inverses rather than variations. In light mode the
+/// emphasis block is dark navy on a pale ground; in dark mode it is a pale
+/// block on a navy ground. [lightBrand] and [darkBrand] are that block, and
+/// each pairs with its own `onBrand` foreground.
 ///
-/// * **Loudness is assigned by role.** Brand carries the most chroma
-///   (0.145–0.165) because the brand should be the loudest thing. Category
-///   pins sit one tier down at a uniform 0.115. Transit lines sit lowest at
-///   0.095, because a line covers far more area than a pin and would
-///   otherwise dominate the map.
-/// * **Within a family nothing outshouts its siblings.** Every category
-///   shares one lightness and one chroma and differs only in hue, so the
-///   luminance spread is 1.12x instead of 3.06x. The same holds for
-///   transit at 1.11x.
-/// * **Hues are spaced at least 40° apart** inside a family, so six pins
-///   remain tellable apart at a glance.
-///
-/// Hue placement had to respect a hard budget: three brand hues each claim
-/// an exclusion zone, which leaves less room than six categories spaced 40°
-/// apart strictly need. So the categories were laid out to keep ≥29° from
-/// every brand hue as well as ≥40° from each other — pharmacy sits at 350°
-/// (a raspberry red, still reading as a pharmacy sign) rather than in the
-/// low reds where it would have shadowed the brand, and restaurant sits at
-/// 118° (a warm olive) rather than in the golds where it previously *was*
-/// the premium badge colour.
-///
-/// Neutrals are not grey. They are built on a single hue (250°) at
-/// near-zero chroma, which gives every surface the same faint night-blue
-/// cast — the product is a map at night.
-///
-/// Category and transit colours ship in two lightnesses. The hue and
-/// chroma — the identity — are identical; only lightness changes, so each
-/// stays legible against its own background. Measured minimums: 6.53:1 on
-/// the dark background, 3.56:1 on the light one, both clearing the 3:1
-/// threshold for graphical objects.
+/// Values are computed in OKLCH, which is perceptually uniform, so the
+/// lightness steps look evenly spaced rather than merely being evenly
+/// numbered. See `tools/palette/` for the derivation.
 abstract final class AppColors {
   const AppColors._();
 
-  // ── Neutrals — OKLCH hue 250, chroma ≤0.026 ──────────────────────────
-  /// Everything outside the city boundary: no map, no content, no light.
-  static const Color darkVoid = Color(0xFF050B11); // L 0.145
-  static const Color darkBackground = Color(0xFF0D151C); // L 0.190
-  static const Color darkSurface = Color(0xFF151E27); // L 0.232
-  static const Color darkElevatedSurface = Color(0xFF1F2933); // L 0.275
-  static const Color darkHairline = Color(0xFF29333D); // L 0.315
-  static const Color darkBorder = Color(0xFF3C4854); // L 0.395
-  static const Color darkTextTertiary = Color(0xFF65707B); // 3.64:1
-  static const Color darkTextSecondary = Color(0xFF95A0AB); // 6.92:1
-  static const Color darkTextPrimary = Color(0xFFEEF2F7); // 16.37:1
+  // ── Light — the reference reading: pale ground, white cards, navy ink ──
+  static const Color lightVoid = Color(0xFFE3E8EF);
+  static const Color lightBackground = Color(0xFFF0F4F9); // L 0.965
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightSurfaceMuted = Color(0xFFE0E8F4); // pale fills
+  static const Color lightHairline = Color(0xFFD8DEE7);
+  static const Color lightBorder = Color(0xFFC7CEDA);
+  static const Color lightTextTertiary = Color(0xFF7C8797); // 3.30:1
+  static const Color lightTextSecondary = Color(0xFF586679); // 5.29:1
+  static const Color lightTextPrimary = Color(0xFF122136); // 14.66:1
 
-  static const Color lightVoid = Color(0xFFE3E8EE); // L 0.930
-  static const Color lightBackground = Color(0xFFEFF3F7); // L 0.962
-  static const Color lightSurface = Color(0xFFFCFDFF); // L 0.995
-  static const Color lightElevatedSurface = Color(0xFFF5F8FB); // L 0.978
-  static const Color lightHairline = Color(0xFFDAE0E7); // L 0.905
-  static const Color lightBorder = Color(0xFFC5CDD6); // L 0.845
-  static const Color lightTextTertiary = Color(0xFF7C8793); // 3.28:1
-  static const Color lightTextSecondary = Color(0xFF525F6D); // 5.86:1
-  static const Color lightTextPrimary = Color(0xFF192837); // 13.45:1
+  /// The emphasis block in light mode: deep navy carrying white text.
+  static const Color lightBrand = Color(0xFF12233C); // 15.77:1 under white
+  static const Color lightOnBrand = Color(0xFFFFFFFF);
 
-  // ── Brand — the loudest tier, shared by both themes ──────────────────
-  /// Pin red, kept at the spec's hue (28°) but pulled back from C 0.203 to
-  /// 0.165: the original was near the edge of sRGB and read as neon.
-  static const Color brandPrimary = Color(0xFFE56356);
+  // ── Dark — the inverse: navy ground, pale emphasis ────────────────────
+  static const Color darkVoid = Color(0xFF030711);
+  static const Color darkBackground = Color(0xFF09111D); // L 0.175
+  static const Color darkSurface = Color(0xFF131C2A);
+  static const Color darkSurfaceMuted = Color(0xFF1F2937);
+  static const Color darkHairline = Color(0xFF28313E);
+  static const Color darkBorder = Color(0xFF384250);
+  static const Color darkTextTertiary = Color(0xFF6B7584); // 4.06:1
+  static const Color darkTextSecondary = Color(0xFF99A2B0); // 7.34:1
+  static const Color darkTextPrimary = Color(0xFFF2F5FB); // 17.33:1
 
-  /// Turquoise, hue 187°. 9.66:1 on the dark background.
-  static const Color accent = Color(0xFF4BCFC4);
+  /// The emphasis block in dark mode: a pale panel carrying navy text —
+  /// the exact inversion of [lightBrand].
+  static const Color darkBrand = Color(0xFFE9EDF4); // 13.43:1 under navy
+  static const Color darkOnBrand = Color(0xFF12233C);
 
-  /// Premium gold, hue 88°, the highest lightness in the system so a paid
-  /// feature reads as the brightest mark on screen.
-  static const Color premiumGold = Color(0xFFEBBE42);
+  // ── Functional — one job each, never decorative ───────────────────────
+  /// Marks a paid feature and nothing else (CLAUDE.md §10). Two
+  /// lightnesses, because a gold bright enough to read on navy measures
+  /// only 1.8:1 on the pale ground and the lock would vanish.
+  static const Color premiumGoldDark = Color(0xFFD6B35A); // 9.42:1 on dark
+  static const Color premiumGoldLight = Color(0xFF97750D); // 3.91:1 on light
 
-  /// [accent] darkened until it works as ink, not just as a fill.
-  ///
-  /// On the light background [accent] measures 1.71:1 — it fails both the
-  /// 4.5:1 text threshold and the 3:1 threshold for thin strokes, so in
-  /// light mode it may only be a filled background with dark text over it.
-  /// This variant holds the same hue at L 0.51 and measures 4.93:1.
-  static const Color accentStrongLight = Color(0xFF00766F);
+  static const Color errorLight = Color(0xFFAF3C3A); // 5.39:1 on light
+  static const Color errorDark = Color(0xFFE97871); // 6.66:1 on dark
+  static const Color successLight = Color(0xFF397949); // 4.75:1 on light
+  static const Color successDark = Color(0xFF78B685); // 7.96:1 on dark
 
-  // ── Category pins — uniform L 0.70 / C 0.115, hues ≥40° apart ────────
-  static const Color categoryPharmacy = Color(0xFFD480A8); // H 350
-  static const Color categoryCafe = Color(0xFFD48B52); // H 58
-  static const Color categoryRestaurant = Color(0xFF98A850); // H 118
-  static const Color categoryMarket = Color(0xFF58B483); // H 158
-  static const Color categoryHospital = Color(0xFF4BA9DB); // H 235
-  static const Color categoryBarber = Color(0xFF9D92E1); // H 290
+  // ── Category pins — map data only, never interface chrome ─────────────
+  // Uniform L/C within the family so no category outshouts another; hues
+  // ≥40° apart so six pins stay tellable apart. Chroma dropped from 0.115
+  // to 0.088 in this revision: these now sit beside a monochrome interface
+  // and no longer need to compete with it.
+  static const Color categoryPharmacy = Color(0xFFC98BA8); // H 350
+  static const Color categoryCafe = Color(0xFFC9926B); // H 58
+  static const Color categoryRestaurant = Color(0xFF9CA766); // H 118
+  static const Color categoryMarket = Color(0xFF6DAF8B); // H 158
+  static const Color categoryHospital = Color(0xFF64A7CD); // H 235
+  static const Color categoryBarber = Color(0xFF9D95D2); // H 290
 
-  // Same hue and chroma, L 0.585 — for light surfaces.
-  static const Color categoryPharmacyLight = Color(0xFFAE5D85);
-  static const Color categoryCafeLight = Color(0xFFAE692D);
-  static const Color categoryRestaurantLight = Color(0xFF76852B);
-  static const Color categoryMarketLight = Color(0xFF319061);
-  static const Color categoryHospitalLight = Color(0xFF1E85B6);
-  static const Color categoryBarberLight = Color(0xFF7B6FBB);
+  static const Color categoryPharmacyLight = Color(0xFF975A77);
+  static const Color categoryCafeLight = Color(0xFF966239);
+  static const Color categoryRestaurantLight = Color(0xFF6C7738);
+  static const Color categoryMarketLight = Color(0xFF3E805C);
+  static const Color categoryHospitalLight = Color(0xFF35789C);
+  static const Color categoryBarberLight = Color(0xFF6F67A0);
 
-  // ── Transit lines — uniform L 0.64 / C 0.095, one tier calmer ────────
-  static const Color transitMinibus = Color(0xFFBD785F); // H 40
-  static const Color transitBus = Color(0xFF909149); // H 110
-  static const Color transitSea = Color(0xFF329DA8); // H 205
-  static const Color transitMetro = Color(0xFF708BC6); // H 265
-  static const Color transitTram = Color(0xFFAD77A8); // H 330
+  // ── Transit lines — one tier calmer again, since a line covers far more
+  // of the map than a pin does.
+  static const Color transitMinibus = Color(0xFFB37D6B); // H 40
+  static const Color transitBus = Color(0xFF8E905C); // H 110
+  static const Color transitSea = Color(0xFF5299A1); // H 205
+  static const Color transitMetro = Color(0xFF778CB9); // H 265
+  static const Color transitTram = Color(0xFFA67CA1); // H 330
 
-  // Same hue and chroma, L 0.545 — for light surfaces.
-  static const Color transitMinibusLight = Color(0xFF9F5C44);
-  static const Color transitBusLight = Color(0xFF74752C);
-  static const Color transitSeaLight = Color(0xFF007F8A);
-  static const Color transitMetroLight = Color(0xFF556EA8);
-  static const Color transitTramLight = Color(0xFF8F5B8A);
+  static const Color transitMinibusLight = Color(0xFF885645);
+  static const Color transitBusLight = Color(0xFF676835);
+  static const Color transitSeaLight = Color(0xFF277078);
+  static const Color transitMetroLight = Color(0xFF50648E);
+  static const Color transitTramLight = Color(0xFF7C5578);
 
-  // ── Map themes — land / water / main-road, street view only (§10) ────
+  // ── Map themes — land / water / main-road, street view only (§10) ─────
   static const Color mapDefaultDarkLand = Color(0xFF0D1015);
   static const Color mapDefaultDarkWater = Color(0xFF1A2029);
   static const Color mapDefaultDarkMainRoad = Color(0xFF414B5A);

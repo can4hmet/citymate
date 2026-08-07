@@ -39,6 +39,8 @@ void main() {
     await tester.pumpWidget(await _pumpableApp());
     await tester.pumpAndSettle();
 
+    // Every section appears in the index; the four shortcut sections also
+    // appear in the quick-access rail above it, so those show up twice.
     for (final title in [
       'Renkler',
       'Tipografi',
@@ -48,8 +50,9 @@ void main() {
       'Yükleme & Boş Durumlar',
       'Alt Paneller',
       'İkonlar',
+      'Cam Yüzeyler',
     ]) {
-      expect(find.text(title), findsOneWidget);
+      expect(find.text(title), findsWidgets, reason: '$title is missing');
     }
   });
 
@@ -60,7 +63,7 @@ void main() {
     await tester.pumpWidget(await _pumpableApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Renkler'));
+    await tester.tap(find.text('Renkler').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(BackButton), findsOneWidget);
@@ -74,11 +77,11 @@ void main() {
     await tester.pumpWidget(await _pumpableApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Tipografi'));
+    await tester.tap(find.text('Tipografi').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.text('Butonlar'), findsOneWidget);
+    expect(find.text('Butonlar'), findsWidgets);
   });
 }

@@ -21,7 +21,7 @@ class AppSkeleton extends StatelessWidget {
     return Skeletonizer(
       enabled: isLoading,
       effect: ShimmerEffect(
-        baseColor: colors.elevatedSurface,
+        baseColor: colors.surfaceMuted,
         highlightColor: colors.border,
       ),
       child: child,

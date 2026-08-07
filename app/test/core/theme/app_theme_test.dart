@@ -33,7 +33,7 @@ void main() {
 
       expect(resolvedBackground, isNotNull);
       expect(resolvedBackground, isNot(Colors.blue));
-      expect(resolvedBackground, AppColors.brandPrimary);
+      expect(resolvedBackground, AppColors.darkBrand);
     });
   });
 

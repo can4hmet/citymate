@@ -2,71 +2,111 @@ import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
+import 'package:citymate/design_system/components/buttons/app_icon_button.dart';
+import 'package:citymate/design_system/components/cards/app_card.dart';
+import 'package:citymate/design_system/components/data/app_stat.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/showcase/presentation/showcase_category.dart';
 import 'package:citymate/features/showcase/presentation/widgets/city_boundary_header.dart';
-import 'package:citymate/features/showcase/presentation/widgets/showcase_legend_row.dart';
+import 'package:citymate/features/showcase/presentation/widgets/showcase_section_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:go_router/go_router.dart';
 
-/// Entry surface for this increment's concrete deliverable: a design-system
-/// showcase proving the tokens, theming, and reusable components all work
-/// together end to end (see CLAUDE.md §1.6 "bitti tanımı" mapping in the
-/// increment plan). Not a real product screen.
+/// Entry surface for the design system: one emphasis card, a row of
+/// figures, a shortcut rail, then the full index.
 ///
-/// Laid out as a map legend rather than a card grid: a [CityBoundaryHeader]
-/// states the product's thesis once, loudly, and everything under it is a
-/// quiet indexed list of specimens. §1.2 calls out repeated identical cards
-/// and icon+title tiles as the tells of templated work, so neither is used.
+/// The shape is borrowed deliberately. A screen reads as calm when it has
+/// exactly one loud element and everything else is set in the same quiet
+/// neutral, distinguished by size and space instead of hue. That is the
+/// whole trick, and it is why this screen has no accent colour anywhere —
+/// the only colours on it are the pins inside the drawing, where a colour
+/// is the datum.
 class ShowcaseHomeScreen extends ConsumerWidget {
   const ShowcaseHomeScreen({super.key});
+
+  /// The four sections worth a shortcut. The rest live in the index below.
+  static const List<ShowcaseCategory> _shortcuts = [
+    ShowcaseCategory.colors,
+    ShowcaseCategory.typography,
+    ShowcaseCategory.buttons,
+    ShowcaseCategory.glass,
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeControllerProvider);
-    final reducedMotion = context.reducedMotion;
     final colors = context.colors;
+    final typography = context.typography;
+    final reducedMotion = context.reducedMotion;
     const categories = ShowcaseCategory.values;
 
-    final list = ListView.builder(
-      padding: EdgeInsets.zero,
-      itemCount: categories.length + 2,
-      itemBuilder: (context, index) {
-        if (index == 0) return const CityBoundaryHeader();
-        if (index == categories.length + 1) {
-          return _LegendFooter(count: categories.length);
-        }
+    void open(ShowcaseCategory category) =>
+        context.push(AppRoutes.showcaseDetailPath(category.slug));
 
-        final position = index - 1;
-        final category = categories[position];
-        final row = ShowcaseLegendRow(
-          category: category,
-          isFirst: position == 0,
-          isLast: position == categories.length - 1,
-          onTap: () =>
-              context.push(AppRoutes.showcaseDetailPath(category.slug)),
-        );
-
-        if (reducedMotion) return row;
-
-        return AnimationConfiguration.staggeredList(
-          position: position,
-          duration: const Duration(milliseconds: 320),
-          child: SlideAnimation(
-            horizontalOffset: 24,
-            child: FadeInAnimation(child: row),
-          ),
-        );
-      },
-    );
+    final blocks = <Widget>[
+      const CityBoundaryHeader(),
+      const SizedBox(height: AppSpacing.space2),
+      AppCard(
+        child: AppStatRow(
+          stats: [
+            AppStat(label: 'Bölüm', value: '${categories.length}'),
+            const AppStat(label: 'Tema', value: '2'),
+            const AppStat(label: 'Vurgu rengi', value: '1'),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.space2),
+      AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'HIZLI ERİŞİM',
+              style: typography.labelSmall.copyWith(
+                color: colors.textTertiary,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.space2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final category in _shortcuts)
+                  AppIconButton(
+                    icon: category.icon,
+                    semanticLabel: category.title,
+                    caption: category.title,
+                    onPressed: () => open(category),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.space2),
+      AppCard(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
+        child: Column(
+          children: [
+            for (var i = 0; i < categories.length; i++) ...[
+              if (i > 0) Divider(height: 1, color: colors.hairline),
+              ShowcaseSectionRow(
+                category: categories[i],
+                onTap: () => open(categories[i]),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpacing.space4),
+    ];
 
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
-        backgroundColor: colors.voidColor,
         title: const Text('Tasarım Sistemi'),
         actions: [
           IconButton(
@@ -75,9 +115,29 @@ class ShowcaseHomeScreen extends ConsumerWidget {
             onPressed: () =>
                 ref.read(themeModeControllerProvider.notifier).cycle(),
           ),
+          const SizedBox(width: AppSpacing.space1),
         ],
       ),
-      body: reducedMotion ? list : AnimationLimiter(child: list),
+      body: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.space2,
+          AppSpacing.space1,
+          AppSpacing.space2,
+          0,
+        ),
+        itemCount: blocks.length,
+        itemBuilder: (context, index) {
+          if (reducedMotion) return blocks[index];
+          return AnimationConfiguration.staggeredList(
+            position: index,
+            duration: const Duration(milliseconds: 300),
+            child: SlideAnimation(
+              verticalOffset: 16,
+              child: FadeInAnimation(child: blocks[index]),
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -86,38 +146,4 @@ class ShowcaseHomeScreen extends ConsumerWidget {
     ThemeMode.light => AppIcons.themeLight,
     ThemeMode.system => AppIcons.themeSystem,
   };
-}
-
-/// Closes the line the way a legend closes: a terminus tick and the count
-/// of what was listed.
-class _LegendFooter extends StatelessWidget {
-  const _LegendFooter({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space2,
-        0,
-        AppSpacing.space2,
-        AppSpacing.space4,
-      ),
-      child: Row(
-        children: [
-          Container(width: 12, height: 1.5, color: colors.border),
-          const SizedBox(width: AppSpacing.space1),
-          Text(
-            '$count BÖLÜM · HAT SONU',
-            style: context.typography.labelSmall.copyWith(
-              color: colors.textTertiary,
-              letterSpacing: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
