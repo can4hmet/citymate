@@ -24,3 +24,7 @@ __pycache__/
 
 # Generated from .env by tools/make_dart_define.sh
 dart_define.json
+
+# Gradle build output
+app/android/build/
+app/android/.gradle/
