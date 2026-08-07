@@ -44,7 +44,20 @@ class AppButton extends StatelessWidget {
                 Icon(leadingIcon, size: 18),
                 const SizedBox(width: 8),
               ],
-              Text(label),
+              // Flexible, not a bare Text: Turkish labels run long
+              // ("Doğrulama e-postasını tekrar gönder") and a fixed-width
+              // Text inside a min-size Row overflows the button rather
+              // than wrapping. §1.6 item 5 rules that out.
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  // Two lines is where a button label stops being a label.
+                  // Beyond that the text is the problem, not the layout.
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           );
 

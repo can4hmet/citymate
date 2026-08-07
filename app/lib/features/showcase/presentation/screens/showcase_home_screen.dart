@@ -109,6 +109,14 @@ class ShowcaseHomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Tasarım Sistemi'),
         actions: [
+          // The account route is guarded. Reaching it as a guest is what
+          // exercises the sign-in detour and the return-to-intent path,
+          // so this is the entry point for that whole flow.
+          IconButton(
+            tooltip: 'Hesabım',
+            icon: const Icon(AppIcons.person),
+            onPressed: () => context.push(AppRoutes.account),
+          ),
           IconButton(
             tooltip: 'Temayı değiştir',
             icon: Icon(_themeIconFor(themeMode)),

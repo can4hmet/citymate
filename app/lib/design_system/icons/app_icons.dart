@@ -32,6 +32,19 @@ abstract final class AppIcons {
   static const IconData emptyNoResults = LucideIcons.eye;
   static const IconData emptyNoPermission = LucideIcons.listChecks;
 
+  // Forms and identity.
+  static const IconData reveal = LucideIcons.eye;
+  static const IconData conceal = LucideIcons.eyeOff;
+  static const IconData fieldValid = LucideIcons.circleCheck;
+  static const IconData ruleUnmet = LucideIcons.circle;
+  static const IconData mail = LucideIcons.mail;
+  static const IconData person = LucideIcons.user;
+  static const IconData business = LucideIcons.store;
+  static const IconData signOut = LucideIcons.logOut;
+  static const IconData back = LucideIcons.arrowLeft;
+  static const IconData shield = LucideIcons.shieldCheck;
+  static const IconData externalLink = LucideIcons.externalLink;
+
   // Feedback / premium.
   static const IconData premiumLock = LucideIcons.lock;
   static const IconData payment = LucideIcons.creditCard;

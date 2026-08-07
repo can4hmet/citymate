@@ -43,13 +43,22 @@ const Set<String> _authScreens = {
   AppRoutes.verifyEmail,
 };
 
+String _returnTarget(String location) =>
+    safeReturnTarget(Uri.parse(location).queryParameters[AppRoutes.returnToParam]);
+
 /// Where to send someone who has just signed in.
 ///
-/// The `from` parameter is attacker-influenced — it survives a deep link —
-/// so it is validated rather than trusted. Anything that is not a plain
+/// The `from` value is attacker-influenced — it survives a deep link — so
+/// it is validated rather than trusted. Anything that is not a plain
 /// in-app path falls back to the home screen.
-String _returnTarget(String location) {
-  final requested = Uri.parse(location).queryParameters[AppRoutes.returnToParam];
+///
+/// Public because the sign-in screen navigates on success itself rather
+/// than leaving it to the guard. go_router reports the *stack base* as the
+/// current location for imperatively pushed routes, so a refresh-driven
+/// redirect never sees the `?from=` that a push put on screen. Doing it in
+/// the screen keeps the behaviour independent of that detail — and this
+/// function keeps both paths applying the same validation.
+String safeReturnTarget(String? requested) {
   if (requested == null || requested.isEmpty) return AppRoutes.home;
 
   // Must be a relative path within the app. This rejects

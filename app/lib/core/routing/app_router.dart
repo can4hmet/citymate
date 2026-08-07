@@ -4,7 +4,13 @@ import 'package:citymate/core/routing/auth_redirect.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/presentation/screens/account_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/verify_email_screen.dart';
+import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_detail_screen.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_home_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -46,6 +52,60 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
           child: const ShowcaseHomeScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.signIn,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: SignInScreen(
+            returnTo: state.uri.queryParameters[AppRoutes.returnToParam],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.signUp,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const SignUpScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: VerifyEmailScreen(
+            email: state.uri.queryParameters[AppRoutes.emailParam] ?? '',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const ForgotPasswordScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.account,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const AccountScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.legalDocument,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: LegalDocumentScreen(
+            documentId: state.pathParameters['documentId']!,
+          ),
         ),
       ),
       GoRoute(

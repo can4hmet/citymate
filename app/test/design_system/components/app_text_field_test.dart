@@ -1,5 +1,6 @@
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -92,7 +93,7 @@ void main() {
     var textField = tester.widget<TextField>(find.byType(TextField));
     expect(textField.obscureText, isTrue);
 
-    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.tap(find.byIcon(AppIcons.reveal));
     await tester.pump();
 
     textField = tester.widget<TextField>(find.byType(TextField));

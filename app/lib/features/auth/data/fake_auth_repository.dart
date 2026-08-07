@@ -4,6 +4,7 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/password_policy.dart';
 
 /// An in-memory identity provider that behaves like the real one.
 ///
@@ -89,7 +90,7 @@ class FakeAuthRepository implements AuthRepository {
     required String displayName,
     required AccountType accountType,
   }) async {
-    if (!isAcceptablePassword(password)) {
+    if (!PasswordPolicy.isAcceptable(password)) {
       throw const AuthFailure.weakPassword();
     }
 
@@ -157,16 +158,6 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> dispose() => _controller.close();
-
-  /// The client-side half of the password policy (§1.11 wants the rules
-  /// shown live as the user types). The server enforces its own; this
-  /// exists to give immediate feedback, never to be the only check.
-  static bool isAcceptablePassword(String password) {
-    if (password.length < 8) return false;
-    final hasLetter = password.contains(RegExp('[A-Za-zÇĞİÖŞÜçğıöşü]'));
-    final hasDigit = password.contains(RegExp('[0-9]'));
-    return hasLetter && hasDigit;
-  }
 }
 
 /// A seed account, for tests and demo runs that need one to already

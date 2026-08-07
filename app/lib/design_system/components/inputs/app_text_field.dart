@@ -1,6 +1,8 @@
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// The single text input used everywhere — default/focused/error/success/
 /// disabled states, live validation (runs [validator] on every change, not
@@ -16,6 +18,13 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.keyboardType,
     this.onChanged,
+    this.textInputAction,
+    this.onSubmitted,
+    this.focusNode,
+    this.autofillHints,
+    this.errorText,
+    this.autofocus = false,
+    this.inputFormatters,
   });
 
   final String label;
@@ -26,6 +35,24 @@ class AppTextField extends StatefulWidget {
   final bool enabled;
   final TextInputType? keyboardType;
   final ValueChanged<String>? onChanged;
+
+  /// "next" on every field but the last, so the keyboard moves the user
+  /// through a form instead of dismissing itself after the first field.
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+  final FocusNode? focusNode;
+
+  /// Lets the platform password manager offer to fill and, on sign-up, to
+  /// save. Without these a user with a manager has to leave the app.
+  final Iterable<String>? autofillHints;
+
+  /// An error decided elsewhere — usually the server's answer. Shown in
+  /// place of the local validator's message, because a field that says
+  /// "looks fine" under a failed submit is worse than saying nothing.
+  final String? errorText;
+
+  final bool autofocus;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -56,31 +83,38 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final shownError = widget.errorText ?? _errorText;
 
     return TextField(
       controller: widget.controller,
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
       enabled: widget.enabled,
       obscureText: widget.obscureText && _obscured,
       keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      onSubmitted: widget.onSubmitted,
+      autofillHints: widget.autofillHints,
+      inputFormatters: widget.inputFormatters,
       onChanged: _handleChanged,
       style: context.typography.body.copyWith(color: colors.textPrimary),
       decoration: InputDecoration(
         labelText: widget.label,
-        helperText: _errorText == null ? widget.helperText : null,
-        errorText: _errorText,
+        helperText: shownError == null ? widget.helperText : null,
+        errorText: shownError,
         suffixIcon: widget.obscureText
             ? IconButton(
                 icon: Icon(
-                  _obscured
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                  _obscured ? AppIcons.reveal : AppIcons.conceal,
+                  size: 20,
                 ),
+                tooltip: _obscured ? 'Şifreyi göster' : 'Şifreyi gizle',
                 onPressed: widget.enabled
                     ? () => setState(() => _obscured = !_obscured)
                     : null,
               )
-            : _isValid
-            ? Icon(Icons.check_circle, color: colors.brand)
+            : _isValid && shownError == null
+            ? Icon(AppIcons.fieldValid, size: 20, color: colors.brand)
             : null,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.space2,

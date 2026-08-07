@@ -21,7 +21,19 @@ abstract final class AppRoutes {
   /// returned here afterwards.
   static const String account = '/hesabim';
 
+  static const String legalDocument = '/hukuki/:documentId';
+
   static String showcaseDetailPath(String category) => '/showcase/$category';
+
+  static String legalDocumentPath(String documentId) => '/hukuki/$documentId';
+
+  /// The address is carried as a query parameter so the verify screen can
+  /// say which inbox to check and can offer to resend to it. It is display
+  /// and resend input only — never a claim about who the user is.
+  static const String emailParam = 'eposta';
+
+  static String verifyEmailPathFor(String email) =>
+      '$verifyEmail?$emailParam=${Uri.encodeQueryComponent(email)}';
 
   /// The query parameter carrying "where the user was heading" through the
   /// sign-in detour. Named once here so the guard and the screens cannot
