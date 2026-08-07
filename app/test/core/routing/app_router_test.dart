@@ -1,6 +1,8 @@
 import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/features/auth/application/auth_controller.dart';
+import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +12,17 @@ Future<Widget> _pumpableApp() async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
 
+  // The guard holds every route on the splash screen until the session
+  // question is answered, so these tests have to answer it before they can
+  // see anything else — the same order a real cold start goes through.
+  final auth = FakeAuthRepository();
+  await auth.resolveStoredSession();
+
   return ProviderScope(
-    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      authRepositoryProvider.overrideWithValue(auth),
+    ],
     child: Consumer(
       builder: (context, ref, _) {
         final router = ref.watch(appRouterProvider);

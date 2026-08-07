@@ -21,3 +21,6 @@ graphify-out/
 
 # Python bytecode from skill scripts
 __pycache__/
+
+# Generated from .env by tools/make_dart_define.sh
+dart_define.json

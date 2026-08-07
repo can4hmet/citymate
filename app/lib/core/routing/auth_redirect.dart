@@ -1,0 +1,73 @@
+import 'package:citymate/core/routing/app_routes.dart';
+import 'package:citymate/features/auth/domain/auth_state.dart';
+
+/// Decides where an incoming navigation should actually land.
+///
+/// A free function, not a method on the router, so the rules can be tested
+/// exhaustively without a widget tree. Returns null to mean "let it
+/// through" — go_router loops forever if you return the location it is
+/// already going to, so every branch here checks before redirecting.
+String? resolveAuthRedirect({
+  required AuthState state,
+  required String location,
+}) {
+  final path = Uri.parse(location).path;
+  final isAuthScreen = _authScreens.contains(path);
+
+  // Nothing is known yet: hold on the splash rather than guess. Guessing
+  // "guest" here is what makes an app flash its sign-in screen at someone
+  // who was signed in all along.
+  if (!state.isResolved) {
+    return path == AppRoutes.splash ? null : AppRoutes.splash;
+  }
+
+  if (state.isAuthenticated) {
+    if (isAuthScreen || path == AppRoutes.splash) {
+      return _returnTarget(location);
+    }
+    return null;
+  }
+
+  // Guest from here down.
+  if (path == AppRoutes.splash) return AppRoutes.home;
+  if (AppRoutes.guarded.contains(path)) {
+    return AppRoutes.signInPathReturningTo(location);
+  }
+  return null;
+}
+
+const Set<String> _authScreens = {
+  AppRoutes.signIn,
+  AppRoutes.signUp,
+  AppRoutes.forgotPassword,
+  AppRoutes.verifyEmail,
+};
+
+/// Where to send someone who has just signed in.
+///
+/// The `from` parameter is attacker-influenced — it survives a deep link —
+/// so it is validated rather than trusted. Anything that is not a plain
+/// in-app path falls back to the home screen.
+String _returnTarget(String location) {
+  final requested = Uri.parse(location).queryParameters[AppRoutes.returnToParam];
+  if (requested == null || requested.isEmpty) return AppRoutes.home;
+
+  // Must be a relative path within the app. This rejects
+  // `https://evil.example`, protocol-relative `//evil.example`, and
+  // anything with a host or scheme of its own.
+  final target = Uri.tryParse(requested);
+  if (target == null ||
+      target.hasScheme ||
+      target.hasAuthority ||
+      !requested.startsWith('/') ||
+      requested.startsWith('//')) {
+    return AppRoutes.home;
+  }
+
+  // Returning to an auth screen would put the user in a loop.
+  if (_authScreens.contains(target.path) || target.path == AppRoutes.splash) {
+    return AppRoutes.home;
+  }
+
+  return requested;
+}

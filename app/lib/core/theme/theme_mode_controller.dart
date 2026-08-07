@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-part 'theme_mode_controller.g.dart';
 
 const _prefsKey = 'theme_mode';
 
@@ -11,18 +8,19 @@ const _prefsKey = 'theme_mode';
 /// [SharedPreferences] instance (see bootstrap.dart). Left unimplemented
 /// here so a missing override fails loudly instead of silently using the
 /// wrong store.
-@Riverpod(keepAlive: true)
-SharedPreferences sharedPreferences(Ref ref) {
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError(
     'sharedPreferencesProvider must be overridden in ProviderScope',
   );
-}
+});
 
 /// Persisted theme-mode selection. Defaults to [ThemeMode.dark] per
 /// CLAUDE.md §10 ("Varsayılan koyu mod") — a deliberate reading of that
 /// wording as "dark unless the user opts into light," not "follow system."
-@riverpod
-class ThemeModeController extends _$ThemeModeController {
+final themeModeControllerProvider =
+    NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+
+class ThemeModeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     final prefs = ref.watch(sharedPreferencesProvider);
