@@ -151,6 +151,44 @@ begin
     end
   )
   on conflict (id) do nothing;
+
+  -- Consents are written here, by the trigger, and not by the client after
+  -- sign-up. There is no session yet at this point — the address is
+  -- unconfirmed — so an authenticated insert is impossible, and deferring
+  -- the record to first sign-in would mean the ledger disagrees with when
+  -- consent was actually given.
+  --
+  -- Completing sign-up in the app is only possible with the three
+  -- mandatory consents ticked, so they are recorded as granted. The
+  -- document version is whatever the client says it displayed: the server
+  -- has no copy of the text to check against. A client that lies about the
+  -- version only misrecords its own agreement, which is why this is
+  -- acceptable — but it is the reason the version is stored per row rather
+  -- than assumed.
+  insert into public.user_consents
+    (user_id, consent_type, granted, document_version)
+  select
+    new.id,
+    consent_type,
+    granted,
+    coalesce(
+      nullif(btrim(new.raw_user_meta_data ->> 'consent_document_version'), ''),
+      'unknown'
+    )
+  from (
+    values
+      ('terms', true),
+      ('privacy', true),
+      ('kvkk_notice', true),
+      (
+        'marketing',
+        coalesce(
+          (new.raw_user_meta_data ->> 'consent_marketing')::boolean,
+          false
+        )
+      )
+  ) as consents (consent_type, granted);
+
   return new;
 end;
 $$;

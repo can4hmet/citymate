@@ -1,5 +1,6 @@
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 
 /// What the app needs from an identity provider, and nothing more.
 ///
@@ -36,6 +37,7 @@ abstract interface class AuthRepository {
     required String password,
     required String displayName,
     required AccountType accountType,
+    required ConsentDecisions consents,
   });
 
   /// Throws `InvalidCredentialsFailure` for any wrong-credential case, and

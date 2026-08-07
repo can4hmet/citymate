@@ -2,12 +2,18 @@ import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The fake is not a toy: every screen and controller is tested against it,
 /// so a behaviour it gets wrong is a behaviour the whole app gets wrong.
 /// These tests pin the parts of the contract that carry a decision — above
 /// all the ones that exist to avoid leaking who has an account.
+const _consents = ConsentDecisions(
+  documentVersion: '2026.08-test',
+  marketing: false,
+);
+
 void main() {
   late FakeAuthRepository repository;
 
@@ -20,6 +26,7 @@ void main() {
       password: 'CokGuclu!2026',
       displayName: 'Ayşe Yılmaz',
       accountType: AccountType.user,
+      consents: _consents,
     );
     repository.confirmEmail('ayse@example.com');
   }
@@ -51,6 +58,7 @@ void main() {
         password: 'CokGuclu!2026',
         displayName: 'Ayşe Yılmaz',
         accountType: AccountType.user,
+        consents: _consents,
       );
 
       expect(
@@ -67,6 +75,7 @@ void main() {
           password: '123',
           displayName: 'Ayşe Yılmaz',
           accountType: AccountType.user,
+        consents: _consents,
         ),
         throwsA(isA<WeakPasswordFailure>()),
       );
@@ -79,6 +88,7 @@ void main() {
         password: 'CokGuclu!2026',
         displayName: 'Ayşe Yılmaz',
         accountType: AccountType.user,
+        consents: _consents,
       );
 
       await expectLater(
@@ -87,6 +97,7 @@ void main() {
           password: 'BaskaBiri!2026',
           displayName: 'Başka Biri',
           accountType: AccountType.user,
+        consents: _consents,
         ),
         completes,
       );
@@ -98,6 +109,7 @@ void main() {
         password: 'CokGuclu!2026',
         displayName: 'Mahalle Eczanesi',
         accountType: AccountType.business,
+        consents: _consents,
       );
       repository.confirmEmail('firma@example.com');
 
@@ -158,6 +170,7 @@ void main() {
         password: 'CokGuclu!2026',
         displayName: 'Ayşe Yılmaz',
         accountType: AccountType.user,
+        consents: _consents,
       );
 
       expect(

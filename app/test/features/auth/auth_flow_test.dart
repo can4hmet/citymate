@@ -6,6 +6,7 @@ import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +182,39 @@ void main() {
     expect(find.text('Gelen kutunuzu kontrol edin'), findsOneWidget);
     expect(find.text('mehmet@example.com'), findsOneWidget);
     expect(auth.accountCount, 2);
+
+    // §12 wants the record to say which version was agreed to, and to
+    // keep the optional consent separate from the mandatory ones.
+    final recorded = auth.recordedConsents['mehmet@example.com'];
+    expect(recorded, isNotNull);
+    expect(recorded!.documentVersion, LegalDocuments.currentVersion);
+    expect(
+      recorded.marketing,
+      isFalse,
+      reason: 'the marketing box was never ticked',
+    );
+  });
+
+  testWidgets('the optional consent is recorded separately from the '
+      'mandatory ones', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
+    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluştur'));
+    await tester.pumpAndSettle();
+
+    expect(auth.recordedConsents['mehmet@example.com']!.marketing, isTrue);
   });
 
   testWidgets('the mandatory consent opens the documents it names', (

@@ -4,6 +4,7 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 
 /// An in-memory identity provider that behaves like the real one.
@@ -36,6 +37,11 @@ class FakeAuthRepository implements AuthRepository {
 
   final _accounts = <String, _Account>{};
   final _failedAttempts = <String, int>{};
+
+  /// What each sign-up agreed to. The real provider writes this in a
+  /// database trigger; keeping it here lets a test assert that the screen
+  /// actually passed the decisions down instead of dropping them.
+  final recordedConsents = <String, ConsentDecisions>{};
   final _controller = StreamController<AuthState>.broadcast();
 
   AuthState _state = const AuthState.unknown();
@@ -89,6 +95,7 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     required AccountType accountType,
+    required ConsentDecisions consents,
   }) async {
     if (!PasswordPolicy.isAcceptable(password)) {
       throw const AuthFailure.weakPassword();
@@ -107,6 +114,7 @@ class FakeAuthRepository implements AuthRepository {
         accountType: accountType,
         isConfirmed: false,
       );
+      recordedConsents[key] = consents;
     }
     // Deliberately no state change: the address is unconfirmed, so there
     // is nothing to sign in to yet.

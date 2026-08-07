@@ -7,6 +7,7 @@ import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
@@ -15,6 +16,7 @@ import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:citymate/features/auth/presentation/widgets/consent_section.dart';
 import 'package:citymate/features/auth/presentation/widgets/password_strength_meter.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,6 +80,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             password: _password.text,
             displayName: _name.text,
             accountType: _accountType,
+            consents: ConsentDecisions(
+              documentVersion: LegalDocuments.currentVersion,
+              marketing: _acceptedMarketing,
+            ),
           );
       if (!mounted) return;
       // Replaces rather than pushes: coming "back" to a filled-in sign-up

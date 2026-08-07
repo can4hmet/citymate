@@ -5,6 +5,7 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 /// The real identity provider.
@@ -82,15 +83,21 @@ class SupabaseAuthRepository implements AuthRepository {
     required String password,
     required String displayName,
     required AccountType accountType,
+    required ConsentDecisions consents,
   }) async {
     await _guard(() async {
       await _client.auth.signUp(
         email: email.trim(),
         password: password,
-        // Read by the handle_new_user trigger to populate public.profiles.
+        // Read by the handle_new_user trigger, which writes both the
+        // profile row and the consent ledger. The trigger does it, not the
+        // client: there is no session until the address is confirmed, so
+        // an authenticated insert is impossible here, and deferring the
+        // record to first sign-in would date the consent wrongly.
         data: {
           'display_name': displayName.trim(),
           'account_type': accountType.wireValue,
+          ...consents.toMetadata(),
         },
       );
     });
