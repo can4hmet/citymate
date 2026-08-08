@@ -14,7 +14,10 @@ void main() {
   group('recognised auth codes', () {
     test('email_not_confirmed reaches the "check your inbox" step', () {
       final failure = mapAuthError(
-        const sb.AuthException('Email not confirmed', code: 'email_not_confirmed'),
+        const sb.AuthException(
+          'Email not confirmed',
+          code: 'email_not_confirmed',
+        ),
       );
       expect(failure, isA<EmailNotConfirmedFailure>());
     });

@@ -1,4 +1,5 @@
 import 'package:citymate/core/routing/app_router.dart';
+import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
@@ -6,10 +7,13 @@ import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<Widget> _pumpableApp() async {
-  SharedPreferences.setMockInitialValues({});
+  // Pre-onboarded: these tests exercise post-onboarding behaviour.
+  // The onboarding flow itself has its own dedicated test file.
+  SharedPreferences.setMockInitialValues({'onboarding_completed': true});
   final prefs = await SharedPreferences.getInstance();
 
   // The guard holds every route on the splash screen until the session
@@ -35,6 +39,17 @@ Future<Widget> _pumpableApp() async {
   );
 }
 
+/// The showcase moved off the home route (CLAUDE.md: a component gallery
+/// must never be reachable by a real user) to a dev-only path that only
+/// exists under kDebugMode — true for `flutter test`, so it is reachable
+/// here the same way a developer would reach it: by going there directly,
+/// never by following an in-app link.
+Future<void> _openDebugShowcase(WidgetTester tester) async {
+  final context = tester.element(find.byType(Scaffold).first);
+  GoRouter.of(context).go(AppRoutes.debugShowcase);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   Future<void> useTallSurface(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 1400);
@@ -49,6 +64,7 @@ void main() {
     await useTallSurface(tester);
     await tester.pumpWidget(await _pumpableApp());
     await tester.pumpAndSettle();
+    await _openDebugShowcase(tester);
 
     // Every section appears in the index; the four shortcut sections also
     // appear in the quick-access rail above it, so those show up twice.
@@ -73,6 +89,7 @@ void main() {
     await useTallSurface(tester);
     await tester.pumpWidget(await _pumpableApp());
     await tester.pumpAndSettle();
+    await _openDebugShowcase(tester);
 
     await tester.tap(find.text('Renkler').last);
     await tester.pumpAndSettle();
@@ -87,6 +104,7 @@ void main() {
     await useTallSurface(tester);
     await tester.pumpWidget(await _pumpableApp());
     await tester.pumpAndSettle();
+    await _openDebugShowcase(tester);
 
     await tester.tap(find.text('Tipografi').last);
     await tester.pumpAndSettle();

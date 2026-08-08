@@ -6,6 +6,7 @@ import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
+import 'package:citymate/features/home/presentation/screens/home_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,13 +22,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   late FakeAuthRepository auth;
 
-  Future<void> pumpApp(WidgetTester tester, {bool resolveSession = true}) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool resolveSession = true,
+  }) async {
     tester.view.physicalSize = const Size(420, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues({});
+    // Pre-onboarded: these tests exercise post-onboarding behaviour.
+    // The onboarding flow itself has its own dedicated test file.
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     final prefs = await SharedPreferences.getInstance();
 
     auth = FakeAuthRepository(
@@ -72,8 +78,12 @@ void main() {
       'sign-in', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Tasarım Sistemi'), findsOneWidget);
-    expect(find.text('Giriş yap'), findsNothing);
+    // Guests land on the real home screen, not redirected to a sign-in
+    // screen of its own. "Giriş yap" is expected to appear — as an inline
+    // choice on home, not a forced detour — so the thing actually being
+    // checked is the *absence* of the sign-in screen's own heading.
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('Tekrar hoş geldiniz'), findsNothing);
   });
 
   testWidgets('a guest opening a guarded screen is sent to sign-in and told '
@@ -136,7 +146,10 @@ void main() {
     // not exist at all. Both submitted through the same form in the same
     // session, so nothing but the message itself can differ.
     final wrongPassword = await messageFor('ayse@example.com', 'YanlisSifre1');
-    final unknownAddress = await messageFor('kimse@example.com', 'YanlisSifre1');
+    final unknownAddress = await messageFor(
+      'kimse@example.com',
+      'YanlisSifre1',
+    );
 
     expect(wrongPassword, unknownAddress);
   });
@@ -157,7 +170,10 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Hesap oluştur'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Devam edebilmek için bu onay gereklidir.'), findsOneWidget);
+    expect(
+      find.text('Devam edebilmek için bu onay gereklidir.'),
+      findsOneWidget,
+    );
     expect(auth.accountCount, 1, reason: 'only the seeded account exists');
   });
 
@@ -257,7 +273,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Bu adrese ait bir hesap varsa'), findsOneWidget);
+    expect(
+      find.textContaining('Bu adrese ait bir hesap varsa'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('signing out moves the user off the guarded screen', (
@@ -287,19 +306,19 @@ void main() {
     await pumpApp(tester, resolveSession: false);
 
     expect(find.text('CityMate'), findsOneWidget);
-    expect(find.text('Tasarım Sistemi'), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
 
     await auth.resolveStoredSession();
     await tester.pumpAndSettle();
 
-    expect(find.text('Tasarım Sistemi'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('a guarded deep link cannot smuggle an off-site return target', (
     tester,
   ) async {
     await pumpApp(tester);
-    final context = tester.element(find.text('Tasarım Sistemi'));
+    final context = tester.element(find.byType(HomeScreen));
 
     // Sign in with a hostile ?from=, then confirm the user lands at home.
     GoRouter.of(context).go(
@@ -313,7 +332,7 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Giriş yap'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tasarım Sistemi'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   test('AppUser.toString keeps personal data out of logs', () {

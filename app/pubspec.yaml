@@ -17,6 +17,7 @@ dependencies:
   flutter_staggered_animations: ^1.1.1
   go_router: ^17.3.0
   lucide_icons_flutter: ^3.1.1
+  permission_handler: ^13.0.0
   shared_preferences: ^2.5.3
   skeletonizer: ^2.1.3
   # Dependency only this increment — Supabase.initialize() is not called

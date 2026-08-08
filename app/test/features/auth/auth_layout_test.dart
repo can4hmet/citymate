@@ -45,7 +45,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues({});
+    // Pre-onboarded: these tests exercise post-onboarding behaviour.
+    // The onboarding flow itself has its own dedicated test file.
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     final prefs = await SharedPreferences.getInstance();
 
     final auth = FakeAuthRepository(

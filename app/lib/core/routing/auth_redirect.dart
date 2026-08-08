@@ -10,6 +10,7 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 String? resolveAuthRedirect({
   required AuthState state,
   required String location,
+  required bool onboardingCompleted,
 }) {
   final path = Uri.parse(location).path;
   final isAuthScreen = _authScreens.contains(path);
@@ -22,14 +23,29 @@ String? resolveAuthRedirect({
   }
 
   if (state.isAuthenticated) {
-    if (isAuthScreen || path == AppRoutes.splash) {
+    // A signed-in session means this device has been through onboarding
+    // by definition — there is no path from "has an account" back to
+    // "never opened the app before". Never gated by the flag below.
+    if (isAuthScreen ||
+        path == AppRoutes.splash ||
+        path == AppRoutes.onboarding) {
       return _returnTarget(location);
     }
     return null;
   }
 
   // Guest from here down.
-  if (path == AppRoutes.splash) return AppRoutes.home;
+  if (!onboardingCompleted) {
+    // First run: nothing but the flow itself is reachable. It ends on its
+    // own choice page (sign in / sign up / continue as guest), each of
+    // which marks the flag before navigating onward — so this branch is
+    // never seen twice for the same install.
+    return path == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+  }
+
+  if (path == AppRoutes.splash || path == AppRoutes.onboarding) {
+    return AppRoutes.home;
+  }
   if (AppRoutes.guarded.contains(path)) {
     return AppRoutes.signInPathReturningTo(location);
   }
@@ -43,8 +59,9 @@ const Set<String> _authScreens = {
   AppRoutes.verifyEmail,
 };
 
-String _returnTarget(String location) =>
-    safeReturnTarget(Uri.parse(location).queryParameters[AppRoutes.returnToParam]);
+String _returnTarget(String location) => safeReturnTarget(
+  Uri.parse(location).queryParameters[AppRoutes.returnToParam],
+);
 
 /// Where to send someone who has just signed in.
 ///
@@ -73,8 +90,11 @@ String safeReturnTarget(String? requested) {
     return AppRoutes.home;
   }
 
-  // Returning to an auth screen would put the user in a loop.
-  if (_authScreens.contains(target.path) || target.path == AppRoutes.splash) {
+  // Returning to an auth screen, the splash or onboarding would put the
+  // user in a loop.
+  if (_authScreens.contains(target.path) ||
+      target.path == AppRoutes.splash ||
+      target.path == AppRoutes.onboarding) {
     return AppRoutes.home;
   }
 

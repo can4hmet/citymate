@@ -49,4 +49,12 @@ abstract final class AppIcons {
   // Feedback / premium.
   static const IconData premiumLock = LucideIcons.lock;
   static const IconData payment = LucideIcons.creditCard;
+
+  // Onboarding.
+  static const IconData exploreCity = LucideIcons.mapPin;
+  static const IconData transitRoute = LucideIcons.route;
+  static const IconData offlineMode = LucideIcons.downloadCloud;
+  static const IconData notification = LucideIcons.bell;
+  static const IconData location = LucideIcons.locateFixed;
+  static const IconData guest = LucideIcons.compass;
 }

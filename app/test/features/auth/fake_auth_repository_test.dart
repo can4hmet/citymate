@@ -75,7 +75,7 @@ void main() {
           password: '123',
           displayName: 'Ayşe Yılmaz',
           accountType: AccountType.user,
-        consents: _consents,
+          consents: _consents,
         ),
         throwsA(isA<WeakPasswordFailure>()),
       );
@@ -97,7 +97,7 @@ void main() {
           password: 'BaskaBiri!2026',
           displayName: 'Başka Biri',
           accountType: AccountType.user,
-        consents: _consents,
+          consents: _consents,
         ),
         completes,
       );

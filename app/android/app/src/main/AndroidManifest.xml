@@ -1,4 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Requested from the permission-priming screens in the first-run
+         flow (features/onboarding), never at raw app start — CLAUDE.md's
+         own research on this: an unexplained system prompt on launch is
+         what collapses opt-in rates. POST_NOTIFICATIONS only matters on
+         API 33+; declaring it is a no-op on older Android. Coarse location
+         is not requested anywhere yet — fine is enough for "nearby
+         businesses" and the app never asks for background location. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <application
         android:label="citymate"
         android:name="${applicationName}"

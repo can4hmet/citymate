@@ -120,9 +120,11 @@ class AppButton extends StatelessWidget {
     // The glow now comes from the gradient's own bottom stop rather than
     // the flat brand swatch — it reads as light spilling off the button's
     // own fill instead of a colour applied on top of it.
-    final glowing =
-        variant == AppButtonVariant.primary && _isEnabled
-        ? _GlowingButton(color: AppGradients.vertical.colors.last, child: button)
+    final glowing = variant == AppButtonVariant.primary && _isEnabled
+        ? _GlowingButton(
+            color: AppGradients.vertical.colors.last,
+            child: button,
+          )
         : button;
 
     return Semantics(

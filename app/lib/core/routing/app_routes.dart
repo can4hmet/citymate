@@ -9,6 +9,10 @@ abstract final class AppRoutes {
   /// Shown only while the stored session is being read. Never linked to.
   static const String splash = '/splash';
 
+  /// Intro slides → permission priming → sign-in/sign-up/guest choice.
+  /// Shown once per install, to guests only — see `resolveAuthRedirect`.
+  static const String onboarding = '/hosgeldin';
+
   static const String home = '/';
   static const String showcaseDetail = '/showcase/:category';
 
@@ -22,6 +26,12 @@ abstract final class AppRoutes {
   static const String account = '/hesabim';
 
   static const String legalDocument = '/hukuki/:documentId';
+
+  /// Dev-only component gallery. Registered in the router only under
+  /// `kDebugMode` — absent, unlinked and unreachable in a release build.
+  /// CLAUDE.md is explicit that this screen must never be something a
+  /// real user can open.
+  static const String debugShowcase = '/_debug/tasarim-sistemi';
 
   static String showcaseDetailPath(String category) => '/showcase/$category';
 

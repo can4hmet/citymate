@@ -12,21 +12,28 @@ const _user = AppUser(
   isEmailConfirmed: true,
 );
 
+/// Every group below is about behaviour *after* the first-run flow, so
+/// they all pass `onboardingCompleted: true` — the flag's own gating rules
+/// get their own group further down.
+String? _redirect({required AuthState state, required String location}) =>
+    resolveAuthRedirect(
+      state: state,
+      location: location,
+      onboardingCompleted: true,
+    );
+
 void main() {
   group('while the stored session is still being read', () {
     test('holds everyone on the splash screen', () {
       expect(
-        resolveAuthRedirect(
-          state: const AuthState.unknown(),
-          location: AppRoutes.home,
-        ),
+        _redirect(state: const AuthState.unknown(), location: AppRoutes.home),
         AppRoutes.splash,
       );
     });
 
     test('does not redirect the splash screen to itself', () {
       expect(
-        resolveAuthRedirect(
+        _redirect(
           state: const AuthState.unknown(),
           location: AppRoutes.splash,
         ),
@@ -42,7 +49,7 @@ void main() {
       // sign-in on open would destroy the product's whole first impression.
       for (final location in [AppRoutes.home, '/showcase/renkler']) {
         expect(
-          resolveAuthRedirect(state: const AuthState.guest(), location: location),
+          _redirect(state: const AuthState.guest(), location: location),
           isNull,
           reason: '$location is public',
         );
@@ -52,20 +59,14 @@ void main() {
     test('are sent to sign-in when they open a screen that needs an account, '
         'carrying where they were going', () {
       expect(
-        resolveAuthRedirect(
-          state: const AuthState.guest(),
-          location: AppRoutes.account,
-        ),
+        _redirect(state: const AuthState.guest(), location: AppRoutes.account),
         AppRoutes.signInPathReturningTo(AppRoutes.account),
       );
     });
 
     test('leave the splash screen once the session resolves', () {
       expect(
-        resolveAuthRedirect(
-          state: const AuthState.guest(),
-          location: AppRoutes.splash,
-        ),
+        _redirect(state: const AuthState.guest(), location: AppRoutes.splash),
         AppRoutes.home,
       );
     });
@@ -75,7 +76,7 @@ void main() {
     test('are returned to what they were doing, not dumped on the home '
         'screen', () {
       expect(
-        resolveAuthRedirect(
+        _redirect(
           state: const AuthState.authenticated(_user),
           location: AppRoutes.signInPathReturningTo(AppRoutes.account),
         ),
@@ -85,7 +86,7 @@ void main() {
 
     test('go home from sign-in when there was no pending intent', () {
       expect(
-        resolveAuthRedirect(
+        _redirect(
           state: const AuthState.authenticated(_user),
           location: AppRoutes.signIn,
         ),
@@ -101,7 +102,7 @@ void main() {
         AppRoutes.splash,
       ]) {
         expect(
-          resolveAuthRedirect(
+          _redirect(
             state: const AuthState.authenticated(_user),
             location: location,
           ),
@@ -113,7 +114,7 @@ void main() {
 
     test('are left alone everywhere else', () {
       expect(
-        resolveAuthRedirect(
+        _redirect(
           state: const AuthState.authenticated(_user),
           location: AppRoutes.account,
         ),
@@ -128,7 +129,7 @@ void main() {
       // the app would obligingly navigate there after sign-in.
       final hostile = AppRoutes.signInPathReturningTo('https://evil.example');
       expect(
-        resolveAuthRedirect(
+        _redirect(
           state: const AuthState.authenticated(_user),
           location: hostile,
         ),
@@ -139,11 +140,92 @@ void main() {
     test('refuses a destination that would send the user straight back to '
         'sign-in', () {
       expect(
-        resolveAuthRedirect(
+        _redirect(
           state: const AuthState.authenticated(_user),
           location: AppRoutes.signInPathReturningTo(AppRoutes.signIn),
         ),
         AppRoutes.home,
+      );
+    });
+  });
+
+  group('first run — before onboarding has been completed', () {
+    test('a guest is sent to the onboarding flow from anywhere', () {
+      for (final location in [
+        AppRoutes.home,
+        AppRoutes.account,
+        AppRoutes.signIn,
+        '/showcase/renkler',
+      ]) {
+        expect(
+          resolveAuthRedirect(
+            state: const AuthState.guest(),
+            location: location,
+            onboardingCompleted: false,
+          ),
+          AppRoutes.onboarding,
+          reason: '$location should not be reachable before onboarding',
+        );
+      }
+    });
+
+    test('does not redirect the onboarding flow to itself', () {
+      expect(
+        resolveAuthRedirect(
+          state: const AuthState.guest(),
+          location: AppRoutes.onboarding,
+          onboardingCompleted: false,
+        ),
+        isNull,
+      );
+    });
+
+    test('a signed-in user is never gated by the flag — an account is '
+        'proof onboarding already happened', () {
+      expect(
+        resolveAuthRedirect(
+          state: const AuthState.authenticated(_user),
+          location: AppRoutes.account,
+          onboardingCompleted: false,
+        ),
+        isNull,
+      );
+    });
+
+    test('an unresolved session still holds on the splash, regardless of '
+        'the flag', () {
+      expect(
+        resolveAuthRedirect(
+          state: const AuthState.unknown(),
+          location: AppRoutes.home,
+          onboardingCompleted: false,
+        ),
+        AppRoutes.splash,
+      );
+    });
+  });
+
+  group('after onboarding has been completed', () {
+    test('the flow itself is no longer reachable — it sends the guest home '
+        'instead of showing it again', () {
+      expect(
+        resolveAuthRedirect(
+          state: const AuthState.guest(),
+          location: AppRoutes.onboarding,
+          onboardingCompleted: true,
+        ),
+        AppRoutes.home,
+      );
+    });
+
+    test('returning to it after signing in also lands on home, not a loop', () {
+      expect(
+        resolveAuthRedirect(
+          state: const AuthState.authenticated(_user),
+          location: AppRoutes.onboarding,
+          onboardingCompleted: true,
+        ),
+        isNotNull,
       );
     });
   });

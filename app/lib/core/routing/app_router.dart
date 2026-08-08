@@ -10,7 +10,10 @@ import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart'
 import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/verify_email_screen.dart';
+import 'package:citymate/features/home/presentation/screens/home_screen.dart';
 import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
+import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
+import 'package:citymate/features/onboarding/presentation/screens/first_run_flow_screen.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_detail_screen.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_home_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -18,10 +21,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  // The router is built once and then *notified* of auth changes, rather
-  // than rebuilt by watching the state. Rebuilding a GoRouter throws away
-  // the navigation stack, so a token refresh would silently drop the user
-  // back to the first screen.
+  // The router is built once and then *notified* of auth/onboarding
+  // changes, rather than rebuilt by watching them. Rebuilding a GoRouter
+  // throws away the navigation stack, so a token refresh would silently
+  // drop the user back to the first screen.
   final authChanged = ValueNotifier<AuthState>(const AuthState.unknown());
   ref
     ..listen<AuthState>(
@@ -31,12 +34,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     )
     ..onDispose(authChanged.dispose);
 
+  final onboardingChanged = ValueNotifier<bool>(
+    ref.read(onboardingControllerProvider),
+  );
+  ref
+    ..listen<bool>(
+      onboardingControllerProvider,
+      (_, next) => onboardingChanged.value = next,
+    )
+    ..onDispose(onboardingChanged.dispose);
+
   return GoRouter(
     initialLocation: AppRoutes.splash,
-    refreshListenable: authChanged,
+    refreshListenable: Listenable.merge([authChanged, onboardingChanged]),
     redirect: (context, state) => resolveAuthRedirect(
       state: ref.read(authControllerProvider),
       location: state.uri.toString(),
+      onboardingCompleted: ref.read(onboardingControllerProvider),
     ),
     routes: [
       GoRoute(
@@ -47,13 +61,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
       GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const FirstRunFlowScreen(),
+      ),
+      GoRoute(
         path: AppRoutes.home,
         pageBuilder: (context, state) => buildAppTransitionPage(
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
-          child: const ShowcaseHomeScreen(),
+          child: const HomeScreen(),
         ),
       ),
+      if (kDebugMode)
+        GoRoute(
+          path: AppRoutes.debugShowcase,
+          pageBuilder: (context, state) => buildAppTransitionPage(
+            key: state.pageKey,
+            reducedMotion: context.reducedMotion,
+            child: const ShowcaseHomeScreen(),
+          ),
+        ),
       GoRoute(
         path: AppRoutes.signIn,
         pageBuilder: (context, state) => buildAppTransitionPage(
@@ -108,17 +135,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ),
       ),
-      GoRoute(
-        path: AppRoutes.showcaseDetail,
-        pageBuilder: (context, state) {
-          final category = state.pathParameters['category']!;
-          return buildAppTransitionPage(
-            key: state.pageKey,
-            reducedMotion: context.reducedMotion,
-            child: ShowcaseDetailScreen(categorySlug: category),
-          );
-        },
-      ),
+      if (kDebugMode)
+        GoRoute(
+          path: AppRoutes.showcaseDetail,
+          pageBuilder: (context, state) {
+            final category = state.pathParameters['category']!;
+            return buildAppTransitionPage(
+              key: state.pageKey,
+              reducedMotion: context.reducedMotion,
+              child: ShowcaseDetailScreen(categorySlug: category),
+            );
+          },
+        ),
     ],
   );
 });
