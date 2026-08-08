@@ -42,6 +42,7 @@ abstract final class AppIcons {
   static const IconData business = LucideIcons.store;
   static const IconData signOut = LucideIcons.logOut;
   static const IconData back = LucideIcons.arrowLeft;
+  static const IconData forward = LucideIcons.chevronRight;
   static const IconData shield = LucideIcons.shieldCheck;
   static const IconData externalLink = LucideIcons.externalLink;
 

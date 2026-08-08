@@ -10,7 +10,11 @@ void main() {
   });
 
   test('picks a white foreground for dark/saturated accent colors', () {
-    expect(accessibleForegroundFor(AppColors.categoryBarber), Colors.white);
-    expect(accessibleForegroundFor(AppColors.transitTram), Colors.white);
+    // Not a category/transit colour: those are now deliberately light
+    // (L≈0.72) so they read brightly against a dark map — none of them are
+    // dark enough to need a white glyph any more. The brand gradient's own
+    // stops are the genuinely dark, saturated fills in this palette.
+    expect(accessibleForegroundFor(AppColors.brand), Colors.white);
+    expect(accessibleForegroundFor(AppColors.gradientBottom), Colors.white);
   });
 }

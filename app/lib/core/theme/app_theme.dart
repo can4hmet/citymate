@@ -71,18 +71,31 @@ abstract final class AppTheme {
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: colors.brand,
-          foregroundColor: colors.onBrand,
-          disabledBackgroundColor: colors.surfaceMuted,
-          disabledForegroundColor: colors.textTertiary,
-          elevation: 0,
-          textStyle: typography.body.copyWith(fontWeight: FontWeight.w700),
-          minimumSize: const Size(44, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.control),
-          ),
-        ),
+        style:
+            ElevatedButton.styleFrom(
+              backgroundColor: colors.brand,
+              foregroundColor: colors.onBrand,
+              // Hollow, not muted-filled. The disabled state used to be
+              // surfaceMuted — the same fill as a text field, at the same
+              // radius and height — so on the sign-in screen the disabled
+              // "Giriş yap" sat under two fields and read as a third one.
+              // An outline keeps it recognisably a button while saying it
+              // is not ready.
+              disabledBackgroundColor: colors.background,
+              disabledForegroundColor: colors.textTertiary,
+              elevation: 0,
+              textStyle: typography.body.copyWith(fontWeight: FontWeight.w700),
+              minimumSize: const Size(44, 52),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadii.control),
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.disabled)
+                    ? BorderSide(color: colors.border, width: 1.5)
+                    : BorderSide.none,
+              ),
+            ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

@@ -37,13 +37,18 @@ class PasswordStrengthMeter extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOut,
-                  height: 3,
+                  height: 4,
                   decoration: BoxDecoration(
+                    // Amber while it is on the way, green once every rule
+                    // passes. Functional colour, not decoration: §10 allows
+                    // exactly three of these and this is one of them —
+                    // "you are not there yet" and "you are" are states the
+                    // user needs to tell apart at a glance.
                     color: isEmpty || i >= satisfied
                         ? colors.hairline
                         : satisfied == rules.length
                         ? colors.success
-                        : colors.textTertiary,
+                        : colors.premiumGold,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

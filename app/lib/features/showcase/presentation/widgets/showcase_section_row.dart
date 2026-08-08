@@ -1,4 +1,5 @@
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/showcase/presentation/showcase_category.dart';
@@ -81,7 +82,10 @@ class ShowcaseSectionRow extends StatelessWidget {
               ),
               const SizedBox(width: AppSpacing.space1),
               Icon(
-                Icons.chevron_right,
+                // Lucide, not Material: §10 asks for one icon set with a
+                // single stroke weight, and Material's chevron is visibly
+                // heavier next to the Lucide icon at the row's other end.
+                AppIcons.forward,
                 size: 20,
                 color: colors.textTertiary,
               ),

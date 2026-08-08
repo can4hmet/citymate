@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The brand navy from CLAUDE.md §10. Kept identical in light and dark:
+         the launch screen is the app introducing itself, and a mark that
+         changes colour with the system theme reads as two different apps. -->
+    <color name="brand_navy">#12233C</color>
+    <color name="ic_launcher_background">#12233C</color>
+</resources>

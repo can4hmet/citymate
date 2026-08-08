@@ -1,38 +1,50 @@
 import 'package:flutter/painting.dart';
 
-/// CityMate's palette: one navy, and colour only where colour is data.
+/// CityMate's palette: a live blue gradient identity, neutral chrome around
+/// it, and colour that is data everywhere else.
 ///
-/// The earlier palette was systematic but crowded — six category hues, five
-/// transit hues and a three-colour brand meant fourteen colours competing in
-/// the interface. Rigour is not the same as restraint. This revision keeps
-/// the rigour and adds the restraint:
+/// This is the second palette this project has shipped. The first was a
+/// single desaturated navy ink used for every surface and every emphasis
+/// block — rigorous, but it read as a fintech-compliance app, not a place
+/// you'd want to go explore a city. The mark this product now ships with
+/// (`city mate icon.jpeg`) is a vivid cyan-to-royal-blue gradient pin, and
+/// the interface was still flat ink. This revision brings the two into
+/// agreement:
 ///
-/// * **The interface is monochrome.** Every surface, rule and label is the
-///   same navy hue (258°) at a different lightness. The brand is that navy
-///   too, so there is no accent colour in the chrome at all. The old
-///   turquoise is gone entirely; it was the most decorative value in the
-///   system and served no job a shade of navy could not.
-/// * **Colour is data, never decoration.** Category and transit colours are
-///   still derived and still uniform within their family, but they appear
-///   only where they carry meaning — a pin on the map, a filter chip. They
-///   never tint a card, a button, a header or an icon badge.
-/// * **Three functional colours, one job each.** The premium golds mark a paid
-///   feature, [errorLight]/[errorDark] mark a failure, [successLight]/
-///   [successDark] mark a confirmation. None of them may be used for
-///   emphasis or flourish.
+/// * **The brand is a gradient, and it does not invert with theme.** Most
+///   of this system inverts between light and dark — surfaces, text,
+///   hairlines all flip. The brand gradient is the one constant: the same
+///   [gradientTop] → [gradientMid] → [gradientBottom] sweep sits behind
+///   every primary button, header and splash frame in both themes, exactly
+///   like the mark itself does. [brand]/[onBrand] are the flat fallback for
+///   contexts a three-stop gradient cannot reach (a focus ring, a small
+///   icon tint) — the same colour in both themes for the same reason.
+/// * **Everything that is not the brand stays quiet.** Backgrounds,
+///   surfaces, hairlines and text are still one desaturated hue at
+///   different lightnesses, and still fully invert between themes. The
+///   restraint that made the first palette work is kept — only the one
+///   hero role changes.
+/// * **Colour is data, never decoration**, unchanged from before: category
+///   and transit hues carry meaning and appear only where that meaning is
+///   (a pin, a line, a filter chip), never as chrome. Their chroma is
+///   raised slightly in this revision so they read as confidently as the
+///   new gradient does; they were tuned to sit muted beside a monochrome
+///   interface that no longer exists.
+/// * **Three functional colours, one job each**, also unchanged:
+///   [premiumGoldDark]/[premiumGoldLight] mark a paid feature,
+///   [errorLight]/[errorDark] a failure, [successLight]/[successDark] a
+///   confirmation.
 ///
-/// The two themes are inverses rather than variations. In light mode the
-/// emphasis block is dark navy on a pale ground; in dark mode it is a pale
-/// block on a navy ground. [lightBrand] and [darkBrand] are that block, and
-/// each pairs with its own `onBrand` foreground.
-///
-/// Values are computed in OKLCH, which is perceptually uniform, so the
+/// Values are computed in OKLCH, which is perceptually uniform, so
 /// lightness steps look evenly spaced rather than merely being evenly
-/// numbered. See `tools/palette/` for the derivation.
+/// numbered, and every pairing below is measured against its background at
+/// the bottom of this file. See `tools/palette/oklch.py` for the
+/// derivation and `tools/icons/process_logo.py` for how the same gradient
+/// stops were read back out of the mark itself.
 abstract final class AppColors {
   const AppColors._();
 
-  // ── Light — the reference reading: pale ground, white cards, navy ink ──
+  // ── Light — pale ground, white cards, dark ink ─────────────────────────
   static const Color lightVoid = Color(0xFFE3E8EF);
   static const Color lightBackground = Color(0xFFF0F4F9); // L 0.965
   static const Color lightSurface = Color(0xFFFFFFFF);
@@ -43,11 +55,7 @@ abstract final class AppColors {
   static const Color lightTextSecondary = Color(0xFF586679); // 5.29:1
   static const Color lightTextPrimary = Color(0xFF122136); // 14.66:1
 
-  /// The emphasis block in light mode: deep navy carrying white text.
-  static const Color lightBrand = Color(0xFF12233C); // 15.77:1 under white
-  static const Color lightOnBrand = Color(0xFFFFFFFF);
-
-  // ── Dark — the inverse: navy ground, pale emphasis ────────────────────
+  // ── Dark — the inverse: deep ground, pale ink ───────────────────────────
   static const Color darkVoid = Color(0xFF030711);
   static const Color darkBackground = Color(0xFF09111D); // L 0.175
   static const Color darkSurface = Color(0xFF131C2A);
@@ -58,15 +66,22 @@ abstract final class AppColors {
   static const Color darkTextSecondary = Color(0xFF99A2B0); // 7.34:1
   static const Color darkTextPrimary = Color(0xFFF2F5FB); // 17.33:1
 
-  /// The emphasis block in dark mode: a pale panel carrying navy text —
-  /// the exact inversion of [lightBrand].
-  static const Color darkBrand = Color(0xFFE9EDF4); // 13.43:1 under navy
-  static const Color darkOnBrand = Color(0xFF12233C);
+  // ── Brand — the one role that does not invert ───────────────────────────
+  // Read straight from the mark: light cyan-blue at the pin's crown,
+  // deepening to a royal blue at its point. OKLCH H≈246→266, chroma raised
+  // step by step so the sweep looks continuous rather than banded.
+  static const Color gradientTop = Color(0xFF54ACF4); // L .721 C .135 H 246
+  static const Color gradientMid = Color(0xFF1C7DEE); // L .599 C .190 H 256
+  static const Color gradientBottom = Color(0xFF2043CD); // L .459 C .215 H 266
+
+  /// Flat stand-in for [gradientMid]/[gradientBottom], tuned to the
+  /// lightest value on the H 256 line that still clears 4.5:1 under white —
+  /// so anywhere this is used with [onBrand] text is safe without checking
+  /// case by case.
+  static const Color brand = Color(0xFF0074E8);
+  static const Color onBrand = Color(0xFFFFFFFF);
 
   // ── Functional — one job each, never decorative ───────────────────────
-  /// Marks a paid feature and nothing else (CLAUDE.md §10). Two
-  /// lightnesses, because a gold bright enough to read on navy measures
-  /// only 1.8:1 on the pale ground and the lock would vanish.
   static const Color premiumGoldDark = Color(0xFFD6B35A); // 9.42:1 on dark
   static const Color premiumGoldLight = Color(0xFF97750D); // 3.91:1 on light
 
@@ -76,37 +91,37 @@ abstract final class AppColors {
   static const Color successDark = Color(0xFF78B685); // 7.96:1 on dark
 
   // ── Category pins — map data only, never interface chrome ─────────────
-  // Uniform L/C within the family so no category outshouts another; hues
-  // ≥40° apart so six pins stay tellable apart. Chroma dropped from 0.115
-  // to 0.088 in this revision: these now sit beside a monochrome interface
-  // and no longer need to compete with it.
-  static const Color categoryPharmacy = Color(0xFFC98BA8); // H 350
-  static const Color categoryCafe = Color(0xFFC9926B); // H 58
-  static const Color categoryRestaurant = Color(0xFF9CA766); // H 118
-  static const Color categoryMarket = Color(0xFF6DAF8B); // H 158
-  static const Color categoryHospital = Color(0xFF64A7CD); // H 235
-  static const Color categoryBarber = Color(0xFF9D95D2); // H 290
+  // Hues re-spaced around the wider brand gradient (H 246→266 is now live
+  // territory, not empty): every category sits ≥29° clear of that band and
+  // ≥30° from its neighbours. Chroma raised from 0.088 to 0.135 — these
+  // used to sit beside a monochrome interface and had to stay quiet beside
+  // it; now they sit beside a vivid gradient and were vanishing next to it.
+  static const Color categoryPharmacy = Color(0xFFE37FB0); // H 350
+  static const Color categoryCafe = Color(0xFFE48C4A); // H 55
+  static const Color categoryRestaurant = Color(0xFFA2AE3F); // H 115
+  static const Color categoryMarket = Color(0xFF5FBC76); // H 150
+  static const Color categoryHospital = Color(0xFF00B9D2); // H 212
+  static const Color categoryBarber = Color(0xFFB290EC); // H 300
 
-  static const Color categoryPharmacyLight = Color(0xFF975A77);
-  static const Color categoryCafeLight = Color(0xFF966239);
-  static const Color categoryRestaurantLight = Color(0xFF6C7738);
-  static const Color categoryMarketLight = Color(0xFF3E805C);
-  static const Color categoryHospitalLight = Color(0xFF35789C);
-  static const Color categoryBarberLight = Color(0xFF6F67A0);
+  static const Color categoryPharmacyLight = Color(0xFFA04374);
+  static const Color categoryCafeLight = Color(0xFF9F5000);
+  static const Color categoryRestaurantLight = Color(0xFF677000);
+  static const Color categoryMarketLight = Color(0xFF157E3C);
+  static const Color categoryHospitalLight = Color(0xFF007687);
+  static const Color categoryBarberLight = Color(0xFF7653AA);
 
-  // ── Transit lines — one tier calmer again, since a line covers far more
-  // of the map than a pin does.
-  static const Color transitMinibus = Color(0xFFB37D6B); // H 40
-  static const Color transitBus = Color(0xFF8E905C); // H 110
-  static const Color transitSea = Color(0xFF5299A1); // H 205
-  static const Color transitMetro = Color(0xFF778CB9); // H 265
-  static const Color transitTram = Color(0xFFA67CA1); // H 330
+  // ── Transit lines — one chroma tier calmer than pins ───────────────────
+  static const Color transitMinibus = Color(0xFFD88577); // H 30
+  static const Color transitBus = Color(0xFFB89B4B); // H 90
+  static const Color transitSea = Color(0xFF49B49B); // H 175
+  static const Color transitMetro = Color(0xFF4FAAD3); // H 230
+  static const Color transitTram = Color(0xFFBC89C7); // H 320
 
-  static const Color transitMinibusLight = Color(0xFF885645);
-  static const Color transitBusLight = Color(0xFF676835);
-  static const Color transitSeaLight = Color(0xFF277078);
-  static const Color transitMetroLight = Color(0xFF50648E);
-  static const Color transitTramLight = Color(0xFF7C5578);
+  static const Color transitMinibusLight = Color(0xFF8F4439);
+  static const Color transitBusLight = Color(0xFF735A00);
+  static const Color transitSeaLight = Color(0xFF006E5B);
+  static const Color transitMetroLight = Color(0xFF006789);
+  static const Color transitTramLight = Color(0xFF774882);
 
   // ── Map themes — land / water / main-road, street view only (§10) ─────
   static const Color mapDefaultDarkLand = Color(0xFF0D1015);

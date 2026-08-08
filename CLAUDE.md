@@ -532,13 +532,19 @@ Paket boyutunu makul tutmak için harita detay seviyesi sınırlıdır. Çok bü
 ## 10. Tasarım Sistemi
 
 ### Genel İlke
-Uygulama **hem açık hem koyu temayı** eksiksiz destekler. Açık tema esastır: soluk mavi-gri zemin, beyaz kartlar, lacivert vurgu blokları. Koyu tema bunun **tersidir**: lacivert zemin, yükseltilmiş lacivert kartlar, açık renkli vurgu bloğu.
+Uygulama **hem açık hem koyu temayı** eksiksiz destekler. Zemin, yüzey, ince çizgi ve metin rolleri temalar arasında **tersine döner**: açık temada soluk mavi-gri zemin, beyaz kartlar, koyu metin; koyu temada koyu zemin, yükseltilmiş koyu kartlar, açık metin.
 
-Dil: sade, ferah, kart tabanlı. **Arayüzde renk yoktur.** Her yüzey, çizgi ve etiket tek bir lacivert tonunun (OKLCH 258°) farklı açıklıklarıdır; marka rengi de aynı laciverttir. Bir şeyin öne çıkması gerekiyorsa bunu renkle değil **ağırlık, kontrast ve boşlukla** yapar.
+**Marka bu tersinmenin dışındadır.** Uygulamanın gerçek işaretinden (`city mate icon.jpeg` — açık camgöbeğinden koyu laciverte inen gradyanlı bir konum pini) okunan canlı bir mavi gradyan; iki temada da **aynı** kalır, çünkü işaretin kendisi sistem temasıyla değişmez. Bu gradyan birincil butonlarda, giriş/kayıt ekranlarının üst bandında ve açılış ekranında görünür — nerede görünürse görünsün aynı üç durak: açık camgöbeği → canlı mavi → koyu lacivert-mavi (`AppGradients.vertical`, bkz. `app_colors.dart` içindeki `gradientTop/Mid/Bottom`).
 
-**Renk veridir, süs değildir.** Renk yalnızca anlam taşıdığı yerde belirir: haritadaki kategori pinleri, ulaşım hatları, ve üç işlevsel durum (premium / hata / başarı). Hiçbir kart, buton, başlık veya ikon rozeti renkle boyanmaz.
+Okunan yüzeyler — form alanları, listeler, ayarlar, metin blokları — hâlâ tek bir sessiz tondan (OKLCH ~230°) kurulur ve bir şeyin öne çıkması gerektiğinde bunu renkle değil **ağırlık, kontrast ve boşlukla** yapar. Marka gradyanı bu sessizliğin **istisnasıdır**, kuralın kendisi değil — ekranın geri kalanı hâlâ sakin kalır ki gradyan gerçekten öne çıksın.
 
-Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme `tools/palette/` altındadır ve kurallar `palette_system_test.dart` ile doğrulanır.
+**Renk veridir, süs değildir — ama veri az değildir.** Renk anlam taşıdığı yerde belirir ve orada çekingen davranmaz: haritadaki kategori pinleri, ulaşım hatları, ve üç işlevsel durum (premium / hata / başarı). Bunların kroması bu revizyonda yükseltildi — artık sessiz bir arayüzün değil, canlı bir gradyanın yanında duruyorlar ve eskisi kadar sakin kalırlarsa görünmez olurlardı.
+
+**Marka blokları ürünün kendi görsel diliyle canlanır.** Marka gradyanının üzerinde ulaşım hatlarının akan bandı, ince bir tane (grain) dokusu ve — arka planı bulanıklaştıracak gerçek içerik olduğunda — cam yüzeyler durur (bkz. Bileşen Kuralları). Bunlar süsleme değildir: bandın çizdiği şey ürünün gerçekten çizdiği şeydir.
+
+> **Şehir-ada metaforu buraya dahil değildir.** "Şehir, koyu zemin üzerinde tek başına duran bir ada gibi görünür" ifadesi yalnızca **şehir haritası ekranına** aittir; orada sınırın anlamı vardır. Aynı silueti her formun arkasına koymak hem metaforu tüketir hem haritayla ilgisi olmayan ekranlarda yanlış şey söyler.
+
+Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme `tools/palette/oklch.py` içindedir, marka gradyanının işaretten okunuşu `tools/icons/process_logo.py` içindedir, kurallar `palette_system_test.dart` ile doğrulanır.
 
 ### Renk Paleti — Açık Tema
 
@@ -553,7 +559,6 @@ Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme
 | Üçüncül metin | `#7C8797` |
 | İkincil metin | `#586679` |
 | Ana metin | `#122136` |
-| **Vurgu bloğu (marka)** | `#12233C` — üzerine beyaz |
 
 ### Renk Paleti — Koyu Tema (açık temanın tersi)
 
@@ -568,9 +573,16 @@ Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme
 | Üçüncül metin | `#6B7584` |
 | İkincil metin | `#99A2B0` |
 | Ana metin | `#F2F5FB` |
-| **Vurgu bloğu (marka)** | `#E9EDF4` — üzerine lacivert |
 
-> Vurgu bloğu ekranda **tek** olmalıdır. İkincisi eklendiği anda hiçbiri vurgu olmaktan çıkar.
+### Marka Gradyanı — her iki temada aynı
+
+| Durak | Hex | OKLCH |
+|---|---|---|
+| Üst (açık camgöbeği) | `#54ACF4` | L 0.72 C 0.135 H 246 |
+| Orta | `#1C7DEE` | L 0.60 C 0.190 H 256 |
+| Alt (koyu lacivert-mavi) | `#2043CD` | L 0.46 C 0.215 H 266 |
+
+Düz bir renk gerektiğinde (odak halkası, küçük ikon) `#0074E8` kullanılır — aynı H 256 hattında, beyaz metnin üzerinde her zaman ≥4.5:1 kalan en açık ton. Marka gradyanı ekranda **tek** olmalıdır; ikincisi eklendiği anda hiçbiri vurgu olmaktan çıkar.
 
 ### İşlevsel Renkler — her birinin tek bir görevi var
 
@@ -595,16 +607,16 @@ Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
 ### Kategori Renkleri — İşletmeler (Pin)
 
-Altısı da tek bir açıklık ve tek bir doygunlukta türetilmiştir; yalnızca ton değişir. Böylece hiçbir kategori diğerinden fazla bağırmaz. Tonlar birbirinden en az 40°, marka renginden en az 29° uzaktır. Yalnızca harita pinlerinde ve filtre çiplerinde görünürler.
+Altısı da tek bir açıklık ve tek bir doygunlukta türetilmiştir; yalnızca ton değişir. Böylece hiçbir kategori diğerinden fazla bağırmaz. Tonlar birbirinden en az 30°, marka gradyanının kapladığı H 246–266 bandından en az 29° uzaktır. Yalnızca harita pinlerinde ve filtre çiplerinde görünürler.
 
 | Kategori | Koyu tema | Açık tema |
 |---|---|---|
-| Eczane | `#C98BA8` | `#975A77` |
-| Kafe | `#C9926B` | `#966239` |
-| Restoran | `#9CA766` | `#6C7738` |
-| Market | `#6DAF8B` | `#3E805C` |
-| Hastane | `#64A7CD` | `#35789C` |
-| Berber / Kuaför | `#9D95D2` | `#6F67A0` |
+| Eczane | `#E37FB0` | `#A04374` |
+| Kafe | `#E48C4A` | `#9F5000` |
+| Restoran | `#A2AE3F` | `#677000` |
+| Market | `#5FBC76` | `#157E3C` |
+| Hastane | `#00B9D2` | `#007687` |
+| Berber / Kuaför | `#B290EC` | `#7653AA` |
 
 ### Ulaşım Renkleri — Hatlar (Çizgi)
 
@@ -612,11 +624,11 @@ Pinlerden bir kademe daha sakin: bir hat, bir pinden çok daha geniş alan kapla
 
 | Ulaşım Türü | Koyu tema | Açık tema |
 |---|---|---|
-| Metro | `#778CB9` | `#50648E` |
-| Tramvay | `#A67CA1` | `#7C5578` |
-| Otobüs | `#8E905C` | `#676835` |
-| Minibüs / Dolmuş | `#B37D6B` | `#885645` |
-| Deniz ulaşımı | `#5299A1` | `#277078` |
+| Metro | `#4FAAD3` | `#006789` |
+| Tramvay | `#BC89C7` | `#774882` |
+| Otobüs | `#B89B4B` | `#735A00` |
+| Minibüs / Dolmuş | `#D88577` | `#8F4439` |
+| Deniz ulaşımı | `#49B49B` | `#006E5B` |
 
 **Kural:** İşletmeler **pin**, ulaşım hatları **çizgi** biçimindedir; şekil farkı ikisini haritada ayırır. Kategori ve hat rengi haritada, filtre çipinde ve kartlarda **her yerde aynıdır** — kullanıcı renkten türü tanır.
 
@@ -644,7 +656,8 @@ Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir ikon s
 - Hat çizgisi: ulaşım türü renginde, duraklar hat üzerinde küçük noktalarla işaretli.
 - Premium kilidi: kilitli özelliğin yanında küçük altın kilit ikonu.
 - Boşluk düzeni: 8'in katları (ikon-etiket mikro aralığı için tek istisna 4). Kart içi 24, bölümler arası 32.
-- **Cam yüzeyler** yalnızca haritanın üstünde yüzen panel ve kontrollerde kullanılır — arkasında bulanıklaştırılacak içerik yoksa cam bedava değildir, sadece GPU harcar. Düşük donanım için buzlanma kapatılabilir.
+- **Hareket, kimliğin parçasıdır.** Auth ve karşılama ekranlarında: marka bandındaki hatlar kendini çizer ve bir süre akar sonra durur (sonsuz döngü değil — §1.9 boşta kare üretmeyi saymaz), form satırları kademeli belirir, şifre kuralları dolarken çubuk altından yeşile döner. "Hareketi azalt" açıkken hepsi son karesine atlar.
+- **Cam yüzeyler** yalnızca gerçekten bir şeyin üstünde yüzen panel ve kontrollerde kullanılır — haritanın üstünde, marka gradyanının/ulaşım bandının üstünde yüzen bir geri düğmesinde, ya da bir görselin üstündeki bir kartta. Arkasında bulanıklaştırılacak içerik yoksa cam bedava değildir, sadece GPU harcar; tek bir panel ~1.2ms GPU süresine mal olur, iki katman üst üste bu maliyeti ikiye katlar ve görsel fark neredeyse hiç yoktur — bu yüzden bir cam yüzey asla başka bir cam yüzeyin içine yerleştirilmez. Bulanıklık sabit (28px) tutulur, canlandırılmaz; düşük donanım için buzlanma kapatılabilir.
 - Harita altlığında yabancı işletme etiketi bulunmaz; her işletme CityMate'in kendi pinidir.
 - Şehir sınırı ince bir çizgiyle belirtilir; sınırın dışı boştur.
 
@@ -748,6 +761,8 @@ Her yayında kullanıcıya gösterilecek, o sürümde neyin değiştiğini anlat
 
 ### Marka Varlıkları
 Uygulama ikonunun farklı boyutlardaki karşılıkları, açılış ekranı görseli, sosyal medya ve web için tanıtım görselleri.
+
+Kaynak işaret depo kökünde `city mate icon.jpeg` olarak durur: açık camgöbeğinden koyu lacivert-maviye inen gradyanlı bir konum pini, altında iki tonlu "CityMate" kelime markası. `tools/icons/process_logo.py` bu görüntüden markayı kırpıp arka planını şeffaflaştırarak Android launcher ikonu setini (`app/android/app/src/main/res/mipmap-*`) ve uygulama içi kullanılan `app/assets/brand/mark.png` dosyasını üretir; marka gradyanının uçlarını (`app_colors.dart`'taki `gradientTop/Mid/Bottom`) de bu görüntüden ölçerek verir. Kaynak görüntü değişirse betik yeniden çalıştırılır, hiçbir ikon dosyası elle düzenlenmez.
 
 ---
 

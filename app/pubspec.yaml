@@ -36,6 +36,7 @@ flutter:
   assets:
     - assets/fonts/BalooTwo/OFL.txt
     - assets/fonts/Manrope/OFL.txt
+    - assets/brand/mark.png
 
   fonts:
     - family: BalooTwo

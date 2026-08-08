@@ -7,15 +7,14 @@ import 'package:flutter/material.dart';
 /// whose primary/secondary/tertiary vocabulary does not describe this
 /// product.
 ///
-/// **There is no accent role.** The interface is one navy hue at varying
-/// lightness, and [brand] is that same navy — so nothing in the chrome is
-/// coloured. Anything that needs to stand out does so through weight,
-/// contrast and space, not hue.
-///
-/// [brand] and [onBrand] are an inverting pair: in light mode [brand] is
-/// deep navy carrying white, in dark mode it is a pale panel carrying navy.
-/// That single pair drives every emphasis block, primary button and active
-/// navigation state in both themes.
+/// **[brand] does not invert with the theme.** Everything else here does —
+/// background, surface, text all flip between light and dark — but the
+/// brand colour is read straight off the mark, and the mark does not
+/// change when the system theme does. For the full three-stop gradient
+/// version of this same colour (used on buttons, the auth header, the
+/// splash frame) see `AppGradients`, in `design_system/tokens/` alongside
+/// spacing and radii — it is a plain token, not theme data, for the same
+/// reason those are.
 ///
 /// Colour that survives is colour that carries information: [categories]
 /// and [transit] for map data, and [premiumGold] / [error] / [success] for
@@ -51,8 +50,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     textPrimary: AppColors.lightTextPrimary,
     textSecondary: AppColors.lightTextSecondary,
     textTertiary: AppColors.lightTextTertiary,
-    brand: AppColors.lightBrand,
-    onBrand: AppColors.lightOnBrand,
+    brand: AppColors.brand,
+    onBrand: AppColors.onBrand,
     premiumGold: AppColors.premiumGoldLight,
     error: AppColors.errorLight,
     success: AppColors.successLight,
@@ -70,8 +69,8 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     textPrimary: AppColors.darkTextPrimary,
     textSecondary: AppColors.darkTextSecondary,
     textTertiary: AppColors.darkTextTertiary,
-    brand: AppColors.darkBrand,
-    onBrand: AppColors.darkOnBrand,
+    brand: AppColors.brand,
+    onBrand: AppColors.onBrand,
     premiumGold: AppColors.premiumGoldDark,
     error: AppColors.errorDark,
     success: AppColors.successDark,
@@ -98,7 +97,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
   /// De-emphasised data: units, counts, captions, tick labels.
   final Color textTertiary;
 
-  /// The single emphasis colour. Dark navy in light mode, pale in dark.
+  /// Flat brand fallback. Same value in both themes — see the class doc.
   final Color brand;
 
   /// Foreground for anything sitting on [brand].

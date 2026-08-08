@@ -180,7 +180,13 @@ class _ConsentTile extends StatelessWidget {
           SizedBox(
             width: 44,
             height: 44,
-            child: Center(
+            // Left-aligned inside the 44x44 target rather than centred. A
+            // centred 22px box starts 11px in, which pushed the whole
+            // consent block off the left edge every other control on the
+            // form sits on — small, but it is the kind of misalignment that
+            // makes a screen look assembled rather than designed.
+            child: Align(
+              alignment: Alignment.centerLeft,
               child: SizedBox(
                 width: 22,
                 height: 22,
@@ -201,7 +207,7 @@ class _ConsentTile extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: AppSpacing.half),
+          const SizedBox(width: AppSpacing.space1),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: AppSpacing.space1 + 3),

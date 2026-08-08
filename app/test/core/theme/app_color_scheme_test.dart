@@ -26,8 +26,8 @@ void main() {
       expect(dark.textPrimary, AppColors.darkTextPrimary);
       expect(dark.textSecondary, AppColors.darkTextSecondary);
       expect(dark.textTertiary, AppColors.darkTextTertiary);
-      expect(dark.brand, AppColors.darkBrand);
-      expect(dark.onBrand, AppColors.darkOnBrand);
+      expect(dark.brand, AppColors.brand);
+      expect(dark.onBrand, AppColors.onBrand);
       expect(dark.premiumGold, AppColors.premiumGoldDark);
       expect(dark.error, AppColors.errorDark);
       expect(dark.success, AppColors.successDark);
@@ -52,8 +52,8 @@ void main() {
       expect(light.background, AppColors.lightBackground);
       expect(light.surface, AppColors.lightSurface);
       expect(light.surfaceMuted, AppColors.lightSurfaceMuted);
-      expect(light.brand, AppColors.lightBrand);
-      expect(light.onBrand, AppColors.lightOnBrand);
+      expect(light.brand, AppColors.brand);
+      expect(light.onBrand, AppColors.onBrand);
       expect(light.error, AppColors.errorLight);
       expect(light.success, AppColors.successLight);
     });
@@ -72,34 +72,35 @@ void main() {
     });
   });
 
-  group('the two themes are inverses, not variations', () {
-    test('emphasis is dark on light and light on dark', () {
-      expect(
-        light.brand.computeLuminance(),
-        lessThan(light.background.computeLuminance()),
-        reason: 'in light mode the emphasis block is the dark one',
-      );
-      expect(
-        dark.brand.computeLuminance(),
-        greaterThan(dark.background.computeLuminance()),
-        reason: 'in dark mode the emphasis block is the pale one',
-      );
+  group('the neutrals are inverses; the brand is not', () {
+    test('background, surface and text all flip between themes', () {
+      // A neutral role is defined by inverting; if it read the same in
+      // both themes it would not be doing its job.
+      expect(light.background, isNot(dark.background));
+      expect(light.surface, isNot(dark.surface));
+      expect(light.textPrimary, isNot(dark.textPrimary));
     });
 
-    test('each brand pairs with a legible onBrand', () {
+    test('brand is the one role that stays fixed', () {
+      // Deliberate, not an oversight: the brand is read off the mark
+      // (city mate icon.jpeg), and the mark does not repaint itself when
+      // the system theme changes. Every other role in this file inverts;
+      // this is the single, named exception.
+      expect(light.brand, dark.brand);
+      expect(light.onBrand, dark.onBrand);
+    });
+
+    test('onBrand is legible on brand in both themes', () {
       for (final scheme in [light, dark]) {
-        expect(
-          _contrast(scheme.onBrand, scheme.brand),
-          greaterThanOrEqualTo(4.5),
-        );
+        expect(_contrast(scheme.onBrand, scheme.brand), greaterThanOrEqualTo(4.5));
       }
     });
   });
 
-  group('the interface carries no accent hue', () {
-    test('every chrome role is the same hue as the background', () {
-      // If a chrome colour ever drifts off the navy, it has become an
-      // accent — which is the thing this palette exists to not have.
+  group('the neutrals share one hue family; the brand is a deliberate '
+      'departure from it', () {
+    test('background, surface, hairline, border and text stay within one '
+        'hue family', () {
       for (final scheme in [light, dark]) {
         final base = HSLColor.fromColor(scheme.background).hue;
         for (final role in [
@@ -110,16 +111,14 @@ void main() {
           scheme.textPrimary,
           scheme.textSecondary,
           scheme.textTertiary,
-          scheme.brand,
         ]) {
           final hsl = HSLColor.fromColor(role);
-          // Pure white/black have an arbitrary hue; skip them.
-          if (hsl.saturation < 0.02) continue;
+          if (hsl.saturation < 0.02) continue; // pure white/black: no hue
           final gap = (hsl.hue - base).abs();
           expect(
             gap > 180 ? 360 - gap : gap,
             lessThan(40),
-            reason: 'chrome drifted off the single navy hue',
+            reason: 'a neutral role drifted off the quiet hue family',
           );
         }
       }
