@@ -19,10 +19,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.citymate.citymate"
@@ -40,6 +36,17 @@ android {
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+}
+
+// Replaces the `android { kotlinOptions { jvmTarget = "..." } }` block that
+// Flutter scaffolds. That String-typed form is deprecated on Kotlin 2.2 and
+// a hard error from 2.3 on; this is the DSL that replaced it — same result,
+// type-safe, and it works on both, so the project is not pinned to the old
+// spelling the next time Kotlin moves.
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 

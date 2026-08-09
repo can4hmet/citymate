@@ -81,6 +81,8 @@ Sıfırdan zayıf bir bileşen yazmak yerine, **olgunlaşmış açık kaynak bil
 
 Seçilen her paket için: lisansı uygun mu, aktif bakımı var mı, uygulama boyutuna etkisi ne — bu üç soru cevaplanmadan bağımlılık eklenmez.
 
+**Dördüncü soru: paketin Android tarafı bizim toolchain'imizle uyuşuyor mu?** Bir Flutter eklentisi kendi `android/build.gradle` dosyasında `buildscript { classpath 'com.android.tools.build:gradle:X' }` bloğuyla kendi AGP ve Kotlin sürümünü dayatabilir. Böyle bir paket, o sürümler projeninkiyle uyuşmuyorsa derlemeyi tamamen durdurur — üstelik hata mesajı paketle ilgisiz görünür (çözülemeyen bir ağ kaynağı, tanınmayan bir Kotlin DSL çağrısı). En yeni sürümü almak her zaman doğru değildir: bir paket henüz Flutter'ın iskelelediğinden daha yeni bir AGP bekliyorsa, doğru seçim projeye uyan sürümü kullanmaktır. Modern eklentiler bu bloğu hiç içermez ve uygulamanın kendi sürümlerini kullanır; tercih her zaman onlardan yanadır.
+
 ### 1.5 Hareket ve Animasyon Standardı
 Uygulama **dinamik hissettirmelidir**. Hareket süs değil, anlam taşır.
 

@@ -90,13 +90,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final cameFromGuard = widget.returnTo != null;
 
     return AuthScaffold(
-      title: 'Tekrar hoş geldiniz',
+      eyebrow: cameFromGuard ? 'DEVAM ETMEK İÇİN' : 'TEKRAR HOŞ GELDİNİZ',
+      title: cameFromGuard ? 'Önce giriş yapalım' : 'Kaldığın yerden devam et',
       subtitle: cameFromGuard
-          ? 'Bu işlemi tamamlamak için giriş yapmanız gerekiyor. Giriş '
-                'yaptıktan sonra kaldığınız yerden devam edeceksiniz.'
-          : 'Favorileriniz, yorumlarınız ve randevularınız hesabınıza '
-                'bağlıdır; her cihazda sizi bekler.',
-      onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
+          ? 'Giriş yaptıktan sonra tam olarak bıraktığın yere döneceksin.'
+          : 'Favorilerin, yorumların ve randevuların hesabına bağlı; her '
+                'cihazda seni bekliyor.',
+      onBack: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.home),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -107,7 +108,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ),
           ),
           TextButton(
-            onPressed: _isSubmitting ? null : () => context.push(AppRoutes.signUp),
+            onPressed: _isSubmitting
+                ? null
+                : () => context.push(AppRoutes.signUp),
             child: const Text('Kayıt olun'),
           ),
         ],
@@ -138,7 +141,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AppSpacing.space1),
+        const SizedBox(height: AppSpacing.half),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
@@ -154,16 +157,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           isLoading: _isSubmitting,
           onPressed: _canSubmit ? _submit : null,
         ),
-        const SizedBox(height: AppSpacing.space2),
         // Only offered when the user arrived on their own. Someone sent
         // here by a guard already chose the action that needs an account,
         // so "continue as guest" would just return them to a wall.
-        if (!cameFromGuard)
+        if (!cameFromGuard) ...[
+          const SizedBox(height: AppSpacing.space1),
           AppButton(
             label: 'Misafir olarak devam et',
             variant: AppButtonVariant.text,
             onPressed: _isSubmitting ? null : () => context.go(AppRoutes.home),
           ),
+        ],
       ],
     );
   }

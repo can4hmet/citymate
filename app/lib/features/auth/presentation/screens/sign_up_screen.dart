@@ -106,10 +106,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final failure = _failure;
 
     return AuthScaffold(
-      title: 'Hesap oluşturun',
+      eyebrow: 'YENİ HESAP',
+      title: 'Şehri sana göre kur',
       subtitle:
-          'Yorumlarınız, favorileriniz ve randevularınız hesabınıza bağlı '
-          'kalır. Keşfetmek için hesap gerekmez.',
+          'Yorumların, favorilerin ve randevuların hesabına bağlı kalır. '
+          'Sadece keşfetmek için hesap gerekmiyor.',
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
       footer: Row(

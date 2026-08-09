@@ -83,7 +83,7 @@ void main() {
     // choice on home, not a forced detour — so the thing actually being
     // checked is the *absence* of the sign-in screen's own heading.
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Tekrar hoş geldiniz'), findsNothing);
+    expect(find.text('Önce giriş yapalım'), findsNothing);
   });
 
   testWidgets('a guest opening a guarded screen is sent to sign-in and told '
@@ -93,9 +93,9 @@ void main() {
     await tester.tap(find.byTooltip('Hesabım'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tekrar hoş geldiniz'), findsOneWidget);
+    expect(find.text('Önce giriş yapalım'), findsOneWidget);
     expect(
-      find.textContaining('kaldığınız yerden devam'),
+      find.textContaining('bıraktığın yere döneceksin'),
       findsOneWidget,
       reason: 'the detour should explain itself',
     );

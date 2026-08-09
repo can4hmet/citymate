@@ -1,6 +1,7 @@
 import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:flutter/material.dart';
@@ -62,11 +63,11 @@ void main() {
     await pumpFreshInstall(tester);
 
     expect(find.text('Şehrini keşfet'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Devam et'));
+    await tester.tap(find.widgetWithText(AppButton, 'Devam et'));
     await tester.pumpAndSettle();
     expect(find.text('Nasıl gideceğini bil'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Devam et'));
+    await tester.tap(find.widgetWithText(AppButton, 'Devam et'));
     await tester.pumpAndSettle();
     expect(find.text('İnternetsiz de yanında'), findsOneWidget);
   });
@@ -88,11 +89,11 @@ void main() {
     await pumpFreshInstall(tester);
 
     // Two intro slides in, one permission page away.
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Devam et'));
+    await tester.tap(find.widgetWithText(AppButton, 'Devam et'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Devam et'));
+    await tester.tap(find.widgetWithText(AppButton, 'Devam et'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Devam et'));
+    await tester.tap(find.widgetWithText(AppButton, 'Devam et'));
     await tester.pumpAndSettle();
 
     expect(find.text('Randevunu unutma'), findsOneWidget);
@@ -127,7 +128,7 @@ void main() {
     await tester.tap(find.text('Hesap oluştur'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hesap oluşturun'), findsOneWidget);
+    expect(find.text('Şehri sana göre kur'), findsOneWidget);
     expect(prefs.getBool('onboarding_completed'), isTrue);
   });
 
