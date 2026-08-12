@@ -107,9 +107,6 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   /// Runs while the last slide settles, before its button appears.
   Timer? _startDelay;
 
-  /// Runs between choosing a theme and moving on from that step.
-  Timer? _themeAdvance;
-
   /// Null until the theme step is answered. That step starts with nothing
   /// selected on purpose (see [_ThemePage]), so the flow has to know
   /// whether an answer exists before it will let anyone past it.
@@ -119,7 +116,6 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
 
   @override
   void dispose() {
-    _themeAdvance?.cancel();
     _startDelay?.cancel();
     _pageController
       ..removeListener(_onScroll)
@@ -135,25 +131,16 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   /// draw itself, then offer the way on — by which point the person has
   /// either read the slide or is already reaching to swipe, and neither
   /// is interrupted.
-  /// Takes the theme choice and then leaves on its own.
+  /// Takes the theme choice. The step does not leave on its own.
   ///
-  /// **No Continue button on that step.** Choosing is the whole
-  /// interaction, and the answer is visible the instant it is made — the
-  /// entire screen changes colour. Asking someone to then confirm the
-  /// thing they can already see is a button that exists to be pressed
-  /// rather than to do anything. The pause before moving on is there so
-  /// the change can be looked at, and so a wrong tap can be corrected:
-  /// picking again restarts it.
-  void _pickTheme(ThemeMode mode) {
-    _themeAdvance?.cancel();
-    setState(() => _pickedTheme = mode);
-    _themeAdvance = Timer(const Duration(seconds: 2), () {
-      if (mounted && _steps[_page] == _StepKind.theme) unawaited(_next());
-    });
-  }
+  /// **The button appears once there is an answer, and waits.** Moving on
+  /// automatically after a couple of seconds took the decision away at
+  /// the exact moment someone was looking at the result of it, and left
+  /// no way to change their mind except to be fast. The theme applies
+  /// instantly; leaving is a separate, deliberate press.
+  void _pickTheme(ThemeMode mode) => setState(() => _pickedTheme = mode);
 
   void _onPageSettled(int page) {
-    _themeAdvance?.cancel();
     _startDelay?.cancel();
     setState(() {
       _page = page;
@@ -368,10 +355,29 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         ),
                       ),
                     ),
-                    // The theme step moves on by itself once it has been
-                    // answered; the reserved height keeps the page from
-                    // jumping as the steps around it swap their controls.
-                    _StepKind.theme => const SizedBox(height: 52),
+                    // Appears once the question has an answer, the same
+                    // way the last slide's button does. The reserved
+                    // height keeps the page from jumping.
+                    _StepKind.theme => SizedBox(
+                      height: 52,
+                      child: AnimatedSlide(
+                        offset: Offset(0, _pickedTheme == null ? 0.4 : 0),
+                        duration: const Duration(milliseconds: 380),
+                        curve: Curves.easeOutCubic,
+                        child: AnimatedOpacity(
+                          opacity: _pickedTheme == null ? 0 : 1,
+                          duration: const Duration(milliseconds: 380),
+                          child: IgnorePointer(
+                            ignoring: _pickedTheme == null,
+                            child: AppButton(
+                              label: 'Devam edin',
+                              trailingIcon: AppIcons.proceed,
+                              onPressed: _next,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     // The permission pages carry their own allow/skip pair
                     // inside the page, because the wording of both depends
                     // on which permission it is. The reserved height stops

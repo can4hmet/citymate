@@ -196,7 +196,7 @@ class _FieldPainter extends CustomPainter {
             ..moveTo(x + w, base);
         }
 
-        if (!far && dark) blocks.add(Rect.fromLTWH(x, top, w, h));
+        if (!far) blocks.add(Rect.fromLTWH(x, top, w, h));
         x += w + 4;
         index++;
       }
@@ -205,8 +205,34 @@ class _FieldPainter extends CustomPainter {
         ..close();
       canvas.drawPath(path, Paint()..color = colour);
       for (final block in blocks) {
-        _windows(canvas, block.left, block.top, block.width, block.height);
+        if (dark) {
+          _windows(canvas, block.left, block.top, block.width, block.height);
+        } else {
+          _facade(canvas, block, colour);
+        }
       }
+    }
+  }
+
+  /// Daylight has no lit windows, so the light theme gets the other half
+  /// of what makes a facade legible: a darker face on one side of each
+  /// block, as though the sun were off to the left. Without it the light
+  /// silhouette is a flat cut-out.
+  void _facade(Canvas canvas, Rect block, Color colour) {
+    canvas.drawRect(
+      Rect.fromLTWH(block.left, block.top, block.width * 0.34, block.height),
+      Paint()..color = Color.lerp(colour, dot, 0.22)!.withValues(alpha: 0.55),
+    );
+    for (var wy = block.top + 12; wy < block.bottom - 10; wy += 15) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          block.left + block.width * 0.44,
+          wy,
+          block.width * 0.4,
+          2,
+        ),
+        Paint()..color = dot.withValues(alpha: 0.14),
+      );
     }
   }
 
@@ -217,13 +243,17 @@ class _FieldPainter extends CustomPainter {
     // building it is cut into disappears. This is artwork lighting, so it
     // is a literal colour rather than a palette role.
     const lamp = Color(0xFFFFD8A3);
+    // Seeded from the building's own position and nothing else. Tying
+    // this to the page offset meant the lit windows reshuffled while you
+    // swiped, which reads as a glitch rather than as a city: buildings do
+    // not rearrange their lights when you turn your head.
     final rng = math.Random((x * 13).round());
     final paint = Paint();
     for (var wy = top + 10.0; wy < top + h - 8; wy += 13) {
       for (var wx = x + 8.0; wx < x + w - 8; wx += 12) {
         // The page offset walks the seed, so the pattern of lit windows
         // shifts as the flow moves without anything animating on a clock.
-        final lit = (rng.nextDouble() + page * 0.23) % 1;
+        final lit = rng.nextDouble();
         if (lit > 0.42) continue;
         paint.color = lamp.withValues(alpha: 0.30 + 0.55 * (1 - lit / 0.42));
         canvas.drawRRect(
@@ -346,7 +376,14 @@ class _FieldPainter extends CustomPainter {
         );
     }
 
-    final here = _onRoute(size, shift, span, (page + 1.2) / (pageCount + 2));
+    // **Anchored to the screen, not to the road.** Riding a fixed
+    // fraction of the route walked the marker off the right edge after
+    // the second page and the road lost the one thing travelling on it.
+    // Solving for the fraction that lands at a fixed point instead keeps
+    // it in view while the road slides underneath, which is also how a
+    // navigation view behaves.
+    final anchorX = size.width * 0.42;
+    final here = _onRoute(size, shift, span, (anchorX - shift) / span);
     canvas
       ..drawCircle(here, 12, Paint()..color = colour.withValues(alpha: 0.22))
       ..drawCircle(here, 6.5, Paint()..color = colour)

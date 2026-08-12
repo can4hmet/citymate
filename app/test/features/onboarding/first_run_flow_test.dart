@@ -72,11 +72,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The theme step has no button: it takes the answer and leaves on its
-  /// own a couple of seconds later.
+  /// The theme step reveals its button once it has an answer.
   Future<void> answerTheme(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
-    await tester.pump(const Duration(milliseconds: 2100));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Devam edin'));
     await tester.pumpAndSettle();
   }
 
@@ -171,8 +171,8 @@ void main() {
     expect(startOpacity(), 1);
   });
 
-  testWidgets('the theme step starts unanswered and leaves on its own once '
-      'it is answered', (tester) async {
+  testWidgets('the theme step starts unanswered and only then offers a way '
+      'on', (tester) async {
     await pumpFreshInstall(tester);
 
     for (var i = 0; i < 2; i++) {
@@ -180,20 +180,28 @@ void main() {
     }
     await startFromLastSlide(tester);
 
-    // Nothing preselected, and nothing to press: choosing is the whole
-    // interaction on this page.
+    double continueOpacity() => tester
+        .widget<AnimatedOpacity>(
+          find
+              .ancestor(
+                of: find.widgetWithText(AppButton, 'Devam edin'),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .first,
+        )
+        .opacity;
+
+    // Nothing preselected, and nothing to press until there is an answer.
     expect(find.text('Nasıl görünsün?'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, 'Devam edin'), findsNothing);
+    expect(continueOpacity(), 0);
 
     await tester.tap(find.text('Koyu'));
-    await tester.pump(const Duration(milliseconds: 400));
-    // Still there: the pause is what lets the change be looked at, and a
-    // wrong tap be corrected.
-    expect(find.text('Nasıl görünsün?'), findsOneWidget);
-
-    await tester.pump(const Duration(milliseconds: 2000));
     await tester.pumpAndSettle();
-    expect(find.text('Nasıl görünsün?'), findsNothing);
+    expect(continueOpacity(), 1);
+
+    // It waits: the step is left by pressing, not by standing still.
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('Nasıl görünsün?'), findsOneWidget);
   });
 
   testWidgets('the theme step applies and persists the choice as soon as it '

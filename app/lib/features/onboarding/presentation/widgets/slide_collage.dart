@@ -177,7 +177,12 @@ class _Discover extends StatelessWidget {
                       painter: _MapFragment(
                         street: colors.hairline,
                         ground: colors.surfaceMuted,
-                        pins: [
+                        pins: const [
+                          (AppIcons.categoryCafe, 0),
+                          (AppIcons.categoryPharmacy, 1),
+                          (AppIcons.categoryMarket, 2),
+                        ],
+                        pinColours: [
                           categories.cafe,
                           categories.pharmacy,
                           categories.market,
@@ -428,6 +433,15 @@ class _Offline extends StatelessWidget {
 
   final bool active;
 
+  /// What the package actually contains, per §9. Three lines rather than
+  /// a paragraph, and every one of them a thing the app opens without a
+  /// connection.
+  static const _contents = <(IconData, String)>[
+    (AppIcons.exploreCity, 'Harita ve işletmeler'),
+    (AppIcons.transitMetro, 'Hatlar ve sefer saatleri'),
+    (AppIcons.cards, 'Menüler ve fiyatlar'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -436,93 +450,90 @@ class _Offline extends StatelessWidget {
     return Stack(
       children: [
         Positioned(
-          top: 8,
+          top: 0,
           left: 0,
-          right: 24,
+          right: 26,
           child: _Piece(
-            tilt: -1.5,
+            tilt: -1.2,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [
-                    Icon(
-                      AppIcons.offlineMode,
-                      size: 18,
-                      color: colors.brand,
-                    ),
-                    const SizedBox(width: AppSpacing.space1),
-                    Expanded(
-                      child: Text(
-                        'İstanbul · 48 MB',
-                        style: AppTextStyles.bodySmall
-                            .weighted(FontWeight.w800)
-                            .copyWith(color: colors.textPrimary),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.brand.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(AppRadii.small),
+                      ),
+                      child: Icon(
+                        AppIcons.offlineMode,
+                        size: 19,
+                        color: colors.brand,
                       ),
                     ),
-                    Icon(
-                      AppIcons.fieldValid,
-                      size: 16,
-                      color: colors.success,
+                    const SizedBox(width: AppSpacing.space1 + 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'İstanbul paketi',
+                            style: AppTextStyles.body
+                                .weighted(FontWeight.w800)
+                                .copyWith(color: colors.textPrimary),
+                          ),
+                          Text(
+                            '48 MB · 12 Ağustos’ta güncellendi',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    Icon(AppIcons.fieldValid, size: 18, color: colors.success),
                   ],
                 ),
-                const SizedBox(height: AppSpacing.space1),
-                // The bar is full because the package is downloaded; a
-                // half-filled bar on a slide nobody can interact with
-                // would be a progress indicator that never finishes.
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadii.pill),
-                  child: SizedBox(
-                    height: 6,
-                    child: ColoredBox(
-                      color: colors.surfaceMuted,
-                      child: FractionallySizedBox(
-                        widthFactor: 1,
-                        child: ColoredBox(color: colors.brand),
-                      ),
+                const SizedBox(height: AppSpacing.space1 + 2),
+                Container(height: 1, color: colors.hairline),
+                const SizedBox(height: AppSpacing.space1 + 2),
+                for (final (icon, label) in _contents)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 15, color: colors.textSecondary),
+                        const SizedBox(width: AppSpacing.space1),
+                        Expanded(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
               ],
             ),
           ).enter(0, active: active, reduced: reduced),
         ),
         Positioned(
-          top: 132,
-          left: 52,
-          right: 0,
-          child: _Piece(
-            tilt: 1.3,
-            child: Row(
-              children: [
-                Icon(
-                  AppIcons.emptyOffline,
-                  size: 18,
-                  color: colors.textSecondary,
-                ),
-                const SizedBox(width: AppSpacing.space1),
-                Expanded(
-                  child: Text(
-                    'Uçak modunda da açılır',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ).enter(1, active: active, reduced: reduced),
-        ),
-        Positioned(
-          top: 214,
-          left: 6,
+          top: 216,
+          left: 40,
           child: _Chip(
-            label: 'MENÜLER VE HATLAR DAHİL',
+            label: 'UÇAK MODUNDA AÇILIR',
             colour: colors.brand,
-            icon: AppIcons.fieldValid,
-          ).enter(2, active: active, reduced: reduced),
+            icon: AppIcons.emptyOffline,
+          ).enter(1, active: active, reduced: reduced),
         ),
       ],
     );
@@ -540,12 +551,19 @@ class _MapFragment extends CustomPainter {
     required this.street,
     required this.ground,
     required this.pins,
+    required this.pinColours,
     required this.rim,
   });
 
   final Color street;
   final Color ground;
-  final List<Color> pins;
+
+  /// (glyph, which colour to use). A pin without its glyph is a dot, and
+  /// the whole point of the category colours is that they arrive attached
+  /// to a category.
+  final List<(IconData, int)> pins;
+
+  final List<Color> pinColours;
   final Color rim;
 
   @override
@@ -578,17 +596,19 @@ class _MapFragment extends CustomPainter {
       Offset(0.58, 0.66),
       Offset(0.82, 0.28),
     ].indexed) {
+      final (glyph, colour) = pins[index % pins.length];
       _pin(
         canvas,
         Offset(at.dx * size.width, at.dy * size.height),
-        pins[index % pins.length],
+        pinColours[colour % pinColours.length],
+        glyph,
       );
     }
   }
 
   /// The same teardrop the map itself draws, at this size.
-  void _pin(Canvas canvas, Offset centre, Color colour) {
-    const r = 7.0;
+  void _pin(Canvas canvas, Offset centre, Color colour, IconData glyph) {
+    const r = 9.0;
     final path = Path.combine(
       PathOperation.union,
       Path()..addOval(Rect.fromCircle(center: centre, radius: r)),
@@ -607,8 +627,25 @@ class _MapFragment extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2,
       );
+
+    final glyphPainter = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(glyph.codePoint),
+        style: TextStyle(
+          fontSize: 9,
+          fontFamily: glyph.fontFamily,
+          package: glyph.fontPackage,
+          color: rim,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    glyphPainter.paint(
+      canvas,
+      centre - Offset(glyphPainter.width / 2, glyphPainter.height / 2),
+    );
   }
 
   @override
-  bool shouldRepaint(_MapFragment old) => old.pins != pins;
+  bool shouldRepaint(_MapFragment old) => old.pinColours != pinColours;
 }
