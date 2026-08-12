@@ -241,177 +241,238 @@ class _FieldPainter extends CustomPainter {
         math.sin(f * math.pi * 8.1) * size.height * 0.03,
   );
 
-  /// The city itself, along the bottom edge.
+  /// The city itself, drawn as line art along the bottom edge.
   ///
-  /// **Three depths, and every building drawn as its own shape.** The
-  /// first version was one row of wide blocks, which reads as five houses
-  /// standing in a line rather than as a city. A skyline is dense and
-  /// unequal: towers next to low-rises, roofs that step, spires, water
-  /// tanks, and enough of them that no single silhouette is the subject.
+  /// **Outline, not silhouette.** A filled skyline is a block of colour
+  /// that has to compete with the cards above it, and the lit-window
+  /// version of it was doing exactly that. Drawn as thin strokes it reads
+  /// as an engraving of a city instead: present at a glance, invisible
+  /// when you are reading, and it works in both themes by changing one
+  /// colour rather than a whole treatment. Dark ink on the light theme,
+  /// white on the dark one.
   ///
-  /// Each building is a closed path of its own rather than one long
-  /// outline, which is what lets its windows be clipped to it. Drawn as a
-  /// single outline, a grid of windows spills past a dome or a setback and
-  /// hangs in the sky.
+  /// **The landmarks are what make it a skyline.** A row of boxes is a
+  /// bar chart no matter how varied the boxes are. A dome, a wheel, a
+  /// clock tower and a suspension bridge are the shapes that say "city",
+  /// and they sit among ordinary blocks rather than replacing them.
   ///
-  /// In the dark theme the windows are lit; in the light theme they are
-  /// the shaded flank and floor lines of a daytime facade. Which windows
-  /// are lit is fixed per building, so the city does not reshuffle while
-  /// you swipe.
+  /// Two depths, each drifting at its own speed as the pages move, so the
+  /// horizon has distance in it.
   void _skyline(Canvas canvas, Size size) {
     final base = size.height;
-    // Far to near. Each layer is dimmer, shorter and slower than the one
-    // in front of it, which is what puts distance between them.
-    for (var depth = 0; depth < 3; depth++) {
-      final near = depth == 2;
-      final drift = -page * (6.0 + depth * 12);
-      final ceiling = size.height * (0.055 + depth * 0.045);
-      final colour = dark
-          ? Color.lerp(ground, const Color(0xFF7FB4FF), 0.10 + depth * 0.09)!
-          : Color.lerp(ground, dot, 0.08 + depth * 0.08)!;
+    final ink = dark ? AppColors.lightSurface : const Color(0xFF122136);
 
-      final rng = math.Random(17 + depth * 5);
+    for (var depth = 0; depth < 2; depth++) {
+      final near = depth == 1;
+      final drift = -page * (near ? 20.0 : 8.0);
+      final ceiling = size.height * (near ? 0.135 : 0.085);
+      final pen = Paint()
+        ..color = ink.withValues(alpha: near ? (dark ? 0.62 : 0.5) : 0.26)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = near ? 1.5 : 1.1
+        ..strokeJoin = StrokeJoin.round;
+
+      final rng = math.Random(near ? 23 : 9);
       var x = -70 + drift;
+      var index = 0;
       while (x < size.width + 90) {
-        final w = 16 + rng.nextDouble() * (near ? 44 : 30);
-        final h = ceiling * (0.30 + math.pow(rng.nextDouble(), 1.6) * 1.4);
-        final top = base - h;
-        final shape = rng.nextInt(10);
-        final path = Path()..moveTo(x, base);
+        final w = 20 + rng.nextDouble() * (near ? 40 : 26);
+        final h = ceiling * (0.32 + math.pow(rng.nextDouble(), 1.5) * 1.35);
 
-        switch (shape) {
-          case 0 when near:
-            // Stepped tower: two setbacks on the way up.
-            final a = w * 0.18;
-            path
-              ..lineTo(x, top + h * 0.42)
-              ..lineTo(x + a, top + h * 0.42)
-              ..lineTo(x + a, top + h * 0.18)
-              ..lineTo(x + a * 1.9, top + h * 0.18)
-              ..lineTo(x + a * 1.9, top)
-              ..lineTo(x + w - a * 1.9, top)
-              ..lineTo(x + w - a * 1.9, top + h * 0.18)
-              ..lineTo(x + w - a, top + h * 0.18)
-              ..lineTo(x + w - a, top + h * 0.42)
-              ..lineTo(x + w, top + h * 0.42);
+        // Landmarks go on the near layer only, spaced so they never
+        // collide: a skyline with two ferris wheels is a fairground.
+        final landmark = near ? index % 7 : -1;
+        switch (landmark) {
           case 1:
-            // Pitched roof, for the low-rise stock between towers.
-            path
-              ..lineTo(x, top + h * 0.22)
-              ..lineTo(x + w / 2, top)
-              ..lineTo(x + w, top + h * 0.22);
-          case 2 when near:
-            // Dome.
-            path
-              ..lineTo(x, top + h * 0.25)
-              ..arcToPoint(
-                Offset(x + w, top + h * 0.25),
-                radius: Radius.circular(w * 0.55),
-              );
+            _dome(canvas, pen, x, base, w, h);
           case 3:
-            // Slab with a water tank on legs.
-            path
-              ..lineTo(x, top)
-              ..lineTo(x + w, top);
-            final tw = w * 0.26;
-            final tx = x + w * 0.2;
-            canvas.drawRect(
-              Rect.fromLTWH(tx, top - h * 0.14, tw, h * 0.10),
-              Paint()..color = colour,
-            );
+            _wheel(canvas, pen, x, base, w, ceiling);
+          case 5:
+            _clockTower(canvas, pen, x, base, w, h);
           default:
-            path
-              ..lineTo(x, top)
-              ..lineTo(x + w, top);
+            _block(canvas, pen, x, base, w, h, rng, near);
         }
 
-        path
-          ..lineTo(x + w, base)
-          ..close();
-        canvas.drawPath(path, Paint()..color = colour);
-
-        // A spire on some of the tallest, drawn after the block so it
-        // sits on the roof rather than notching it.
-        if (near && shape == 4 && h > ceiling * 0.9) {
-          final mx = x + w / 2;
-          canvas.drawRect(
-            Rect.fromLTWH(mx - 1.4, top - h * 0.30, 2.8, h * 0.30),
-            Paint()..color = colour,
-          );
-        }
-
-        if (near || depth == 1) {
-          canvas
-            ..save()
-            ..clipPath(path);
-          if (dark) {
-            _windows(canvas, x, top, w, h, dim: depth == 1);
-          } else {
-            _facade(canvas, Rect.fromLTWH(x, top, w, h), colour);
-          }
-          canvas.restore();
-        }
-
-        // Dense: a city has no lawns between its buildings.
-        x += w + rng.nextDouble() * 5;
+        x += w + 2 + rng.nextDouble() * 4;
+        index++;
       }
+
+      if (near) _bridge(canvas, pen, size, drift, ceiling);
     }
   }
 
-  /// Daylight has no lit windows, so the light theme gets the other half
-  /// of what makes a facade legible: a shaded flank and floor lines.
-  void _facade(Canvas canvas, Rect block, Color colour) {
-    canvas.drawRect(
-      Rect.fromLTWH(block.left, block.top, block.width * 0.32, block.height),
-      Paint()..color = Color.lerp(colour, dot, 0.30)!.withValues(alpha: 0.5),
+  /// An ordinary block, with floors ruled across it. The rules are what
+  /// stop the outline reading as an empty box.
+  void _block(
+    Canvas canvas,
+    Paint pen,
+    double x,
+    double base,
+    double w,
+    double h,
+    math.Random rng,
+    bool near,
+  ) {
+    final top = base - h;
+    canvas.drawPath(
+      Path()
+        ..moveTo(x, base)
+        ..lineTo(x, top)
+        ..lineTo(x + w, top)
+        ..lineTo(x + w, base),
+      pen,
     );
-    for (var wy = block.top + 10; wy < block.bottom - 6; wy += 13) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          block.left + block.width * 0.4,
-          wy,
-          block.width * 0.44,
-          1.6,
-        ),
-        Paint()..color = dot.withValues(alpha: 0.12),
+
+    if (!near || h < 26) return;
+    for (var y = top + 8; y < base - 6; y += 9) {
+      canvas.drawLine(Offset(x + 3, y), Offset(x + w - 3, y), pen);
+    }
+    // A mast on some of the taller ones.
+    if (rng.nextDouble() < 0.3) {
+      final mx = x + w / 2;
+      canvas.drawLine(Offset(mx, top), Offset(mx, top - h * 0.22), pen);
+    }
+  }
+
+  void _dome(
+    Canvas canvas,
+    Paint pen,
+    double x,
+    double base,
+    double w,
+    double h,
+  ) {
+    final top = base - h;
+    final r = w * 0.5;
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(x, base)
+          ..lineTo(x, top + h * 0.30)
+          ..arcToPoint(
+            Offset(x + w, top + h * 0.30),
+            radius: Radius.circular(r),
+          )
+          ..lineTo(x + w, base),
+        pen,
+      )
+      // The lantern on top, which is the detail that makes it a dome and
+      // not a hill.
+      ..drawLine(
+        Offset(x + w / 2, top + h * 0.30 - r),
+        Offset(x + w / 2, top - h * 0.06),
+        pen,
+      )
+      ..drawLine(
+        Offset(x + w * 0.30, base - h * 0.28),
+        Offset(x + w * 0.70, base - h * 0.28),
+        pen,
+      );
+  }
+
+  void _clockTower(
+    Canvas canvas,
+    Paint pen,
+    double x,
+    double base,
+    double w,
+    double h,
+  ) {
+    final tw = math.min(w, 18);
+    final top = base - h * 1.35;
+    canvas
+      ..drawPath(
+        Path()
+          ..moveTo(x, base)
+          ..lineTo(x, top + tw * 0.9)
+          ..lineTo(x + tw / 2, top)
+          ..lineTo(x + tw, top + tw * 0.9)
+          ..lineTo(x + tw, base),
+        pen,
+      )
+      ..drawCircle(Offset(x + tw / 2, top + tw * 1.6), tw * 0.3, pen);
+  }
+
+  void _wheel(
+    Canvas canvas,
+    Paint pen,
+    double x,
+    double base,
+    double w,
+    double ceiling,
+  ) {
+    final r = math.min(w * 0.62, ceiling * 0.5);
+    final centre = Offset(x + w / 2, base - r - ceiling * 0.18);
+    canvas
+      ..drawCircle(centre, r, pen)
+      ..drawCircle(centre, r * 0.16, pen);
+    for (var i = 0; i < 8; i++) {
+      final a = i * math.pi / 4;
+      canvas.drawLine(
+        centre + Offset(math.cos(a), math.sin(a)) * (r * 0.16),
+        centre + Offset(math.cos(a), math.sin(a)) * r,
+        pen,
       );
     }
+    canvas
+      ..drawLine(centre, Offset(centre.dx - r * 0.5, base), pen)
+      ..drawLine(centre, Offset(centre.dx + r * 0.5, base), pen);
   }
 
-  /// Lit windows, clipped to the building they belong to.
-  ///
-  /// Sparse on purpose: a fully lit facade is a grid, and a grid at this
-  /// size is moire rather than a building.
-  void _windows(
+  /// A suspension bridge, drawn once and parked where the road meets the
+  /// horizon. Every skyline drawing worth looking at has one thing that
+  /// spans rather than stands.
+  void _bridge(
     Canvas canvas,
-    double x,
-    double top,
-    double w,
-    double h, {
-    required bool dim,
-  }) {
-    // Lamplight, not brand blue: a window lit in the colour of its own
-    // building disappears. Artwork lighting, so a literal colour.
-    const lamp = Color(0xFFFFD8A3);
-    // Seeded from the building's own position and nothing else, so the
-    // lights hold still while the pages move.
-    final rng = math.Random((x * 13).round());
-    final paint = Paint();
-    for (var wy = top + 9.0; wy < top + h - 7; wy += 12) {
-      for (var wx = x + 6.0; wx < x + w - 5; wx += 10) {
-        final lit = rng.nextDouble();
-        if (lit > 0.40) continue;
-        paint.color = lamp.withValues(
-          alpha: (0.28 + 0.5 * (1 - lit / 0.40)) * (dim ? 0.45 : 1),
+    Paint pen,
+    Size size,
+    double drift,
+    double ceiling,
+  ) {
+    final left = size.width * 0.52 + drift;
+    final span = size.width * 0.42;
+    final deck = size.height - ceiling * 0.34;
+    final towerTop = deck - ceiling * 0.75;
+
+    for (final tx in [left, left + span]) {
+      canvas
+        ..drawPath(
+          Path()
+            ..moveTo(tx - 5, size.height)
+            ..lineTo(tx - 5, towerTop)
+            ..lineTo(tx + 5, towerTop)
+            ..lineTo(tx + 5, size.height),
+          pen,
+        )
+        ..drawLine(
+          Offset(tx - 5, towerTop + 10),
+          Offset(tx + 5, towerTop + 10),
+          pen,
         );
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(wx, wy, 3, 4.4),
-            const Radius.circular(1),
+    }
+
+    canvas
+      ..drawLine(Offset(left, deck), Offset(left + span, deck), pen)
+      ..drawPath(
+        Path()
+          ..moveTo(left, towerTop + 4)
+          ..quadraticBezierTo(
+            left + span / 2,
+            deck - 4,
+            left + span,
+            towerTop + 4,
           ),
-          paint,
-        );
-      }
+        pen,
+      );
+
+    for (var i = 1; i < 6; i++) {
+      final f = i / 6;
+      final hx = left + span * f;
+      final hy =
+          (1 - f) * (1 - f) * (towerTop + 4) +
+          2 * (1 - f) * f * (deck - 4) +
+          f * f * (towerTop + 4);
+      canvas.drawLine(Offset(hx, hy), Offset(hx, deck), pen);
     }
   }
 
