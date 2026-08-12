@@ -257,15 +257,6 @@ class _Discover extends StatelessWidget {
             ),
           ).enter(2, active: active, reduced: reduced),
         ),
-        Positioned(
-          top: 232,
-          left: 0,
-          child: _Chip(
-            label: 'İSTANBUL',
-            colour: colors.brand,
-            icon: AppIcons.exploreCity,
-          ).enter(3, active: active, reduced: reduced),
-        ),
       ],
     );
   }

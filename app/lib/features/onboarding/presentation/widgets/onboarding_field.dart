@@ -113,6 +113,101 @@ class _FieldPainter extends CustomPainter {
 
     _dots(canvas, size);
     _route(canvas, size, warm);
+    _skyline(canvas, size, warm);
+  }
+
+  /// The city itself, along the bottom edge.
+  ///
+  /// **Two rows, not one.** A single silhouette is a sticker; a far row
+  /// sitting behind a near one, each moving at its own speed as the pages
+  /// go by, is a horizon. The near row carries the landmarks a skyline is
+  /// recognised by (a dome, a tower, a bridge span) so it reads as a city
+  /// rather than as a bar chart.
+  ///
+  /// In the dark theme the windows are lit. Which windows are lit is a
+  /// function of the page offset rather than of a timer, so the city
+  /// changes as you move through the flow and costs nothing when you stop
+  /// (§1.9 does not count idle frames as free).
+  void _skyline(Canvas canvas, Size size, Color glow) {
+    final base = size.height;
+    for (final layer in [1, 0]) {
+      final far = layer == 1;
+      final drift = -page * (far ? 10.0 : 26.0);
+      final height = size.height * (far ? 0.075 : 0.115);
+      final colour = dark
+          ? Color.lerp(ground, glow, far ? 0.16 : 0.30)!
+          : Color.lerp(ground, dot, far ? 0.12 : 0.22)!;
+
+      final rng = math.Random(far ? 7 : 11);
+      // Collected while the silhouette is built, lit after it is filled:
+      // windows drawn first are painted over by their own building.
+      final blocks = <Rect>[];
+      final path = Path()..moveTo(-40 + drift, base);
+      var x = -40 + drift;
+      var index = 0;
+      while (x < size.width + 60) {
+        final w = 26 + rng.nextDouble() * 44;
+        final h = height * (0.35 + rng.nextDouble() * 0.75);
+        final top = base - h;
+
+        // Every so often the block is a landmark instead of a slab.
+        final landmark = !far && index % 5 == 3;
+        if (landmark) {
+          path
+            ..lineTo(x, top)
+            ..arcToPoint(Offset(x + w, top), radius: Radius.circular(w * 0.6))
+            ..lineTo(x + w, base);
+        } else {
+          path
+            ..lineTo(x, top)
+            ..lineTo(x + w, top)
+            ..lineTo(x + w, base);
+          if (!far && index % 7 == 2) {
+            // A mast, drawn as part of the same silhouette.
+            final mx = x + w / 2;
+            path
+              ..moveTo(mx - 2, top)
+              ..lineTo(mx - 2, top - h * 0.55)
+              ..lineTo(mx + 2, top - h * 0.55)
+              ..lineTo(mx + 2, top)
+              ..close()
+              ..moveTo(x + w, base);
+          }
+        }
+
+        if (!far && dark) blocks.add(Rect.fromLTWH(x, top, w, h));
+        x += w + 6;
+        index++;
+      }
+      path
+        ..lineTo(size.width + 60, base)
+        ..close();
+      canvas.drawPath(path, Paint()..color = colour);
+      for (final block in blocks) {
+        _windows(canvas, block.left, block.top, block.width, block.height);
+      }
+    }
+  }
+
+  /// Lit windows. Sparse on purpose: a fully lit facade is a grid, and a
+  /// grid at this size is moire rather than a building.
+  void _windows(Canvas canvas, double x, double top, double w, double h) {
+    // Lamplight, not brand blue: a window lit in the same colour as the
+    // building it is cut into disappears. This is artwork lighting, so it
+    // is a literal colour rather than a palette role.
+    const lamp = Color(0xFFFFD8A3);
+    final rng = math.Random((x * 13).round());
+    final paint = Paint();
+    for (var wy = top + 8.0; wy < top + h - 6; wy += 11) {
+      for (var wx = x + 6.0; wx < x + w - 6; wx += 10) {
+        // The page offset walks the seed, so the pattern of lit windows
+        // shifts as the flow moves without anything animating on a clock.
+        final lit = (rng.nextDouble() + page * 0.23) % 1;
+        if (lit > 0.42) continue;
+        paint.color = lamp.withValues(alpha: 0.30 + 0.55 * (1 - lit / 0.42));
+        canvas.drawRect(Rect.fromLTWH(wx, wy, 3, 4.5), paint);
+      }
+    }
   }
 
   void _light(Canvas canvas, Size size, Offset centre, double r, Color colour) {
