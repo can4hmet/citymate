@@ -5,12 +5,19 @@ import 'package:flutter/foundation.dart';
 class PasswordRule {
   const PasswordRule({
     required this.label,
+    required this.short,
     required this.isSatisfied,
   });
 
   /// Shown to the user, so it is phrased as the requirement itself
   /// ("En az 8 karakter"), not as a complaint about the current value.
   final String label;
+
+  /// The same rule as one or two words ("8 karakter", "rakam"), for the
+  /// running "Eksik: ..." line, where three full sentences would not fit
+  /// and would not need to.
+  final String short;
+
   final bool isSatisfied;
 }
 
@@ -39,17 +46,38 @@ abstract final class PasswordPolicy {
   static List<PasswordRule> rulesFor(String password) => [
     PasswordRule(
       label: 'En az $minLength karakter',
+      short: '$minLength karakter',
       isSatisfied: password.length >= minLength,
     ),
     PasswordRule(
       label: 'En az bir harf',
+      short: 'harf',
       isSatisfied: _letter.hasMatch(password),
     ),
     PasswordRule(
       label: 'En az bir rakam',
+      short: 'rakam',
       isSatisfied: _digit.hasMatch(password),
     ),
   ];
+
+  /// The one line the meter shows: the requirement while the field is
+  /// empty, only what is still missing once the user starts typing, and a
+  /// confirmation when they are done.
+  ///
+  /// A permanent three-row checklist states all three rules at all times,
+  /// including the two already satisfied — which is two thirds noise on
+  /// the screen with the most friction in the product.
+  static String hintFor(String password) {
+    if (password.isEmpty) {
+      return 'En az $minLength karakter, bir harf ve bir rakam';
+    }
+    final missing = rulesFor(
+      password,
+    ).where((rule) => !rule.isSatisfied).map((rule) => rule.short).toList();
+    if (missing.isEmpty) return 'Şifre yeterli';
+    return 'Eksik: ${missing.join(', ')}';
+  }
 
   static bool isAcceptable(String password) =>
       rulesFor(password).every((rule) => rule.isSatisfied);

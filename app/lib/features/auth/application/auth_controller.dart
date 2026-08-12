@@ -25,8 +25,9 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 /// reads this on every navigation, and letting it dispose between reads
 /// would re-enter [AuthUnknown] and bounce the user to the splash screen
 /// mid-session.
-final authControllerProvider =
-    NotifierProvider<AuthController, AuthState>(AuthController.new);
+final authControllerProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
 
 class AuthController extends Notifier<AuthState> {
   @override

@@ -41,6 +41,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.primary,
     this.isLoading = false,
     this.leadingIcon,
+    this.trailingIcon,
   });
 
   final String label;
@@ -48,6 +49,12 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final bool isLoading;
   final IconData? leadingIcon;
+
+  /// A glyph after the label, for a button that carries the user forward
+  /// rather than confirming something in place. Only the primary action on
+  /// a screen ever gets one — an arrow on two buttons at once says neither
+  /// is the way on.
+  final IconData? trailingIcon;
 
   bool get _isEnabled => onPressed != null && !isLoading;
 
@@ -76,6 +83,10 @@ class AppButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: 8),
+                Icon(trailingIcon, size: 18),
+              ],
             ],
           );
 

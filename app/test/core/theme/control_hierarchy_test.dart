@@ -17,8 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// A colour-equality assertion is a blunt instrument, but it is exactly the
 /// blunt instrument that would have caught it.
 void main() {
-  for (final theme in {'light': AppTheme.light(), 'dark': AppTheme.dark()}
-      .entries) {
+  for (final theme in {
+    'light': AppTheme.light(),
+    'dark': AppTheme.dark(),
+  }.entries) {
     group(theme.key, () {
       final data = theme.value;
       final colors = data.extension<AppColorScheme>()!;

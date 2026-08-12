@@ -1,3 +1,4 @@
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -128,4 +129,49 @@ class AppTransitColors {
     metro: Color.lerp(metro, other.metro, t)!,
     tram: Color.lerp(tram, other.tram, t)!,
   );
+}
+
+/// Glyph per category and per transit mode.
+///
+/// Lives beside the colours because the two are always used together: a
+/// pin is a colour *and* a glyph, and a legend row is a line colour *and*
+/// a glyph. Keeping the lookup in one place is what stops the map and the
+/// filter chips drifting into disagreeing about what a pharmacy looks
+/// like.
+extension BusinessCategoryGlyph on BusinessCategory {
+  IconData get icon => switch (this) {
+    BusinessCategory.pharmacy => AppIcons.categoryPharmacy,
+    BusinessCategory.cafe => AppIcons.categoryCafe,
+    BusinessCategory.restaurant => AppIcons.categoryRestaurant,
+    BusinessCategory.market => AppIcons.categoryMarket,
+    BusinessCategory.hospital => AppIcons.categoryHospital,
+    BusinessCategory.barber => AppIcons.categoryBarber,
+  };
+
+  String get label => switch (this) {
+    BusinessCategory.pharmacy => 'Eczane',
+    BusinessCategory.cafe => 'Kafe',
+    BusinessCategory.restaurant => 'Restoran',
+    BusinessCategory.market => 'Market',
+    BusinessCategory.hospital => 'Hastane',
+    BusinessCategory.barber => 'Berber',
+  };
+}
+
+extension TransitModeGlyph on TransitMode {
+  IconData get icon => switch (this) {
+    TransitMode.metro => AppIcons.transitMetro,
+    TransitMode.tram => AppIcons.transitTram,
+    TransitMode.bus => AppIcons.transitBus,
+    TransitMode.minibus => AppIcons.transitMinibus,
+    TransitMode.sea => AppIcons.transitSea,
+  };
+
+  String get label => switch (this) {
+    TransitMode.metro => 'Metro',
+    TransitMode.tram => 'Tramvay',
+    TransitMode.bus => 'Otobüs',
+    TransitMode.minibus => 'Dolmuş',
+    TransitMode.sea => 'Vapur',
+  };
 }

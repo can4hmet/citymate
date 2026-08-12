@@ -536,6 +536,14 @@ Paket boyutunu makul tutmak için harita detay seviyesi sınırlıdır. Çok bü
 ### Genel İlke
 Uygulama **hem açık hem koyu temayı** eksiksiz destekler. Zemin, yüzey, ince çizgi ve metin rolleri temalar arasında **tersine döner**: açık temada soluk mavi-gri zemin, beyaz kartlar, koyu metin; koyu temada koyu zemin, yükseltilmiş koyu kartlar, açık metin.
 
+**Ana tema açıktır.** Ürün açık temada tasarlanır, koyu tema onun tersidir — tersi değil. Bu, koyu temanın ikinci sınıf olduğu anlamına gelmez (§1.6'daki "bitti tanımı" her ekranın iki temada da kontrol edilmesini şart koşar); hangi temada tasarım kararı verildiğini belirler. Önceki sıralama koyu temayı önce koyuyordu ve sonuç, yalnızca koyu zeminde gerçekten çalışan bir tipografi ve kontrast düzeniydi.
+
+Kullanıcı temayı **ilk açılış akışında kendisi seçer** (açık / koyu / sistem) ve bu tercih Ayarlar → Görünüm'den her zaman değiştirilebilir. Seçim üç soyut etiketle değil, her seçeneğin gerçek paletiyle çizilmiş küçük birer uygulama önizlemesiyle sunulur.
+
+**Seçim yapılana kadar cihaz karar verir.** Uygulama ilk açıldığında `ThemeMode.system` ile başlar; telefonunu koyu modda kullanan biri bu soruyu zaten yanıtlamıştır ve yeni bir uygulamanın beyaz ekranla açılması, verilmiş bir ayarın görmezden gelinmesidir. Bu, "ürün açık temada tasarlanır" ilkesiyle çelişmez: biri tasarım kararlarının hangi zemine göre verildiğini, diğeri belirli bir telefonun hangi temayla açılacağını belirler. İlk açılış akışındaki tema adımı da bu yüzden "sistem" seçili başlar.
+
+**Açılış (splash) ekranı bu seçimin dışındadır ve her zaman açıktır.** İşaretin pini çizilmiş değil, "C" harfinin içindeki **negatif alandır**; koyu veya renkli bir zeminde bu boşluk zeminle dolar ve pin kaybolur. Bu yüzden markanın tam renkli hâli yalnızca açık zeminde kullanılır. Renkli/koyu bir yüzeyin üstünde (ör. marka bandı, ana ekranın hero'su) işaretin **tek renk siluet** hâli kullanılır ve yüzeyin kendi metin rengiyle boyanır — böylece boşluk geri gelir.
+
 **Marka bu tersinmenin dışındadır.** Uygulamanın gerçek işaretinden (`city mate icon.jpeg` — açık camgöbeğinden koyu laciverte inen gradyanlı bir konum pini) okunan canlı bir mavi gradyan; iki temada da **aynı** kalır, çünkü işaretin kendisi sistem temasıyla değişmez. Bu gradyan birincil butonlarda, giriş/kayıt ekranlarının üst bandında ve açılış ekranında görünür — nerede görünürse görünsün aynı üç durak: açık camgöbeği → canlı mavi → koyu lacivert-mavi (`AppGradients.vertical`, bkz. `app_colors.dart` içindeki `gradientTop/Mid/Bottom`).
 
 Okunan yüzeyler — form alanları, listeler, ayarlar, metin blokları — hâlâ tek bir sessiz tondan (OKLCH ~230°) kurulur ve bir şeyin öne çıkması gerektiğinde bunu renkle değil **ağırlık, kontrast ve boşlukla** yapar. Marka gradyanı bu sessizliğin **istisnasıdır**, kuralın kendisi değil — ekranın geri kalanı hâlâ sakin kalır ki gradyan gerçekten öne çıksın.
@@ -641,6 +649,7 @@ Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir ikon s
 - **Baloo 2** (700/800) — başlıklar ve marka.
 - **Manrope** (400–800) — gövde metni, etiket, buton.
 - İkisi de Türkçe karakterleri tam destekler ve uygulamaya gömülüdür (çevrimdışı çalışması için ağdan indirilmez).
+- İkisi de **değişken (variable) font**tur. Ağırlık `fontWeight` ile değil, **`fontVariations` ile `wght` ekseni** üzerinden verilir; `fontWeight` tek başına yalnızca hangi yüzün yükleneceğini seçer ve tek yüzlü bir değişken fontta hiçbir şeyi değiştirmez — metin fontun varsayılan ekseninde (Baloo 2'de 400, Manrope'ta **200**) çizilir. Bu, §1.2'nin yasakladığı "tek ağırlıkla yazılmış, hiyerarşisiz metin"in kazara ortaya çıkma yoludur. `typography_weight_test.dart` bunu doğrular.
 
 | Stil | Font / Ağırlık | Boyut |
 |---|---|---|

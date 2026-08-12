@@ -120,8 +120,9 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> resendConfirmationEmail(String email) =>
-      _guard(() => _client.auth.resend(type: sb.OtpType.signup, email: email.trim()));
+  Future<void> resendConfirmationEmail(String email) => _guard(
+    () => _client.auth.resend(type: sb.OtpType.signup, email: email.trim()),
+  );
 
   @override
   Future<void> sendPasswordReset(String email) =>
@@ -137,7 +138,9 @@ class SupabaseAuthRepository implements AuthRepository {
     // this object is built. The constructor has already published the
     // result. The method exists so the interface has one start-up story
     // and the router does not care which implementation is behind it.
-    if (_state is AuthUnknown) _emit(_stateFromSession(_client.auth.currentSession));
+    if (_state is AuthUnknown) {
+      _emit(_stateFromSession(_client.auth.currentSession));
+    }
   }
 
   @override

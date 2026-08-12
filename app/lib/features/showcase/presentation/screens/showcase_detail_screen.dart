@@ -149,7 +149,7 @@ class _ColorsDemo extends StatelessWidget {
       title: 'Semantik Renkler',
       description:
           'Bu ekranın kendisi hangi temada olduğunuza göre bu renkleri '
-          'kullanır — sağ üstteki tema düğmesiyle koyu, açık ve sistem '
+          'kullanır. Sağ üstteki tema düğmesiyle koyu, açık ve sistem '
           'arasında geçiş yapabilirsiniz.',
       children: [
         _Swatch('Zemin', colors.background),
@@ -308,7 +308,7 @@ class _CardsChipsDemoState extends State<_CardsChipsDemo> {
 
     return ShowcaseSection(
       title: 'Kartlar & Çipler',
-      description: 'Kategori filtre çipleri — birden fazlası seçilebilir.',
+      description: 'Kategori filtre çipleri; birden fazlası seçilebilir.',
       children: [
         const AppCard(
           child: Text('Bu bir varsayılan, yükseltilmiş karttır.'),
@@ -501,7 +501,7 @@ class _IconsDemo extends StatelessWidget {
     return ShowcaseSection(
       title: 'İkonlar',
       description:
-          'Emoji kullanılmaz — tüm ikonlar aynı çizgi kalınlığı ve optik '
+          'Emoji kullanılmaz. Tüm ikonlar aynı çizgi kalınlığı ve optik '
           'boyuttaki tutarlı bir setten (Lucide) gelir.',
       children: [
         Wrap(
@@ -537,7 +537,7 @@ class _GlassDemo extends StatelessWidget {
       description:
           'Cam yalnızca haritanın üstünde anlamlıdır: arkasındaki sokakları '
           'bulanıklaştırıp bağlamı korur. Düz bir zeminde ise bedava değil '
-          '— sadece GPU harcar. Aşağıdaki panel gerçek içeriğin üstünde '
+          'sadece GPU harcar. Aşağıdaki panel gerçek içeriğin üstünde '
           'duruyor; sağdaki ikinci panel aynı bileşenin buzlanma kapalı '
           'hâli, zayıf donanım için geri çekilme yolu.',
       children: [

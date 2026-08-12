@@ -76,7 +76,7 @@ class _ConsentSectionState extends State<ConsentSection> {
           hasError: widget.showRequiredError && !widget.acceptedRequired,
           semanticLabel:
               'Kullanım Koşulları, Gizlilik Politikası ve KVKK Aydınlatma '
-              'Metnini okudum ve kabul ediyorum. Zorunlu.',
+              'Metnini kabul ediyorum. Zorunlu.',
           content: Text.rich(
             TextSpan(
               style: AppTextStyles.bodySmall.copyWith(
@@ -84,15 +84,24 @@ class _ConsentSectionState extends State<ConsentSection> {
                 height: 1.5,
               ),
               children: [
-                _documentLink(context, 'Kullanım Koşulları',
-                    LegalDocuments.termsId),
+                _documentLink(
+                  context,
+                  'Kullanım Koşulları',
+                  LegalDocuments.termsId,
+                ),
                 const TextSpan(text: ', '),
-                _documentLink(context, 'Gizlilik Politikası',
-                    LegalDocuments.privacyId),
+                _documentLink(
+                  context,
+                  'Gizlilik Politikası',
+                  LegalDocuments.privacyId,
+                ),
                 const TextSpan(text: ' ve '),
-                _documentLink(context, 'KVKK Aydınlatma Metni',
-                    LegalDocuments.kvkkId),
-                const TextSpan(text: 'ni okudum, kabul ediyorum.'),
+                _documentLink(
+                  context,
+                  'KVKK Aydınlatma Metni',
+                  LegalDocuments.kvkkId,
+                ),
+                const TextSpan(text: "'ni kabul ediyorum."),
               ],
             ),
           ),
@@ -113,11 +122,9 @@ class _ConsentSectionState extends State<ConsentSection> {
           value: widget.acceptedMarketing,
           onChanged: widget.enabled ? widget.onMarketingChanged : null,
           hasError: false,
-          semanticLabel:
-              'Kampanya ve duyuru bildirimleri almak istiyorum. İsteğe bağlı.',
+          semanticLabel: 'Kampanya bildirimleri istiyorum. İsteğe bağlı.',
           content: Text(
-            'Kampanya ve duyuru bildirimleri almak istiyorum. (İsteğe bağlı — '
-            'istediğiniz zaman kapatabilirsiniz.)',
+            'Kampanya bildirimleri istiyorum (isteğe bağlı)',
             style: AppTextStyles.bodySmall.copyWith(
               color: colors.textSecondary,
               height: 1.5,
@@ -132,16 +139,18 @@ class _ConsentSectionState extends State<ConsentSection> {
     final colors = context.colors;
     return TextSpan(
       text: label,
-      style: TextStyle(
-        color: colors.textPrimary,
-        fontWeight: FontWeight.w800,
-        decoration: TextDecoration.underline,
-        decorationColor: colors.border,
-      ),
+      style: AppTextStyles.body
+          .weighted(FontWeight.w800)
+          .copyWith(
+            color: colors.textPrimary,
+            decoration: TextDecoration.underline,
+            decorationColor: colors.border,
+          ),
       recognizer: _recognizers.putIfAbsent(
         id,
-        () => TapGestureRecognizer()
-          ..onTap = () => context.push(AppRoutes.legalDocumentPath(id)),
+        () =>
+            TapGestureRecognizer()
+              ..onTap = () => context.push(AppRoutes.legalDocumentPath(id)),
       ),
     );
   }

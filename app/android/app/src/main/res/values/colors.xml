@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The brand navy from CLAUDE.md §10. Kept identical in light and dark:
-         the launch screen is the app introducing itself, and a mark that
-         changes colour with the system theme reads as two different apps. -->
-    <color name="brand_navy">#12233C</color>
-    <color name="ic_launcher_background">#12233C</color>
+    <!-- Must stay equal to AppColors.lightBackground in Dart. Android paints
+         this before Flutter has an engine and SplashScreen paints the same
+         flat colour on its first frame; if the two differ the app opens with
+         the background visibly changing colour. Kept identical in light and
+         dark: the launch screen is the app introducing itself, and a mark
+         that changes colour with the system theme reads as two apps. -->
+    <color name="splash_ground">#F0F4F9</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

@@ -136,10 +136,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
                 const SizedBox(height: AppSpacing.half),
                 Text(
                   widget.email,
-                  style: AppTextStyles.body.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppTextStyles.body
+                      .weighted(FontWeight.w800)
+                      .copyWith(color: colors.textPrimary),
                 ),
               ],
             ),

@@ -19,10 +19,11 @@ String authFailureMessage(AuthFailure failure) => switch (failure) {
   WeakPasswordFailure() =>
     'Bu şifre yeterince güçlü değil. Aşağıdaki kuralların hepsini '
         'karşıladığından emin olun.',
-  RateLimitedFailure(:final retryAfter) => retryAfter == null
-      ? 'Çok fazla deneme yapıldı. Lütfen bir süre sonra tekrar deneyin.'
-      : 'Çok fazla deneme yapıldı. ${_humanize(retryAfter)} sonra tekrar '
-            'deneyebilirsiniz.',
+  RateLimitedFailure(:final retryAfter) =>
+    retryAfter == null
+        ? 'Çok fazla deneme yapıldı. Lütfen bir süre sonra tekrar deneyin.'
+        : 'Çok fazla deneme yapıldı. ${_humanize(retryAfter)} sonra tekrar '
+              'deneyebilirsiniz.',
   NetworkFailure() =>
     'İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar '
         'deneyin.',

@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:citymate/core/routing/app_routes.dart';
+import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/backdrop/mesh_field.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
@@ -9,7 +13,11 @@ import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
 import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
-import 'package:citymate/features/onboarding/presentation/widgets/bento_showcase.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/city_canvas.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/continuous_ribbon.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/map_overlay_bar.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/theme_preview_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,18 +26,30 @@ import 'package:permission_handler/permission_handler.dart';
 /// The whole first-run experience, as one screen with an internal
 /// [PageView].
 ///
-/// Three informational slides, two permission-priming pages, then the
-/// sign-in/sign-up/guest choice — six pages, one flow. Kept as a single
-/// route because every page shares one job (get a first-time guest to
-/// their first real screen with informed consent along the way) and none
-/// of them is independently linkable.
+/// Three informational slides, a theme choice, two permission-priming
+/// pages, then the sign-in/sign-up/guest choice — seven pages, one flow.
+/// Kept as a single route because every page shares one job (get a
+/// first-time guest to their first real screen with informed consent
+/// along the way) and none of them is independently linkable.
 ///
-/// Layout follows the same composition as the auth screens: a full-bleed
-/// [MeshField] behind everything, content set against the left margin
-/// under an eyebrow label, and glass panels floating over the field. The
-/// intro slides carry a [BentoShowcase] rather than a centred icon —
-/// the earlier version's three identical badges made three slides look
-/// like the same slide shown three times.
+/// The theme step is here rather than only in Settings because the app
+/// ships light-first and the choice is cheap to make once, at the moment
+/// someone first sees the product, and expensive to discover later. It is
+/// a real choice, not a preference to infer: the map is this app's main
+/// surface and which ground it sits on is a taste question no default
+/// answers for everyone.
+///
+/// Every page carries a title, one sentence, and the thing that page is
+/// for — nothing else. Two rounds of trimming got it there: a counter
+/// above each title ("01 / 03") sat directly under a progress bar already
+/// saying the same thing, and a grid of tiles quoting business counts,
+/// menu prices and a list of category names put the product's smallest
+/// details on its first screen. Both were removed rather than restyled.
+///
+/// What each intro slide carries now is one [CityCanvas] — the same city,
+/// drawing itself, doing whatever that slide is about. It is the hero, it
+/// takes all the space that is left, and it is the reason none of these
+/// pages ends in a block of empty screen.
 ///
 /// Shown exactly once per install ([OnboardingController] persists that),
 /// and never to a returning signed-in user; the router checks auth state
@@ -41,28 +61,54 @@ class FirstRunFlowScreen extends ConsumerStatefulWidget {
   ConsumerState<FirstRunFlowScreen> createState() => _FirstRunFlowScreenState();
 }
 
-enum _StepKind { intro, notificationPermission, locationPermission, choice }
+enum _StepKind {
+  intro,
+  theme,
+  notificationPermission,
+  locationPermission,
+  premium,
+  choice,
+}
 
 class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
-  late final PageController _pageController = PageController();
+  late final PageController _pageController = PageController()
+    ..addListener(_onScroll);
   int _page = 0;
+
+  /// Fractional position, so the ribbon behind the pages tracks a drag as
+  /// it happens rather than jumping when the page settles.
+  double _offset = 0;
+
+  void _onScroll() {
+    final page = _pageController.hasClients ? (_pageController.page ?? 0) : 0.0;
+    if ((page - _offset).abs() < 0.001) return;
+    setState(() => _offset = page);
+  }
 
   static final List<_StepKind> _steps = [
     for (final _ in onboardingSlides) _StepKind.intro,
+    _StepKind.theme,
     _StepKind.notificationPermission,
     _StepKind.locationPermission,
+    // Last thing before the account choice, which is where a paywall
+    // belongs: after someone has seen what the product is and agreed to
+    // let it notify them, and before they are asked to commit to
+    // anything. Asking for money on slide two would be asking a stranger.
+    _StepKind.premium,
     _StepKind.choice,
   ];
 
-  static const List<BentoShowcaseKind> _showcases = [
-    BentoShowcaseKind.discover,
-    BentoShowcaseKind.transit,
-    BentoShowcaseKind.offline,
+  static const List<CityStory> _stories = [
+    CityStory.discover,
+    CityStory.transit,
+    CityStory.offline,
   ];
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _pageController
+      ..removeListener(_onScroll)
+      ..dispose();
     super.dispose();
   }
 
@@ -92,6 +138,25 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
     if (mounted) await _next();
   }
 
+  /// In-app purchases are not wired yet — that is Sürüm 2 (§14) and it
+  /// needs store products configured before a single line of it can be
+  /// honest. §1.6 forbids a button that does nothing when pressed, so this
+  /// one answers instead of failing silently, and the free path beside it
+  /// works fully.
+  void _explainStoreNotReady(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Premium henüz satışta değil. Şimdilik ücretsiz sürümle '
+            'devam edebilirsiniz; hazır olduğunda ayarlardan '
+            'başlatabileceksiniz.',
+          ),
+        ),
+      );
+  }
+
   Future<void> _finish(String destination) async {
     await ref.read(onboardingControllerProvider.notifier).markCompleted();
     if (!mounted) return;
@@ -100,91 +165,206 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final onChoice = _steps[_page] == _StepKind.choice;
-
     return Scaffold(
       backgroundColor: context.colors.background,
       body: Stack(
         fit: StackFit.expand,
         children: [
           const MeshField(),
+          // One band running behind every page, sliding slower than they
+          // do. It is what makes the flow read as one surface you travel
+          // along rather than a stack of separate screens.
+          ContinuousRibbon(page: _offset, pageCount: _steps.length),
           SafeArea(
             child: Column(
               children: [
-                _ProgressRail(
-                  page: _page,
-                  pageCount: _steps.length,
-                  onSkip: onChoice ? null : () => _goTo(_steps.length - 1),
-                ),
+                const SizedBox(height: AppSpacing.space2),
                 Expanded(
                   child: PageView(
                     controller: _pageController,
-                    physics: const NeverScrollableScrollPhysics(),
+                    // **Swipeable across the intro slides, locked after
+                    // them.** Those three are a set of slides and people
+                    // swipe slides without being told to. Everything from
+                    // the theme step on asks for a decision or a
+                    // permission, and a wizard you can swipe past is a
+                    // wizard whose steps can be skipped by accident. The
+                    // last intro slide still swipes forward, so the
+                    // gesture carries you into the flow and then stops.
+                    physics: _steps[_page] == _StepKind.intro
+                        ? const BouncingScrollPhysics()
+                        : const NeverScrollableScrollPhysics(),
                     onPageChanged: (i) => setState(() => _page = i),
                     children: [
                       for (var i = 0; i < onboardingSlides.length; i++)
                         _IntroPage(
                           slide: onboardingSlides[i],
-                          showcase: _showcases[i],
-                          index: i,
+                          story: _stories[i],
+                          // The city draws itself on arrival, and a
+                          // PageView builds all its children up front —
+                          // so each has to be told when it is the one
+                          // being looked at.
+                          active: _page == i,
                         ),
+                      const _ThemePage(),
                       _PermissionPage(
                         icon: AppIcons.notification,
-                        eyebrow: 'BİLDİRİMLER',
-                        title: 'Randevunu unutma',
+                        title: 'Randevunuzu kaçırmayın',
                         body:
                             'Randevu hatırlatmaları, nöbetçi eczane uyarıları '
-                            've yorumlarına gelen yanıtlar için bildirim '
+                            've yorumlarınıza gelen yanıtlar için bildirim '
                             'gönderelim.',
                         reasons: const [
-                          'Randevundan önce hatırlatma',
+                          'Randevudan önce hatırlatma',
                           'Gece nöbetçi eczane uyarısı',
-                          'Yorumuna gelen yanıt',
+                          'Yorumunuza gelen yanıt',
                         ],
-                        allowLabel: 'Bildirimlere izin ver',
+                        allowLabel: 'Bildirimlere izin verin',
                         onAllow: () =>
                             _requestPermission(Permission.notification),
                         onSkip: _next,
                       ),
                       _PermissionPage(
                         icon: AppIcons.location,
-                        eyebrow: 'KONUM',
-                        title: 'Sana en yakınını bul',
+                        title: 'Size en yakınını bulun',
                         body:
-                            'Konumunla en yakın eczaneyi, durağı ve '
-                            'işletmeleri gösterebiliriz. İstediğin zaman '
-                            'kapatabilirsin.',
+                            'Konumunuzla en yakın eczaneyi, durağı ve '
+                            'işletmeleri gösterebiliriz. İstediğiniz zaman '
+                            'kapatabilirsiniz.',
                         reasons: const [
-                          'Yakınındaki açık işletmeler',
-                          'Sana en yakın durak',
+                          'Yakınınızdaki açık işletmeler',
+                          'Size en yakın durak',
                           'Konum geçmişin sunucuda tutulmaz',
                         ],
-                        allowLabel: 'Konuma izin ver',
+                        allowLabel: 'Konuma izin verin',
                         onAllow: () => _requestPermission(Permission.location),
                         onSkip: _next,
                       ),
-                      _ChoicePage(
-                        onSignIn: () => _finish(
-                          AppRoutes.signInPathReturningTo(AppRoutes.home),
-                        ),
-                        onSignUp: () => _finish(AppRoutes.signUp),
-                        onGuest: () => _finish(AppRoutes.home),
-                      ),
+                      const _PremiumPage(),
+                      const _ChoicePage(),
                     ],
                   ),
                 ),
-                if (!onChoice)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.space3,
-                      0,
-                      AppSpacing.space3,
-                      AppSpacing.space3,
-                    ),
-                    child: _steps[_page] == _StepKind.intro
-                        ? AppButton(label: 'Devam et', onPressed: _next)
-                        : const SizedBox(height: 52),
+                // Every page's primary control lives here, outside the
+                // PageView, so it sits in the same place on all seven
+                // steps and no page has to find room for it in its own
+                // layout. The final page's three buttons used to be inside
+                // the page body, where a 390x844 phone pushed the last one
+                // off the bottom of the screen.
+                // **Three dots, not seven.** They belong to the slides,
+                // which is the only stretch you swipe; the steps after
+                // them are a sequence you are taken through, and counting
+                // those out turned an introduction into a form with a
+                // progress bar. Off entirely once the slides are done.
+                if (_steps[_page] == _StepKind.intro) ...[
+                  _PageDots(page: _page, pageCount: onboardingSlides.length),
+                  const SizedBox(height: AppSpacing.space2),
+                ] else
+                  const SizedBox(height: AppSpacing.space2 + 7),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.space3,
+                    0,
+                    AppSpacing.space3,
+                    // The paywall carries a terms row below its buttons,
+                    // which already sits off the bottom edge; the flow's
+                    // usual inset under it would be a second margin.
+                    _steps[_page] == _StepKind.premium
+                        ? AppSpacing.space1
+                        : AppSpacing.space3,
                   ),
+                  child: switch (_steps[_page]) {
+                    // **No button on the intro slides.** They are three
+                    // screens of promise with nothing to decide on, and a
+                    // full-width primary button on each one is an
+                    // instruction where none is needed. Swiping is the
+                    // whole interaction, and the reserved height keeps the
+                    // page from jumping when the theme step's button
+                    // arrives.
+                    _StepKind.intro => const SizedBox(height: 52),
+                    _StepKind.theme => AppButton(
+                      label: 'Devam edin',
+                      onPressed: _next,
+                    ),
+                    // The permission pages carry their own allow/skip pair
+                    // inside the page, because the wording of both depends
+                    // on which permission it is. The reserved height stops
+                    // the content jumping as they swap.
+                    _StepKind.notificationPermission ||
+                    _StepKind.locationPermission => const SizedBox(
+                      height: 52,
+                    ),
+                    _StepKind.premium => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // **Price and button are pinned; the comparison
+                        // scrolls.** Ten feature rows and a crest do not
+                        // fit above two price cards on a normal phone, and
+                        // the version that tried showed half a price on
+                        // arrival — the one thing on a paywall that must
+                        // never be cut. A table that scrolls its last row
+                        // reads as a list; a price cut in half reads as a
+                        // broken screen.
+                        const PremiumPlans(),
+                        const SizedBox(height: AppSpacing.space1 + 2),
+                        const PremiumTrialNote(),
+                        const SizedBox(height: AppSpacing.half + 2),
+                        AppButton(
+                          label: '7 gün ücretsiz deneyin',
+                          trailingIcon: AppIcons.proceed,
+                          onPressed: () => _explainStoreNotReady(context),
+                        ),
+                        // Plain text, not a second filled button. The free
+                        // app is the product (§8); this is the option most
+                        // people take and it should not look like the
+                        // consolation prize.
+                        //
+                        // Held at the 44px touch floor rather than the
+                        // button's usual 52: three stacked controls each
+                        // carrying their own padding left this corner
+                        // looking like three separate decisions with air
+                        // between them, when it is one decision with two
+                        // ways out.
+                        SizedBox(
+                          height: 44,
+                          child: AppButton(
+                            label: 'Ücretsiz devam edin',
+                            variant: AppButtonVariant.text,
+                            onPressed: _next,
+                          ),
+                        ),
+                        PremiumLegalRow(
+                          onRestore: () => _explainStoreNotReady(context),
+                        ),
+                      ],
+                    ),
+                    _StepKind.choice => Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppButton(
+                          label: 'Hesap oluşturun',
+                          onPressed: () => _finish(AppRoutes.signUp),
+                        ),
+                        const SizedBox(height: AppSpacing.space1),
+                        AppButton(
+                          label: 'Zaten hesabım var',
+                          variant: AppButtonVariant.secondary,
+                          onPressed: () => _finish(
+                            AppRoutes.signInPathReturningTo(AppRoutes.home),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.space1),
+                        AppButton(
+                          label: 'Hesap açmadan devam edin',
+                          variant: AppButtonVariant.text,
+                          leadingIcon: AppIcons.guest,
+                          onPressed: () => _finish(AppRoutes.home),
+                        ),
+                      ],
+                    ),
+                  },
+                ),
               ],
             ),
           ),
@@ -194,80 +374,232 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   }
 }
 
-/// Segment bars plus the skip control.
-class _ProgressRail extends StatelessWidget {
-  const _ProgressRail({
-    required this.page,
-    required this.pageCount,
-    required this.onSkip,
-  });
+/// Which slide you are on, and a nudge that there is another one.
+///
+/// **The nudge had to become visible to be a nudge.** The first version
+/// shifted the whole row by six pixels over five seconds and decayed as it
+/// went; it was there, and nobody saw it. A chevron that travels away from
+/// the dots and fades is the same idea at a size the eye actually catches,
+/// and it still never prints the word "swipe" — which is the point, since
+/// a label telling you to swipe is an instruction on a screen that should
+/// not need one.
+///
+/// Three passes, then still. §1.9 does not count a loop nobody is watching
+/// as free, and a hint that never stops is not a hint.
+class _PageDots extends StatefulWidget {
+  const _PageDots({required this.page, required this.pageCount});
 
   final int page;
   final int pageCount;
-  final VoidCallback? onSkip;
+
+  @override
+  State<_PageDots> createState() => _PageDotsState();
+}
+
+class _PageDotsState extends State<_PageDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _hint = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3900),
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    unawaited(_hint.forward());
+  }
+
+  @override
+  void didUpdateWidget(_PageDots old) {
+    super.didUpdateWidget(old);
+    // Once someone has swiped, they know. Stop.
+    if (widget.page != old.page && _hint.isAnimating) _hint.stop();
+  }
+
+  @override
+  void dispose() {
+    _hint.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final onLast = widget.page == widget.pageCount - 1;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space3,
-        AppSpacing.space2,
-        AppSpacing.space2,
-        0,
-      ),
+    return Semantics(
+      label: '${widget.pageCount} slayttan ${widget.page + 1}.',
+      hint: 'İlerlemek için yana kaydırın',
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Expanded(
-            child: Row(
-              children: [
-                for (var i = 0; i < pageCount; i++) ...[
-                  if (i > 0) const SizedBox(width: AppSpacing.half),
-                  Expanded(
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: i <= page ? colors.brand : colors.hairline,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+          for (var i = 0; i < widget.pageCount; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpacing.half + 2),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              // The current dot stretches instead of growing: a row of
+              // circles where one is fatter reads as a rendering glitch,
+              // where one is longer reads as position.
+              width: i == widget.page ? 22 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: i == widget.page ? colors.brand : colors.hairline,
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
+          ],
+          // Reserved whether or not it is showing, so the dots do not
+          // shuffle sideways when it stops.
+          SizedBox(
+            width: 26,
+            height: 16,
+            child: onLast
+                ? null
+                : AnimatedBuilder(
+                    animation: _hint,
+                    builder: (context, _) {
+                      final pass = (_hint.value * 3) % 1.0;
+                      final travel = Curves.easeOut.transform(pass);
+                      return Opacity(
+                        // Fades out over the three passes as well as
+                        // within each one, so it retires rather than
+                        // stopping mid-gesture.
+                        opacity:
+                            (1 - _hint.value) *
+                            math.sin(pass * math.pi).clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(travel * 9, 0),
+                          child: Icon(
+                            AppIcons.forward,
+                            size: 15,
+                            color: colors.textTertiary,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
-          if (onSkip != null) ...[
-            const SizedBox(width: AppSpacing.space2),
-            TextButton(onPressed: onSkip, child: const Text('Atla')),
-          ] else
-            const SizedBox(width: 64),
         ],
       ),
     );
   }
 }
 
-/// Eyebrow + big title + one sentence, then the bento showcase.
+/// Title, one sentence, and the city.
 class _IntroPage extends StatelessWidget {
   const _IntroPage({
     required this.slide,
-    required this.showcase,
-    required this.index,
+    required this.story,
+    required this.active,
   });
 
   final OnboardingSlide slide;
-  final BentoShowcaseKind showcase;
-  final int index;
+  final CityStory story;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     return _StepBody(
-      eyebrow: '0${index + 1} / 03',
       title: slide.title,
       body: slide.body,
-      children: [BentoShowcase(kind: showcase)],
+      children: [
+        // Expanded, not a fixed height: the city is what absorbs the
+        // difference between a short phone and a tall one, so no screen
+        // ends in a band of empty page.
+        Expanded(
+          // Full-bleed, escaping the page's own side padding. The city is
+          // meant to run off both edges of the screen, and inside the
+          // padding it stopped 24px short of each one, which put a hard
+          // vertical line down both sides of a drawing whose whole point
+          // is that it has no edges.
+          child: _FullBleed(
+            child: CityCanvas(
+              story: story,
+              active: active,
+              overlay: switch (story) {
+                CityStory.discover => null,
+                CityStory.transit => const MapOverlayBar.transitLegend(),
+                CityStory.offline => const MapOverlayBar.offlineStatus(),
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lets a child ignore the horizontal padding its ancestors imposed and
+/// span the full window instead.
+///
+/// [OverflowBox] rather than a negative margin, which Flutter has no such
+/// thing as: it hands the child looser constraints than it was given and
+/// centres it, so the child gets the real window width while the layout
+/// around it keeps its own.
+class _FullBleed extends StatelessWidget {
+  const _FullBleed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    return OverflowBox(
+      maxWidth: width,
+      child: SizedBox(width: width, child: child),
+    );
+  }
+}
+
+/// Light / dark / system, offered as three miniatures of the real product
+/// rather than three labelled radio buttons.
+///
+/// Tapping applies the theme immediately instead of on "Devam et": the
+/// point of previewing a theme is seeing it, and the screen behind the
+/// cards is the largest sample available. It persists on tap too, so
+/// leaving onboarding early does not discard the choice.
+class _ThemePage extends ConsumerWidget {
+  const _ThemePage();
+
+  static const _options = <(ThemeMode, String)>[
+    (ThemeMode.light, 'Açık'),
+    (ThemeMode.dark, 'Koyu'),
+    (ThemeMode.system, 'Sistem'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeControllerProvider);
+    final controller = ref.read(themeModeControllerProvider.notifier);
+
+    return _StepBody(
+      title: 'Nasıl görünsün?',
+      body: 'İstediğiniz zaman ayarlardan değiştirebilirsiniz.',
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (option, label) in _options) ...[
+              if (option != _options.first.$1)
+                const SizedBox(width: AppSpacing.space1),
+              Expanded(
+                child: ThemePreviewCard(
+                  mode: option,
+                  label: label,
+                  selected: mode == option,
+                  onTap: () => controller.setThemeMode(option),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
   }
 }
@@ -277,7 +609,6 @@ class _IntroPage extends StatelessWidget {
 class _PermissionPage extends StatelessWidget {
   const _PermissionPage({
     required this.icon,
-    required this.eyebrow,
     required this.title,
     required this.body,
     required this.reasons,
@@ -287,7 +618,6 @@ class _PermissionPage extends StatelessWidget {
   });
 
   final IconData icon;
-  final String eyebrow;
   final String title;
   final String body;
   final List<String> reasons;
@@ -300,13 +630,12 @@ class _PermissionPage extends StatelessWidget {
     final colors = context.colors;
 
     return _StepBody(
-      eyebrow: eyebrow,
       title: title,
       body: body,
+      payloadAlignment: MainAxisAlignment.end,
       children: [
         GlassSurface(
           borderRadius: AppRadii.card,
-          tintOpacity: 0.30,
           padding: const EdgeInsets.all(AppSpacing.space2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,69 +676,204 @@ class _PermissionPage extends StatelessWidget {
   }
 }
 
-class _ChoicePage extends StatelessWidget {
-  const _ChoicePage({
-    required this.onSignIn,
-    required this.onSignUp,
-    required this.onGuest,
-  });
-
-  final VoidCallback onSignIn;
-  final VoidCallback onSignUp;
-  final VoidCallback onGuest;
+/// The paywall, at the one point in the flow where it is a fair question.
+class _PremiumPage extends StatelessWidget {
+  const _PremiumPage();
 
   @override
   Widget build(BuildContext context) {
-    return _StepBody(
-      eyebrow: 'HAZIRSIN',
-      title: 'Başlayalım',
-      body:
-          'Hesap açarsan yorumların ve favorilerin seninle kalır. '
-          'Sadece keşfetmek istiyorsan hesap gerekmiyor.',
-      children: [
-        AppButton(label: 'Hesap oluştur', onPressed: onSignUp),
-        const SizedBox(height: AppSpacing.space1),
-        AppButton(
-          label: 'Zaten hesabım var',
-          variant: AppButtonVariant.secondary,
-          onPressed: onSignIn,
-        ),
-        const SizedBox(height: AppSpacing.half),
-        AppButton(
-          label: 'Misafir olarak devam et',
-          variant: AppButtonVariant.text,
-          leadingIcon: AppIcons.guest,
-          onPressed: onGuest,
+    // Not _StepBody. Every other page in the flow is a heading with one
+    // sentence and a short payload, and this one is a paywall: it has to
+    // carry a crest, a comparison, two prices and the terms, in the order
+    // someone deciding whether to pay reads them. Forcing it into the
+    // shared shape is what produced the previous version — a display
+    // title with six lines drifting in the middle of an empty screen.
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          // The bottom pad is what keeps the last plan card from sitting
+          // under the pinned button when the page does scroll.
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.space3,
+            AppSpacing.space1,
+            AppSpacing.space3,
+            AppSpacing.space2,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PremiumCrest(),
+                    SizedBox(height: AppSpacing.space2),
+                    PremiumComparison(),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// The shared shape of every page: left-aligned eyebrow, oversized title,
-/// one supporting sentence, then whatever that page carries.
-class _StepBody extends StatelessWidget {
-  const _StepBody({
-    required this.eyebrow,
-    required this.title,
-    required this.body,
-    required this.children,
-  });
+/// The last step: the logo, and what an account is for. Its three buttons
+/// are not here — they live in the flow's shared bottom slot alongside
+/// every other step's primary control.
+class _ChoicePage extends StatelessWidget {
+  const _ChoicePage();
 
-  final String eyebrow;
-  final String title;
-  final String body;
-  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) {
+    return const _StepBody(
+      payloadAlignment: MainAxisAlignment.end,
+      // The only page in the flow that carries the logo. This is where
+      // someone decides whether to hand over an email address, so it is
+      // the one moment worth saying whose app this is — and the mark is
+      // legible here because the page ground is light, which is the
+      // condition it needs (see SplashScreen).
+      leading: _BrandLockup(),
+      title: 'Başlayalım',
+      body: 'Hesap oluşturabilir ya da doğrudan keşfe başlayabilirsiniz.',
+      children: [_AccountBenefits()],
+    );
+  }
+}
+
+/// Three things an account does, each named rather than described.
+///
+/// Deliberately not a feature list of the app — those are the three intro
+/// slides. These are only the things that *stop working* without an
+/// account, which is the one question this screen exists to answer.
+///
+/// One line each, no explanatory second line. The first draft had both,
+/// and on a 390×844 phone the page stopped fitting: the primary button
+/// went below the fold, which on the screen whose entire job is to get
+/// that button pressed is a worse failure than under-explaining.
+class _AccountBenefits extends StatelessWidget {
+  const _AccountBenefits();
+
+  static const _items = <(IconData, String)>[
+    (AppIcons.fieldValid, 'Yorumlarınız ve puanlarınız kalır'),
+    (AppIcons.exploreCity, 'Favori listeleriniz sizinle taşınır'),
+    (AppIcons.notification, 'Randevularınızı takip edersiniz'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    // SliverFillRemaining rather than a plain scroll view: the content on
-    // these pages is short, and pinned to the top it left roughly 40% of
-    // the screen empty between the last tile and the button — which reads
-    // as an unfinished screen, not a sparse one. This centres it when it
-    // fits and scrolls normally when it does not.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (icon, title) in _items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.space1 + 4),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.brand.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(AppRadii.small),
+                  ),
+                  child: Icon(icon, size: 17, color: colors.brand),
+                ),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTextStyles.body.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The logo as drawn, sized to introduce the page rather than dominate it.
+class _BrandLockup extends StatelessWidget {
+  const _BrandLockup();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(bottom: AppSpacing.space1),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 96,
+          child: Image(
+            image: AssetImage('assets/brand/logo_full.png'),
+            semanticLabel: 'CityMate, Şehir Rehberi',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The shared shape of every page: oversized title, one supporting
+/// sentence, then whatever that page carries.
+class _StepBody extends StatelessWidget {
+  const _StepBody({
+    required this.title,
+    required this.body,
+    required this.children,
+    this.leading,
+    this.payloadAlignment = MainAxisAlignment.center,
+  });
+
+  final String title;
+  final String body;
+
+  /// The page's payload, centred in whatever space is left over. Primary
+  /// controls never go here — they live in the flow's shared bottom slot.
+  final List<Widget> children;
+
+  /// Optional block above the heading. Only the final page uses one.
+  final Widget? leading;
+
+  /// Where the payload sits in the space the heading leaves behind.
+  ///
+  /// Centring is right when the payload fills that space — the map pages,
+  /// where the hero takes everything. It is wrong when the payload is a
+  /// short fixed block: on a tall phone it produced a gap above *and*
+  /// below, and a composition floating between two voids is what an
+  /// unfinished page looks like (§1.2). Those pages align to the end
+  /// instead, so their content stacks onto the button they lead to and
+  /// the slack collects in one place, under the heading, where it reads
+  /// as breathing room.
+  final MainAxisAlignment payloadAlignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    // The heading is anchored near the top and the payload takes the
+    // space that is left, centred inside it.
+    //
+    // Centring the whole column instead — the previous arrangement — put
+    // the title in the vertical middle of a tall phone with roughly 600px
+    // of empty screen above it and 400 below the tiles. Nothing was
+    // wrong with any single element; the page just read as unfinished,
+    // because a composition that floats in the middle of a large void is
+    // what an unfinished page looks like. Pinning the heading gives the
+    // page a top edge and hands the slack to the content.
+    //
+    // Still a SliverFillRemaining: at a large text scale the content
+    // exceeds the viewport and this scrolls rather than overflowing.
     return CustomScrollView(
       slivers: [
         SliverFillRemaining(
@@ -425,17 +889,10 @@ class _StepBody extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      eyebrow,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: colors.textTertiary,
-                        letterSpacing: 2.4,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space1),
+                    if (leading != null)
+                      Align(alignment: Alignment.centerLeft, child: leading),
                     Text(
                       title,
                       style: AppTextStyles.display.copyWith(
@@ -452,8 +909,18 @@ class _StepBody extends StatelessWidget {
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.space3),
-                    ...children,
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.space2,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: payloadAlignment,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: children,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

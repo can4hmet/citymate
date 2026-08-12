@@ -1,42 +1,42 @@
-import 'package:citymate/design_system/icons/app_icons.dart';
-import 'package:flutter/widgets.dart';
-
-/// One of the three informational slides shown before the permission and
-/// choice steps. Content, not chrome — CLAUDE.md §1.2 bans a "yakında"
-/// placeholder, so each slide states a feature the product actually has
-/// today, not a roadmap promise.
+/// One of the three informational slides shown before the theme,
+/// permission and choice steps.
+///
+/// The copy answers "what is this app" and nothing smaller. An earlier
+/// version led with menus, prices and opening hours; those are details of
+/// one feature, and putting them first described a restaurant app. What
+/// CityMate is, is a guide to one city — its places and how you move
+/// between them — so that is what these three say, in that order.
+///
+/// One short sentence each. The city drawing beside them already shows
+/// what the feature is, and a paragraph restating it in words is the kind
+/// of onboarding copy people swipe past without reading.
 class OnboardingSlide {
-  const OnboardingSlide({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+  const OnboardingSlide({required this.title, required this.body});
 
-  final IconData icon;
   final String title;
   final String body;
 }
 
-final onboardingSlides = <OnboardingSlide>[
-  const OnboardingSlide(
-    icon: AppIcons.exploreCity,
-    title: 'Şehrini keşfet',
+const onboardingSlides = <OnboardingSlide>[
+  OnboardingSlide(
+    title: 'Tek şehir,\ntek harita',
     body:
-        'Gittiğin şehri seç; işletmeleri, menüleri ve fiyatları gitmeden '
-        'önce gör. CityMate tüm dünyayı değil, seçtiğin tek şehri gösterir.',
+        'Bir şehir seçin. İşletmeler, ulaşım ve o anda açık olanlar tek bir '
+        'haritada toplanır.',
   ),
-  const OnboardingSlide(
-    icon: AppIcons.transitRoute,
-    title: 'Nasıl gideceğini bil',
+  OnboardingSlide(
+    title: 'Nasıl gideceğinizi\nbilin',
+    // Not "metro, tramvay, otobüs ve dolmuş": §5 shows only the modes a
+    // city actually runs, and most of them have no metro and no ferry.
+    // Naming four here would promise all four to everyone.
     body:
-        'Metro, tramvay, otobüs ve dolmuş hatları aynı haritada. Bir '
-        'işletmeye en yakın durağı ve hangi hatla gidebileceğini görürsün.',
+        'Şehrinizde çalışan hatların tamamı sokakların üzerinde. Nereye, '
+        'neyle gideceğinizi önceden görün.',
   ),
-  const OnboardingSlide(
-    icon: AppIcons.offlineMode,
-    title: 'İnternetsiz de yanında',
+  OnboardingSlide(
+    title: 'İnternetsiz de\nyanınızda',
     body:
-        'Şehrini indir, bağlantın olmasa bile haritayı, menüleri ve '
-        'favorilerini kullanmaya devam et. (Premium)',
+        'Şehri indirin; bağlantı yokken de harita, işletmeler ve '
+        'ulaşım elinizin altında kalsın.',
   ),
 ];

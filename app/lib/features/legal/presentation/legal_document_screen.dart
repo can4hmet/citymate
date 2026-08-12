@@ -35,7 +35,8 @@ class LegalDocumentScreen extends StatelessWidget {
           child: AppEmptyState(
             variant: AppEmptyStateVariant.noResults,
             title: 'Belge bulunamadı',
-            message: 'Aradığınız belge kaldırılmış veya adresi değişmiş olabilir.',
+            message:
+                'Aradığınız belge kaldırılmış veya adresi değişmiş olabilir.',
             actionLabel: 'Ana sayfaya dön',
             onAction: () => context.go(AppRoutes.home),
           ),
@@ -59,10 +60,9 @@ class LegalDocumentScreen extends StatelessWidget {
           for (final section in document.sections) ...[
             Text(
               section.heading,
-              style: AppTextStyles.body.copyWith(
-                color: colors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
+              style: AppTextStyles.body
+                  .weighted(FontWeight.w800)
+                  .copyWith(color: colors.textPrimary),
             ),
             const SizedBox(height: AppSpacing.space1),
             for (final paragraph in section.body)

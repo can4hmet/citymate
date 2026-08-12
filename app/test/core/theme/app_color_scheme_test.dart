@@ -92,7 +92,10 @@ void main() {
 
     test('onBrand is legible on brand in both themes', () {
       for (final scheme in [light, dark]) {
-        expect(_contrast(scheme.onBrand, scheme.brand), greaterThanOrEqualTo(4.5));
+        expect(
+          _contrast(scheme.onBrand, scheme.brand),
+          greaterThanOrEqualTo(4.5),
+        );
       }
     });
   });

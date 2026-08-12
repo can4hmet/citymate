@@ -15,6 +15,7 @@ dependencies:
   flutter_riverpod: ^3.0.3
   flutter_secure_storage: 11.0.0
   flutter_staggered_animations: ^1.1.1
+  flutter_svg: ^2.3.0
   go_router: ^17.3.0
   lucide_icons_flutter: ^3.1.1
   permission_handler: 12.0.0
@@ -37,7 +38,32 @@ flutter:
   assets:
     - assets/fonts/BalooTwo/OFL.txt
     - assets/fonts/Manrope/OFL.txt
+    - assets/fonts/Caveat/OFL.txt
     - assets/brand/mark.png
+    # Silhouette of the same mark, tinted at runtime. The full-colour mark
+    # only reads on a light ground — its pin is negative space, so on a
+    # coloured surface the hole fills with the surface and the shape is
+    # lost. This one is drawn in the surface's on-colour instead, which
+    # puts the hole back.
+    - assets/brand/mark_mono.png
+    # The complete lockup as drawn — mark, wordmark and rule. The launch
+    # screen shows this rather than reassembling the brand from a cropped
+    # mark and live type, which produced a wordmark that was close to the
+    # real one without being it.
+    - assets/brand/logo_full.png
+    # The onboarding city plan. Supplied artwork, not generated: an earlier
+    # version drew the whole plan from a street generator, and however good
+    # the generator got, a drawn plan and a designed one are not the same
+    # thing. Licensing and attribution for this file are owed under §12
+    # before release.
+    - assets/city/plan.jpg
+    # The identity-provider marks, taken from each owner's own assets:
+    # Google's sign-in G from developers.google.com, Apple's from the
+    # Simple Icons set. Drawn approximations were the first attempt and
+    # they were the wrong call — both companies enforce exact artwork at
+    # review, and an almost-right logo is worse than none.
+    - assets/brand/google.png
+    - assets/brand/apple.svg
 
   fonts:
     - family: BalooTwo
@@ -46,6 +72,15 @@ flutter:
           weight: 700
         - asset: assets/fonts/BalooTwo/Baloo2-VariableFont_wght.ttf
           weight: 800
+    # A third family, used for one thing: the handwritten aside. Variable,
+    # SIL OFL, and it carries the full Turkish set — checked before it was
+    # embedded rather than after someone reported a missing ğ.
+    - family: Caveat
+      fonts:
+        - asset: assets/fonts/Caveat/Caveat-VariableFont_wght.ttf
+          weight: 500
+        - asset: assets/fonts/Caveat/Caveat-VariableFont_wght.ttf
+          weight: 600
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope/Manrope-VariableFont.ttf

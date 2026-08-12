@@ -88,10 +88,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         if (_isSent) ...[
           Text(
             _email.text.trim(),
-            style: AppTextStyles.body.copyWith(
-              color: colors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
+            style: AppTextStyles.body
+                .weighted(FontWeight.w800)
+                .copyWith(color: colors.textPrimary),
           ),
           const SizedBox(height: AppSpacing.space2),
           Text(

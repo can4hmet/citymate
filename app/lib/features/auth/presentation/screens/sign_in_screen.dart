@@ -3,12 +3,14 @@ import 'package:citymate/core/routing/auth_redirect.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
+import 'package:citymate/features/auth/presentation/widgets/alternative_sign_in.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
 import 'package:flutter/material.dart';
@@ -90,12 +92,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final cameFromGuard = widget.returnTo != null;
 
     return AuthScaffold(
-      eyebrow: cameFromGuard ? 'DEVAM ETMEK İÇİN' : 'TEKRAR HOŞ GELDİNİZ',
-      title: cameFromGuard ? 'Önce giriş yapalım' : 'Kaldığın yerden devam et',
+      title: 'Giriş yapın',
       subtitle: cameFromGuard
-          ? 'Giriş yaptıktan sonra tam olarak bıraktığın yere döneceksin.'
-          : 'Favorilerin, yorumların ve randevuların hesabına bağlı; her '
-                'cihazda seni bekliyor.',
+          ? 'Giriş yaptıktan sonra bıraktığınız yere dönersiniz.'
+          : 'Devam etmek için hesabınıza giriş yapın.',
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.home),
       footer: Row(
@@ -122,6 +122,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ],
         AppTextField(
           label: 'E-posta',
+          hint: 'ornek@site.com',
+          leadingIcon: AppIcons.mail,
           controller: _email,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.next,
@@ -133,6 +135,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         const SizedBox(height: AppSpacing.space2),
         AppTextField(
           label: 'Şifre',
+          leadingIcon: AppIcons.password,
           controller: _password,
           focusNode: _passwordFocus,
           obscureText: true,
@@ -151,12 +154,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             child: const Text('Şifremi unuttum'),
           ),
         ),
-        const SizedBox(height: AppSpacing.space2),
+        const SizedBox(height: AppSpacing.space1),
         AppButton(
-          label: 'Giriş yap',
+          label: 'Giriş yapın',
+          trailingIcon: AppIcons.proceed,
           isLoading: _isSubmitting,
           onPressed: _canSubmit ? _submit : null,
         ),
+        const SizedBox(height: AppSpacing.space3),
+        AlternativeSignIn(enabled: !_isSubmitting),
         // Only offered when the user arrived on their own. Someone sent
         // here by a guard already chose the action that needs an account,
         // so "continue as guest" would just return them to a wall.

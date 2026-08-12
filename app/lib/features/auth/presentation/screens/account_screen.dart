@@ -45,6 +45,21 @@ class AccountScreen extends ConsumerWidget {
         children: [
           _IdentityCard(user: user),
           const SizedBox(height: AppSpacing.space4),
+          // Where the business-account choice went after it was taken off
+          // the sign-up form. It belongs here rather than there because
+          // claiming a business is not a kind of signup — §6 requires the
+          // claim be verified by phone, document or posted code before it
+          // means anything, and none of that can happen before an account
+          // exists. A personal user who never taps it never sees any of it.
+          if (user.accountType == AccountType.user) ...[
+            const _SectionHeading(label: 'İŞLETMENİZ Mİ VAR?'),
+            const SizedBox(height: AppSpacing.space1),
+            _LinkRow(
+              label: 'İşletme hesabı başvurusu',
+              onTap: () => _showBusinessApplication(context),
+            ),
+            const SizedBox(height: AppSpacing.space4),
+          ],
           const _SectionHeading(label: 'HUKUKİ'),
           const SizedBox(height: AppSpacing.space1),
           for (final document in LegalDocuments.byId.values)
@@ -59,6 +74,33 @@ class AccountScreen extends ConsumerWidget {
             variant: AppButtonVariant.secondary,
             leadingIcon: AppIcons.signOut,
             onPressed: () => _confirmSignOut(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Explains what claiming a business involves before asking for
+  /// anything. The verification itself (phone, document or posted code)
+  /// is its own increment; this states the requirement plainly rather
+  /// than opening a form that cannot yet be completed.
+  Future<void> _showBusinessApplication(BuildContext context) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('İşletme hesabı başvurusu'),
+        content: const Text(
+          'İşletmenizi CityMate üzerinde yönetmek için önce sahipliğini '
+          'doğrulamamız gerekiyor: işletmenin kayıtlı telefonuna kod '
+          'gönderilmesi, vergi levhası yüklenmesi ya da işletme adresine '
+          'gönderilen kodun girilmesi.\n\n'
+          'Başvuru akışı yakında bu ekrandan açılacak. O ana kadar '
+          'destek@citymate.app adresine yazarak başvurabilirsiniz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Anladım'),
           ),
         ],
       ),
@@ -122,7 +164,7 @@ class _IdentityCard extends StatelessWidget {
           Text(user.displayName, style: AppTextStyles.headingLarge),
           const SizedBox(height: AppSpacing.half),
           Text(
-            user.email ?? '—',
+            user.email ?? 'Yok',
             style: AppTextStyles.body.copyWith(
               color: colors.onBrand.withValues(alpha: 0.75),
             ),

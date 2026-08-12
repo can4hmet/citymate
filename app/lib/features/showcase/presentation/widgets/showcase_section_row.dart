@@ -2,6 +2,7 @@ import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
+import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/showcase/presentation/showcase_category.dart';
 import 'package:flutter/material.dart';
 
@@ -63,10 +64,9 @@ class ShowcaseSectionRow extends StatelessWidget {
                   children: [
                     Text(
                       category.title,
-                      style: typography.body.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: typography.body
+                          .weighted(FontWeight.w700)
+                          .copyWith(color: colors.textPrimary),
                     ),
                     const SizedBox(height: 2),
                     Text(

@@ -25,7 +25,7 @@ enum ShowcaseCategory {
   buttons(
     'butonlar',
     'Butonlar',
-    'Birincil, ikincil, metin — her durum',
+    'Birincil, ikincil, metin: her durum',
     AppIcons.buttons,
   ),
   cardsChips(

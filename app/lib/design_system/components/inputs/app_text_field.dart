@@ -1,17 +1,31 @@
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
+import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// The single text input used everywhere — default/focused/error/success/
 /// disabled states, live validation (runs [validator] on every change, not
 /// only on submit), and a built-in obscure-text toggle for password fields.
+///
+/// **The label sits above the field, always.** This used to be Material's
+/// floating `labelText`, which is placeholder-as-label: before you focus
+/// it, the field's name is *inside* the box and there is nothing else
+/// there; once you type, the name shrinks into the border. That pattern
+/// leaves a form with no persistent labels to scan, and it fails outright
+/// for anyone who tabs through, autofills, or comes back to check what
+/// they entered. A static label above the box costs one line of vertical
+/// space and never disappears.
+///
+/// [hint] is optional and genuinely a hint — an example of the expected
+/// input, not a restatement of the label.
 class AppTextField extends StatefulWidget {
   const AppTextField({
     required this.label,
     super.key,
     this.controller,
+    this.hint,
     this.helperText,
     this.validator,
     this.obscureText = false,
@@ -25,10 +39,24 @@ class AppTextField extends StatefulWidget {
     this.errorText,
     this.autofocus = false,
     this.inputFormatters,
+    this.leadingIcon,
   });
 
   final String label;
+
+  /// Optional glyph inside the box, before the text.
+  ///
+  /// Not decoration and not a substitute for the label above: it is a
+  /// second, faster cue for the two fields people scan for rather than
+  /// read — the address one and the secret one. Everything else does
+  /// without, because a form where every row carries an icon has no
+  /// emphasis left to spend.
+  final IconData? leadingIcon;
   final TextEditingController? controller;
+
+  /// An example of what goes in the box. Never a copy of [label].
+  final String? hint;
+
   final String? helperText;
   final String? Function(String? value)? validator;
   final bool obscureText;
@@ -85,42 +113,80 @@ class _AppTextFieldState extends State<AppTextField> {
     final colors = context.colors;
     final shownError = widget.errorText ?? _errorText;
 
-    return TextField(
-      controller: widget.controller,
-      focusNode: widget.focusNode,
-      autofocus: widget.autofocus,
-      enabled: widget.enabled,
-      obscureText: widget.obscureText && _obscured,
-      keyboardType: widget.keyboardType,
-      textInputAction: widget.textInputAction,
-      onSubmitted: widget.onSubmitted,
-      autofillHints: widget.autofillHints,
-      inputFormatters: widget.inputFormatters,
-      onChanged: _handleChanged,
-      style: context.typography.body.copyWith(color: colors.textPrimary),
-      decoration: InputDecoration(
-        labelText: widget.label,
-        helperText: shownError == null ? widget.helperText : null,
-        errorText: shownError,
-        suffixIcon: widget.obscureText
-            ? IconButton(
-                icon: Icon(
-                  _obscured ? AppIcons.reveal : AppIcons.conceal,
-                  size: 20,
-                ),
-                tooltip: _obscured ? 'Şifreyi göster' : 'Şifreyi gizle',
-                onPressed: widget.enabled
-                    ? () => setState(() => _obscured = !_obscured)
-                    : null,
-              )
-            : _isValid && shownError == null
-            ? Icon(AppIcons.fieldValid, size: 20, color: colors.brand)
-            : null,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space2,
-          vertical: AppSpacing.space2,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.label,
+          style: AppTextStyles.bodySmall
+              .weighted(FontWeight.w700)
+              .copyWith(
+                color: widget.enabled
+                    ? colors.textSecondary
+                    : colors.textTertiary,
+              ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.half),
+        TextField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          autofocus: widget.autofocus,
+          enabled: widget.enabled,
+          obscureText: widget.obscureText && _obscured,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          onSubmitted: widget.onSubmitted,
+          autofillHints: widget.autofillHints,
+          inputFormatters: widget.inputFormatters,
+          onChanged: _handleChanged,
+          style: context.typography.body.copyWith(color: colors.textPrimary),
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            prefixIcon: widget.leadingIcon == null
+                ? null
+                : Icon(
+                    widget.leadingIcon,
+                    size: 19,
+                    color: widget.enabled
+                        ? colors.textTertiary
+                        : colors.textTertiary.withValues(alpha: 0.5),
+                  ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 44,
+              minHeight: 44,
+            ),
+            // Kept out of the decoration entirely: the label is a sibling
+            // above, so Material has nothing to float.
+            helperText: shownError == null ? widget.helperText : null,
+            errorText: shownError,
+            suffixIcon: widget.obscureText
+                ? IconButton(
+                    icon: Icon(
+                      _obscured ? AppIcons.reveal : AppIcons.conceal,
+                      size: 20,
+                    ),
+                    tooltip: _obscured ? 'Şifreyi göster' : 'Şifreyi gizle',
+                    onPressed: widget.enabled
+                        ? () => setState(() => _obscured = !_obscured)
+                        : null,
+                  )
+                : _isValid && shownError == null
+                ? Icon(AppIcons.fieldValid, size: 20, color: colors.success)
+                : null,
+            isDense: true,
+            // 13 vertical, not 16: with the label sitting outside the box
+            // the field only has to hold one line of text, and at 16 it
+            // was a 56px slab. 13 lands the whole control at 46px, which
+            // is still over the 44px touch floor §1.6 sets, and lets a
+            // five-field form fit a phone without scrolling.
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.space2,
+              vertical: 13,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shown while the process starts, on Android 11 and below. Brand navy with
+<!-- Shown while the process starts, on Android 11 and below. The app page colour with
      the mark centred, rather than the plain white Flutter ships with: a white
      flash followed by a dark app is the most obvious "unfinished" tell there
      is, and CLAUDE.md §1.9 asks that start-up never show a blank screen.
@@ -7,7 +7,7 @@
      Android 12+ ignores this and uses the windowSplashScreen* attributes in
      values-v31/styles.xml instead. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/brand_navy" />
+    <item android:drawable="@color/splash_ground" />
     <item>
         <bitmap
             android:gravity="center"

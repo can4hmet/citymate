@@ -6,6 +6,7 @@ import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
+import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/home/presentation/screens/home_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
@@ -79,11 +80,12 @@ void main() {
     await pumpApp(tester);
 
     // Guests land on the real home screen, not redirected to a sign-in
-    // screen of its own. "Giriş yap" is expected to appear — as an inline
-    // choice on home, not a forced detour — so the thing actually being
-    // checked is the *absence* of the sign-in screen's own heading.
+    // screen of its own. Asserted on the screen type rather than on its
+    // heading: home offers "Giriş yapın" as an inline choice, so once the
+    // sign-in screen's own title became the same words, a text finder
+    // could no longer tell the two apart.
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Önce giriş yapalım'), findsNothing);
+    expect(find.byType(SignInScreen), findsNothing);
   });
 
   testWidgets('a guest opening a guarded screen is sent to sign-in and told '
@@ -93,9 +95,9 @@ void main() {
     await tester.tap(find.byTooltip('Hesabım'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Önce giriş yapalım'), findsOneWidget);
+    expect(find.text('Giriş yapın'), findsWidgets);
     expect(
-      find.textContaining('bıraktığın yere döneceksin'),
+      find.textContaining('bıraktığınız yere dönersiniz'),
       findsOneWidget,
       reason: 'the detour should explain itself',
     );
@@ -117,7 +119,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Giriş yap'));
+    await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     // Back on the guarded screen, not dumped on the home screen.
@@ -136,7 +138,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, email);
       await tester.enterText(find.byType(TextField).last, password);
       await tester.pump();
-      await tester.tap(find.widgetWithText(AppButton, 'Giriş yap'));
+      await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
       await tester.pumpAndSettle();
 
       return tester.widgetList<Text>(find.textContaining('hatalı')).first.data!;
@@ -167,7 +169,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluştur'));
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     expect(
@@ -192,7 +194,7 @@ void main() {
     await tester.tap(find.byType(Checkbox).first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluştur'));
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gelen kutunuzu kontrol edin'), findsOneWidget);
@@ -227,7 +229,7 @@ void main() {
     await tester.tap(find.byType(Checkbox).last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluştur'));
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     expect(auth.recordedConsents['mehmet@example.com']!.marketing, isTrue);
@@ -305,7 +307,9 @@ void main() {
       'guessing', (tester) async {
     await pumpApp(tester, resolveSession: false);
 
-    expect(find.text('CityMate'), findsOneWidget);
+    // The wordmark is part of the logo artwork now rather than live
+    // text, so the semantic label is what stands in for it.
+    expect(find.bySemanticsLabel('CityMate, Şehir Rehberi'), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
 
     await auth.resolveStoredSession();
@@ -329,7 +333,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Giriş yap'));
+    await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);

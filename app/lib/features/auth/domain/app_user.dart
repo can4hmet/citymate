@@ -9,7 +9,8 @@ import 'package:flutter/foundation.dart';
 /// client's update grant, so this type is only ever read here.
 enum AccountType {
   user('user'),
-  business('business');
+  business('business')
+  ;
 
   const AccountType(this.wireValue);
 

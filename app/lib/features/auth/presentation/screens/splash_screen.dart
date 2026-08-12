@@ -1,34 +1,40 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/backdrop/grain_overlay.dart';
-import 'package:citymate/design_system/tokens/app_gradients.dart';
-import 'package:citymate/design_system/tokens/app_spacing.dart';
-import 'package:citymate/design_system/tokens/app_text_styles.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Shown only while the stored session is read out of secure storage —
 /// usually a single frame, occasionally a few hundred milliseconds on a
 /// cold start when the Keystore has to be woken.
 ///
-/// It carries the one animation this project studied a real reference for
-/// by name: Duolingo's owl blinks on its splash, which is a *personality*
-/// beat, not decoration — the app introduces itself before it asks
-/// anything of you. CityMate's mark has no face to blink, so the
-/// equivalent had to be built from what the mark actually is: a location
-/// pin. A pin's whole idea is "here" — it drops onto a point and marks it.
-/// So the mark drops in with a landing bounce, and the instant it settles,
-/// its centre pulses once like a beacon confirming the point — the same
-/// gesture Netflix's logo-assembly and McDonald's tray-arrival splashes
-/// use (something completes, then confirms it completed), translated into
-/// what this specific mark already means.
+/// **It shows the actual logo.** Not the mark with the wordmark re-set in
+/// Baloo 2 beside it, which is what it used to do: the drawn "CityMate"
+/// and the typeset one are different letterforms, and putting one where
+/// the other belongs is the sort of thing that reads as *off* long before
+/// anyone can say why. `tools/icons/process_logo.py` lifts the whole
+/// lockup — mark, wordmark, ŞEHİR REHBERİ rule — out of the source
+/// artwork, and this screen draws that.
 ///
-/// Held in one controller and driven by `Interval`s rather than four
-/// separate ones: easier to guarantee every stage lands inside the
-/// splash's short real lifetime, and trivial to freeze at its finished
-/// frame for reduced motion (§1.5) — `_sequence.value = 1` alone leaves
-/// mark, glow and wordmark all in their resting state.
+/// **The ground is light because the mark requires it.** The pin is not
+/// drawn; it is the *hole* in the C, negative space the background shows
+/// through. Earlier versions put the mark on navy and then on a blue
+/// gradient, which fills the hole with the same colour as the stroke
+/// around it: the pin vanishes and what is left reads as a lopsided
+/// letter. It stays light in both themes — a launch screen is the app
+/// introducing itself, and an identity that changes colour with a system
+/// setting reads as two different apps.
+///
+/// **It continues the platform splash rather than replacing it.** Android
+/// paints `windowSplashScreenBackground` before Flutter has an engine, and
+/// this appears at the exact moment that disappears; `values/colors.xml`
+/// carries the same hex, and the mark is already at rest when the first
+/// frame lands rather than flying in from somewhere else.
+///
+/// The only motion is what the platform splash cannot do: two rings ping
+/// outward from the pin, a location mark confirming a point. Additive —
+/// remove it and the composition is unchanged, which is exactly what
+/// reduced motion does (§1.5).
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -38,9 +44,9 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _sequence = AnimationController(
+  late final AnimationController _ping = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1900),
+    duration: const Duration(milliseconds: 1800),
   );
 
   bool _started = false;
@@ -52,164 +58,104 @@ class _SplashScreenState extends State<SplashScreen>
     _started = true;
 
     if (MediaQuery.disableAnimationsOf(context)) {
-      _sequence.value = 1;
+      _ping.value = 1;
     } else {
-      unawaited(_sequence.forward());
+      unawaited(_ping.forward());
     }
   }
 
   @override
   void dispose() {
-    _sequence.dispose();
+    _ping.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final width = MediaQuery.sizeOf(context).width;
+    // Wide enough to be the subject, short of the margins a lockup needs
+    // to breathe. Capped so it does not become a billboard on a tablet.
+    final lockupWidth = (width * 0.58).clamp(180.0, 320.0);
 
     return Scaffold(
-      backgroundColor: AppGradients.vertical.colors.last,
+      backgroundColor: AppColors.lightBackground,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const DecoratedBox(
-            decoration: BoxDecoration(gradient: AppGradients.vertical),
-          ),
+          // Flat, not a gradient: it has to equal a single Android colour
+          // resource, and a large flat field is also where 8-bit gradient
+          // banding shows up worst.
+          const ColoredBox(color: AppColors.lightBackground),
           const GrainOverlay(),
-          Center(
-            child: AnimatedBuilder(
-              animation: _sequence,
-              builder: (context, _) {
-                final t = _sequence.value;
-
-                // Stage 1, 0–35%: the mark drops from above and settles
-                // with a small overshoot, easeOutBack's own "landing" —
-                // exactly the motion picked because the mark is a pin.
-                final dropT = const Interval(
-                  0,
-                  0.35,
-                  curve: Curves.easeOutBack,
-                ).transform(t);
-                final markScale = 0.6 + 0.4 * dropT;
-                final markOffsetY = (1 - dropT) * -48;
-
-                // Stage 2, 0.32–0.82%: two beacon pulses centred on the
-                // mark, confirming the point it just landed on. A plain
-                // sine wave through an Interval, not a repeating
-                // AnimationController — it has to run exactly twice and
-                // then hold still, which a repeat count does not give you
-                // as directly as reading one curve at two points.
-                final pulseWindow = const Interval(
-                  0.32,
-                  0.82,
-                ).transform(t);
-                final pulse =
-                    pulseWindow > 0 && pulseWindow < 1
-                        ? (math.sin(pulseWindow * math.pi * 2) + 1) / 2
-                        : 0.0;
-
-                // Stage 3, 0.45–0.7: the wordmark fades and lifts in.
-                final wordmarkT = const Interval(
-                  0.45,
-                  0.7,
-                  curve: Curves.easeOutCubic,
-                ).transform(t);
-
-                // Stage 4, 0.62–1.0: one shimmer sweep across the settled
-                // wordmark — a single pass, never a loop.
-                final shimmerT = const Interval(
-                  0.62,
-                  1,
-                  curve: Curves.easeInOut,
-                ).transform(t);
-
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
+          // Optical centre, not geometric — a lockup placed at exactly 50%
+          // reads as sitting low.
+          Align(
+            alignment: const Alignment(0, -0.10),
+            child: SizedBox(
+              width: lockupWidth,
+              child: AspectRatio(
+                // The source lockup's own proportions (1024 × 1148).
+                aspectRatio: 1024 / 1148,
+                child: Stack(
                   children: [
-                    SizedBox(
-                      width: 168,
-                      height: 168,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // The beacon glow sits behind the mark and
-                          // breathes outward from its centre dot.
-                          Opacity(
-                            opacity: 0.55 * pulse,
-                            child: Container(
-                              width: 96 + 40 * pulse,
-                              height: 96 + 40 * pulse,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: AppGradients.glow,
-                              ),
-                            ),
-                          ),
-                          Transform.translate(
-                            offset: Offset(0, markOffsetY),
-                            child: Transform.scale(
-                              scale: markScale,
-                              child: Image.asset(
-                                'assets/brand/mark.png',
-                                width: 132,
-                                height: 132,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Opacity(
-                      opacity: wordmarkT,
-                      child: Transform.translate(
-                        offset: Offset(0, (1 - wordmarkT) * 10),
-                        child: ShaderMask(
-                          blendMode: BlendMode.srcIn,
-                          shaderCallback: (bounds) {
-                            // A bright band sweeping left to right once —
-                            // `dx` runs the highlight from off the left
-                            // edge to off the right over the shimmer
-                            // window, rather than the gradient just fading
-                            // in place.
-                            final dx = -1 + shimmerT * 3;
-                            return LinearGradient(
-                              begin: Alignment(dx - 0.3, 0),
-                              end: Alignment(dx + 0.3, 0),
-                              colors: [
-                                colors.onBrand,
-                                Colors.white,
-                                colors.onBrand,
-                              ],
-                            ).createShader(bounds);
-                          },
-                          child: Text(
-                            'CityMate',
-                            style: AppTextStyles.display.copyWith(
-                              color: colors.onBrand,
-                            ),
-                          ),
+                    Positioned.fill(
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _ping,
+                          builder: (context, _) =>
+                              CustomPaint(painter: _PingPainter(_ping.value)),
                         ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Opacity(
-                      opacity: wordmarkT * 0.85,
-                      child: Text(
-                        'ŞEHİR REHBERİ',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: colors.onBrand,
-                          letterSpacing: 3,
-                        ),
+                    Positioned.fill(
+                      child: Image.asset(
+                        'assets/brand/logo_full.png',
+                        fit: BoxFit.contain,
+                        // The entire screen is this one image, so without
+                        // a label a screen reader announces nothing at
+                        // all while the session resolves.
+                        semanticLabel: 'CityMate, Şehir Rehberi',
                       ),
                     ),
                   ],
-                );
-              },
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+/// Rings expanding from the pin and fading as they go.
+class _PingPainter extends CustomPainter {
+  const _PingPainter(this.t);
+
+  final double t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t <= 0) return;
+    // Centred on the pin's head, not on the lockup: the wordmark below it
+    // means the box's own centre sits well below the thing pinging.
+    final centre = Offset(size.width / 2, size.height * 0.30);
+
+    for (var i = 0; i < 2; i++) {
+      final phase = (t * 1.7 - i * 0.34).clamp(0.0, 1.0);
+      if (phase <= 0 || phase >= 1) continue;
+
+      canvas.drawCircle(
+        centre,
+        size.width * (0.34 + phase * 0.30),
+        Paint()
+          ..color = AppColors.brand.withValues(alpha: (1 - phase) * 0.30)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PingPainter old) => old.t != t;
 }

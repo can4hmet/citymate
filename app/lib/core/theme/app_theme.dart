@@ -2,6 +2,7 @@ import 'package:citymate/core/theme/app_color_scheme.dart';
 import 'package:citymate/core/theme/app_typography.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
+import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
 /// Assembles [ThemeData] from [AppColorScheme] and [AppTypography], and
@@ -19,6 +20,7 @@ abstract final class AppTheme {
 
   static ThemeData _build(AppColorScheme colors, Brightness brightness) {
     final typography = AppTypography.standard();
+    final isDark = brightness == Brightness.dark;
 
     ThemeData base(TextTheme text) => ThemeData(
       useMaterial3: true,
@@ -84,7 +86,7 @@ abstract final class AppTheme {
               disabledBackgroundColor: colors.background,
               disabledForegroundColor: colors.textTertiary,
               elevation: 0,
-              textStyle: typography.body.copyWith(fontWeight: FontWeight.w700),
+              textStyle: typography.body.weighted(FontWeight.w700),
               minimumSize: const Size(44, 52),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadii.control),
@@ -129,18 +131,26 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surfaceMuted,
+        // Translucent, not the opaque surfaceMuted this used to be. Forms
+        // now sit on a glass card over the mesh field, and an opaque slab
+        // inside a translucent card reads as a control pasted in from a
+        // different design — which is exactly how it looked on device. A
+        // low-alpha fill lets the field recede into the same material as
+        // the card while the hairline keeps its edge findable.
+        fillColor: isDark
+            ? Colors.white.withValues(alpha: 0.06)
+            : Colors.white.withValues(alpha: 0.55),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.space2,
           vertical: AppSpacing.space2,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.6)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.6)),
         ),
         // Focus is shown by a ring in the text colour, not a colour change:
         // there is no accent hue to change to.
@@ -159,6 +169,16 @@ abstract final class AppTheme {
         labelStyle: typography.body.copyWith(color: colors.textSecondary),
         hintStyle: typography.body.copyWith(color: colors.textTertiary),
         errorStyle: typography.bodySmall.copyWith(color: colors.error),
+        helperStyle: typography.bodySmall.copyWith(
+          color: colors.textTertiary,
+        ),
+        // Material clips both of these to one line by default, which in
+        // Turkish means a sentence that fits comfortably in English gets
+        // an ellipsis instead of a second line. Two is enough for every
+        // string in the app and still bounded, so a field cannot grow
+        // without limit at a large text scale.
+        helperMaxLines: 2,
+        errorMaxLines: 2,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surface,

@@ -4,9 +4,13 @@ launcher icon set.
 The source is a JPEG render on a near-white background with no alpha
 channel — a photo of the mark, not a design file. This script:
 
-1. Crops the pin/checkmark mark out of the full lockup (the wordmark below
-   it is set live in Flutter with the app's own fonts instead of being
-   baked into a raster, so it stays crisp and themeable).
+1. Crops two things out of the source: the pin mark on its own (for icons,
+   which have no room for a wordmark) and the complete lockup — mark,
+   "CityMate" and the ŞEHİR REHBERİ rule — for the launch screen, which is
+   the one place the brand should appear exactly as drawn rather than
+   reassembled from a raster and live type. An earlier version set the
+   wordmark in Baloo 2 next to the cropped mark; it was close, but it was
+   not the wordmark, and the two letterforms disagreed.
 2. Keys the near-white background to transparency with a soft, distance-
    based alpha ramp rather than a hard threshold, so the JPEG's naturally
    anti-aliased edge doesn't leave a pale halo when the mark sits on a
@@ -14,7 +18,13 @@ channel — a photo of the mark, not a design file. This script:
 3. Emits the legacy square icon (mark composited over the brand colour)
    and the adaptive-icon foreground (transparent, mark sized to the ~66%
    safe zone every launcher mask respects) at all five mipmap densities,
-   plus one large master PNG for the splash-screen animation.
+   plus three masters for the app itself: the mark, a white silhouette of
+   the mark for coloured surfaces, and the full lockup.
+
+The silhouette exists because the mark's pin is *negative space* — the hole
+in the C. On any surface that is not near-white the hole fills with the
+surface and the pin disappears, so coloured grounds get the silhouette,
+tinted to whatever that surface's on-colour is.
 
 Requires Pillow (not part of the base toolchain — installed once for this).
 
@@ -30,14 +40,19 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "city mate icon.jpeg"
 RES = ROOT / "app/android/app/src/main/res"
-SPLASH_ASSET = ROOT / "app/assets/brand/mark.png"
+MARK_ASSET = ROOT / "app/assets/brand/mark.png"
+MARK_MONO_ASSET = ROOT / "app/assets/brand/mark_mono.png"
+LOCKUP_ASSET = ROOT / "app/assets/brand/logo_full.png"
 
 # Sampled from the source image's corners.
 BACKGROUND = (254, 254, 254)
 
-# The mark sits in the top ~64% of the lockup; the wordmark and tagline
-# below it are excluded here and set live in Flutter instead.
+# The mark sits in the top ~64% of the lockup.
 MARK_CROP = (340, 90, 870, 805)
+
+# The whole lockup: mark, wordmark and the rule beneath it. Generous
+# bounds — trim() finds the real edges afterwards.
+LOCKUP_CROP = (140, 60, 1120, 1120)
 
 DENSITIES = {
     "mdpi": 48,
@@ -101,6 +116,13 @@ def square_canvas(im: Image.Image, size: int, content_frac: float) -> Image.Imag
     return canvas
 
 
+def silhouette(im: Image.Image) -> Image.Image:
+    """Same alpha, filled white — a shape to be tinted at draw time."""
+    alpha = im.split()[3]
+    white = Image.new("L", im.size, 255)
+    return Image.merge("RGBA", (white, white, white, alpha))
+
+
 def legacy_icon(mark: Image.Image, size: int) -> Image.Image:
     bg = Image.new("RGBA", (size, size), (0, 0, 0, 255))
     for y in range(size):
@@ -127,9 +149,19 @@ def main() -> None:
         )
         print(f"{density}: {size}px legacy + {fg_size}px foreground")
 
-    SPLASH_ASSET.parent.mkdir(parents=True, exist_ok=True)
-    square_canvas(mark, 768, content_frac=0.92).save(SPLASH_ASSET)
-    print(f"splash master: {SPLASH_ASSET}")
+    MARK_ASSET.parent.mkdir(parents=True, exist_ok=True)
+    square_canvas(mark, 768, content_frac=0.92).save(MARK_ASSET)
+    print(f"mark master: {MARK_ASSET}")
+
+    silhouette(square_canvas(mark, 512, content_frac=0.92)).save(MARK_MONO_ASSET)
+    print(f"mark silhouette: {MARK_MONO_ASSET}")
+
+    lockup = trim(key_to_alpha(source.crop(LOCKUP_CROP)), padding_frac=0.02)
+    scale = 1024 / lockup.width
+    lockup.resize(
+        (1024, max(1, round(lockup.height * scale))), Image.LANCZOS
+    ).save(LOCKUP_ASSET)
+    print(f"lockup: {LOCKUP_ASSET}")
 
 
 if __name__ == "__main__":

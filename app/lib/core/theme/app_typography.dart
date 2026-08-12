@@ -17,7 +17,7 @@ class AppTypography extends ThemeExtension<AppTypography> {
     required this.label,
   });
 
-  factory AppTypography.standard() => const AppTypography(
+  factory AppTypography.standard() => AppTypography(
     display: AppTextStyles.display,
     displayLarge: AppTextStyles.displayLarge,
     heading: AppTextStyles.heading,

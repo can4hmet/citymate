@@ -44,11 +44,35 @@ abstract final class AppIcons {
   static const IconData back = LucideIcons.arrowLeft;
   static const IconData forward = LucideIcons.chevronRight;
   static const IconData shield = LucideIcons.shieldCheck;
+  static const IconData password = LucideIcons.lock;
+
+  /// The curved handset, not the slab. A modern phone outline reads
+  /// as "a phone" the object; the handset reads as "telephone" the
+  /// method, which is what this label means next to Google and Apple.
+  static const IconData phone = LucideIcons.phone;
+  static const IconData proceed = LucideIcons.arrowRight;
   static const IconData externalLink = LucideIcons.externalLink;
 
   // Feedback / premium.
   static const IconData premiumLock = LucideIcons.lock;
   static const IconData payment = LucideIcons.creditCard;
+
+  // Business categories. One glyph per category, used on the map pin
+  // itself as well as in filter chips — a pin has to say *what* it is
+  // before it is tapped, and colour alone cannot carry six meanings.
+  static const IconData categoryPharmacy = LucideIcons.pill;
+  static const IconData categoryCafe = LucideIcons.coffee;
+  static const IconData categoryRestaurant = LucideIcons.utensils;
+  static const IconData categoryMarket = LucideIcons.shoppingBasket;
+  static const IconData categoryHospital = LucideIcons.stethoscope;
+  static const IconData categoryBarber = LucideIcons.scissors;
+
+  // Transit modes.
+  static const IconData transitMetro = LucideIcons.trainFront;
+  static const IconData transitTram = LucideIcons.tramFront;
+  static const IconData transitBus = LucideIcons.bus;
+  static const IconData transitMinibus = LucideIcons.carFront;
+  static const IconData transitSea = LucideIcons.ship;
 
   // Onboarding.
   static const IconData exploreCity = LucideIcons.mapPin;

@@ -16,13 +16,26 @@ import 'package:go_router/go_router.dart';
 
 /// The screen a guest or a signed-in user lands on today.
 ///
-/// This is **not** the "yakında" placeholder §1.2 rules out — every
-/// element on it does something real: a signed-in user reaches their
-/// account, a guest reaches sign-in or sign-up, and either can read the
-/// legal documents. What it is honestly missing is the city map, which
-/// CLAUDE.md's own increment order (§1.14) puts *after* auth as its own
-/// piece of work — this screen is the honest, functional shape of "in
-/// between those two increments," not a stand-in for the map itself.
+/// What it is honestly missing is the city map, which CLAUDE.md's own
+/// increment order (§1.14) puts *after* auth as its own piece of work.
+/// This is the shape of "between those two increments" — not a stand-in
+/// for the map, and not a "yakında" page either: everything on it does
+/// something real.
+///
+/// **The legal documents used to be the largest thing here.** Three
+/// full-width rows, under their own section heading, directly beneath the
+/// only other content — which made the first screen after sign-up look
+/// like a terms-and-conditions index. Nobody opens a city guide to read a
+/// privacy policy. The documents still have to be reachable (§12 requires
+/// it, and store review checks for it), so they are still here, but as one
+/// quiet line of links at the foot of the page: present, findable, and not
+/// competing with anything. A signed-in user reaches the same documents,
+/// with more room, from Hesabım.
+///
+/// **A guest is not asked to sign up twice.** They already chose "misafir
+/// olarak devam et" one screen earlier; repeating the pitch as this page's
+/// entire content ignores an answer they just gave. It is one compact card
+/// they can leave alone.
 ///
 /// The design-system showcase used to live at this route. It still exists
 /// — gated behind `kDebugMode` in the router — but a component gallery is
@@ -62,57 +75,10 @@ class HomeScreen extends ConsumerWidget {
                       onTap: () => context.push(AppRoutes.account),
                     ),
                   )
-                else ...[
-                  Text(
-                    'Şehrini keşfetmeye başlamadan önce',
-                    style: AppTextStyles.heading.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.space1),
-                  Text(
-                    'Yorum yazmak, favori eklemek ve randevu almak için bir '
-                    'hesabın olması yeterli. Keşfetmek için hesap '
-                    'gerekmiyor.',
-                    style: AppTextStyles.body.copyWith(
-                      color: colors.textSecondary,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.space3),
-                  AppButton(
-                    label: 'Hesap oluştur',
-                    onPressed: () => context.push(AppRoutes.signUp),
-                  ),
-                  const SizedBox(height: AppSpacing.space1),
-                  AppButton(
-                    label: 'Giriş yap',
-                    variant: AppButtonVariant.secondary,
-                    onPressed: () => context.push(AppRoutes.signIn),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.space4),
-                Text(
-                  'HUKUKİ',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: colors.textTertiary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space1),
-                AppCard(
-                  child: Column(
-                    children: [
-                      for (final document in LegalDocuments.byId.values)
-                        _LinkRow(
-                          icon: AppIcons.externalLink,
-                          title: document.title,
-                          onTap: () => context.push(
-                            AppRoutes.legalDocumentPath(document.id),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+                else
+                  const _GuestNudge(),
+                const SizedBox(height: AppSpacing.space6),
+                const _LegalFooter(),
               ],
             ),
           ),
@@ -174,10 +140,14 @@ class _Hero extends StatelessWidget {
                     const SizedBox(height: AppSpacing.space4),
                     Row(
                       children: [
+                        // Silhouette, not the full-colour mark: this sits
+                        // on the brand hero, and the colour mark's pin is
+                        // a hole that would fill with the hero behind it.
                         Image.asset(
-                          'assets/brand/mark.png',
+                          'assets/brand/mark_mono.png',
                           width: 28,
                           height: 28,
+                          color: colors.onBrand,
                         ),
                         const SizedBox(width: AppSpacing.half),
                         Text(
@@ -191,7 +161,7 @@ class _Hero extends StatelessWidget {
                     const SizedBox(height: AppSpacing.half),
                     Text(
                       displayName == null
-                          ? 'Şehrini seçmeye hazır mısın?'
+                          ? 'Şehrinizi seçmeye hazır mısınız?'
                           : 'Merhaba, $displayName',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -206,6 +176,116 @@ class _Hero extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One card, for someone who has already said they want to look around
+/// without an account. It offers, it does not insist, and it says what an
+/// account is actually for rather than asking for one in the abstract.
+class _GuestNudge extends StatelessWidget {
+  const _GuestNudge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Misafir olarak geziyorsunuz',
+            style: AppTextStyles.body
+                .weighted(FontWeight.w800)
+                .copyWith(color: colors.textPrimary),
+          ),
+          const SizedBox(height: AppSpacing.half),
+          Text(
+            'Keşfetmek için hesap gerekmiyor. Yorum yazmak, favori eklemek '
+            've randevu almak istediğinizde hesabınızı oluşturursunuz.',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: colors.textSecondary,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.space2),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: 'Hesap oluşturun',
+                  onPressed: () => context.push(AppRoutes.signUp),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space1),
+              Expanded(
+                child: AppButton(
+                  label: 'Giriş yapın',
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => context.push(AppRoutes.signIn),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The legal documents, as a footer.
+///
+/// Reachable — §12 requires that, and so does store review — but sized and
+/// coloured like the small print it is. A `Wrap` rather than a `Row` so
+/// three long Turkish titles at a large text scale reflow onto more lines
+/// instead of clipping the third one off the edge.
+class _LegalFooter extends StatelessWidget {
+  const _LegalFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final documents = LegalDocuments.byId.values.toList();
+
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: AppSpacing.space1,
+      runSpacing: AppSpacing.half,
+      children: [
+        for (var i = 0; i < documents.length; i++) ...[
+          if (i > 0)
+            Text(
+              '·',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: colors.textTertiary,
+              ),
+            ),
+          InkWell(
+            onTap: () => context.push(
+              AppRoutes.legalDocumentPath(documents[i].id),
+            ),
+            child: Padding(
+              // Keeps the tap target at 44px tall even though the text is
+              // 14px — §1.6's floor applies to small print too.
+              padding: const EdgeInsets.symmetric(
+                vertical: AppSpacing.space1 + 4,
+                horizontal: AppSpacing.half,
+              ),
+              child: Text(
+                documents[i].title,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: colors.textTertiary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: colors.hairline,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

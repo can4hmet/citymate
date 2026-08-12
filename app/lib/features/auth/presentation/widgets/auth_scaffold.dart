@@ -1,36 +1,49 @@
 import 'dart:async';
 
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/backdrop/mesh_field.dart';
+import 'package:citymate/design_system/components/backdrop/aurora_mesh.dart';
 import 'package:citymate/design_system/components/surfaces/glass_surface.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
+import 'package:citymate/features/auth/presentation/widgets/alternative_sign_in.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// The shell every auth screen sits in.
+/// The shell every auth screen sits in: one glass panel floating in the
+/// middle of a moving field of colour.
 ///
-/// Composition, rather than the banner-over-sheet arrangement this used to
-/// be: a full-bleed [MeshField], the brand mark and an eyebrow label set
-/// hard against the left margin, an oversized display title, and the form
-/// itself on a glass card floating over the field with the background
-/// still visible around and behind it. The old version put a bright
-/// gradient banner on top and a flat opaque sheet below — two unrelated
-/// halves with a hard seam between them, which is exactly what made it
-/// read as a template.
+/// Three earlier versions are worth recording, because each failed for its
+/// own reason and this one exists to avoid all three.
 ///
-/// The layout is deliberately asymmetric and top-weighted. Nothing is
-/// centred except by accident: the eyebrow, title and card all hang off
-/// the same left edge, which gives the eye one line to follow instead of
-/// three centres to reconcile.
+/// 1. Glass cards over a coloured mesh, everywhere. Body text sat on the
+///    moving field itself and stopped being comfortable to read, and glass
+///    was applied to surfaces that were not floating over anything.
+/// 2. A flat opaque page with a small coloured band at the top. Readable,
+///    and with no presence at all.
+/// 3. A tall solid-blue hero with a white sheet rising into it. Better,
+///    but it was the same blue block on every screen, and one block was
+///    doing the work colour should be doing across the whole surface.
 ///
-/// Three things it still guarantees per screen, unchanged from before:
+/// What is here now: the colour is the *entire background* and it never
+/// stops moving, and every word sits on one pane of glass in front of it.
+/// That fixes what version 1 got wrong — text is not on the moving field,
+/// it is on a pane over the moving field — while giving the screen the
+/// presence version 2 lacked. The panel is what makes the motion
+/// affordable: because nothing is read directly against the mesh, the mesh
+/// is free to be as colourful as it likes.
 ///
-/// * **Keyboard.** The body scrolls and bottom padding tracks
-///   `viewInsets`, so a focused field is never left under the keyboard
-///   (§1.6 item 7).
-/// * **Line length.** Content is capped at 460 logical pixels.
+/// The glass is [GlassSurface], which carries a rim and a refracted top
+/// edge rather than being blur alone, and which drops to an opaque fill
+/// under the high-contrast accessibility setting.
+///
+/// Three guarantees per screen:
+///
+/// * **Keyboard.** The panel sits in a scroll view whose viewport shrinks
+///   with `viewInsets`, so a focused field is never left under the
+///   keyboard.
+/// * **Line length.** The panel is capped at 460 logical pixels.
 /// * **Escape.** Every auth screen can be left.
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -38,7 +51,6 @@ class AuthScaffold extends StatelessWidget {
     required this.subtitle,
     required this.children,
     super.key,
-    this.eyebrow,
     this.onBack,
     this.footer,
   });
@@ -50,11 +62,6 @@ class AuthScaffold extends StatelessWidget {
   /// answers "what happens if I do this".
   final String subtitle;
 
-  /// Tiny uppercase label above the title — the top of the type scale's
-  /// three-step hierarchy (label → display → body). Defaults to the
-  /// product name, which is what most screens want.
-  final String? eyebrow;
-
   final List<Widget> children;
 
   /// Null means "use the normal back behaviour". Screens that need to
@@ -62,64 +69,80 @@ class AuthScaffold extends StatelessWidget {
   /// deep link with nothing to pop — pass their own.
   final VoidCallback? onBack;
 
-  /// Pinned under the scroll area, above the keyboard. Holds the
-  /// switch-flow link ("Hesabın yok mu? Kayıt ol") so it stays reachable
-  /// without scrolling past the form.
+  /// Sits under the panel, on the mesh: the switch-flow link ("Hesabın yok
+  /// mu? Kayıt ol"). Outside the glass because it belongs to the screen
+  /// rather than to the form, and because keeping it out leaves the panel
+  /// holding exactly one task.
   final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    final keyboardOpen = bottomInset > 0;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final onBackPressed = onBack ?? () => Navigator.of(context).maybePop();
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      // The field is behind everything, including the status bar.
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Turned down while typing: a form being filled in wants the
-          // colour out of the way, not competing with the field labels.
-          MeshField(intensity: keyboardOpen ? 0.45 : 1.0),
-          SafeArea(
-            child: Column(
-              children: [
-                _TopBar(
-                  onBack: onBack ?? () => Navigator.of(context).maybePop(),
-                ),
-                Expanded(
-                  child: CustomScrollView(
-                    slivers: [
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            AppSpacing.space3,
-                            0,
-                            AppSpacing.space3,
-                            AppSpacing.space3 + bottomInset,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The mesh runs under the status bar. In light mode its pastels are
+      // bright enough that the platform's dark glyphs are the readable
+      // choice; in dark mode they have to be light. Following the theme is
+      // right here precisely because the mesh follows it too.
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.transparent,
+          ),
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const AuroraMesh(),
+            SafeArea(
+              child: Column(
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: AppSpacing.space2),
+                      child: _BackButton(onBack: onBackPressed),
+                    ),
+                  ),
+                  Expanded(
+                    // LayoutBuilder plus a minHeight, rather than a bare
+                    // Center: a Center inside a scroll view sizes itself to
+                    // its child, so it centres horizontally and does
+                    // nothing at all vertically. The panel was sitting
+                    // against the top of the screen with the whole page
+                    // empty below it.
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.space2,
+                          AppSpacing.space1,
+                          AppSpacing.space2,
+                          AppSpacing.space2,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            // Minus the padding this scroll view adds, so
+                            // a panel that exactly fits does not push the
+                            // page into scrolling by 24px.
+                            minHeight:
+                                constraints.maxHeight -
+                                AppSpacing.space1 -
+                                AppSpacing.space2,
                           ),
                           child: Center(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 460),
+                              constraints: const BoxConstraints(
+                                maxWidth: 460,
+                              ),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  if (!keyboardOpen) ...[
-                                    _Masthead(
-                                      eyebrow: eyebrow ?? 'CITYMATE',
-                                      title: title,
-                                      subtitle: subtitle,
-                                    ),
-                                    const SizedBox(height: AppSpacing.space3),
-                                  ],
-                                  // The form sits on glass, over the field —
-                                  // not on an opaque sheet that hides it.
                                   GlassSurface(
-                                    borderRadius: AppRadii.cardLarge,
-                                    tintOpacity: 0.34,
+                                    borderRadius: AppRadii.sheet,
                                     padding: const EdgeInsets.all(
                                       AppSpacing.space3,
                                     ),
@@ -128,22 +151,42 @@ class AuthScaffold extends StatelessWidget {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.stretch,
                                       children: [
-                                        if (keyboardOpen) ...[
-                                          Text(
-                                            title,
-                                            style: AppTextStyles.heading
-                                                .copyWith(
-                                                  color: colors.textPrimary,
-                                                ),
+                                        // Mark, then title, then one line,
+                                        // all centred. A left-aligned
+                                        // heading is right for a page; a
+                                        // panel is an object, and an object
+                                        // with its heading shoved into one
+                                        // corner reads as a page that got
+                                        // cropped.
+                                        const Center(child: AuthBrandMark()),
+                                        const SizedBox(
+                                          height: AppSpacing.space2,
+                                        ),
+                                        Text(
+                                          title,
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.display.copyWith(
+                                            color: colors.textPrimary,
+                                            fontSize: 28,
+                                            height: 1.12,
                                           ),
-                                          const SizedBox(
-                                            height: AppSpacing.space2,
-                                          ),
-                                        ],
-                                        // Staggered rather than all at once
-                                        // (§1.5): the form assembles as the
-                                        // card settles, so the entrance reads
-                                        // as one movement.
+                                        ),
+                                        const SizedBox(height: AppSpacing.half),
+                                        Text(
+                                          subtitle,
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.bodySmall
+                                              .copyWith(
+                                                color: colors.textSecondary,
+                                                height: 1.45,
+                                              ),
+                                        ),
+                                        const SizedBox(
+                                          height: AppSpacing.space3,
+                                        ),
+                                        // Staggered rather than all at once: the
+                                        // form assembles as the panel settles, so
+                                        // the entrance reads as one movement.
                                         for (
                                           var i = 0;
                                           i < children.length;
@@ -156,119 +199,54 @@ class AuthScaffold extends StatelessWidget {
                                       ],
                                     ),
                                   ),
+                                  if (footer != null) ...[
+                                    const SizedBox(height: AppSpacing.space2),
+                                    footer!,
+                                  ],
+                                  const SizedBox(height: AppSpacing.space2),
+                                  const SecurityNote(),
                                 ],
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                if (footer != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.space3,
-                      0,
-                      AppSpacing.space3,
-                      AppSpacing.space2,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 460),
-                        child: footer,
-                      ),
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Back control only — a glass pill so it reads as floating over the field
-/// rather than sitting in a bar.
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onBack});
+/// Its own small pane, for the same reason the form has one: it floats
+/// over a field whose colour is different every second, and a bare icon
+/// would keep disappearing into it.
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.onBack});
 
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.space2),
-        child: GlassSurface(
-          borderRadius: AppRadii.pill,
-          child: IconButton(
-            onPressed: onBack,
-            icon: const Icon(AppIcons.back),
-            color: context.colors.textPrimary,
-            tooltip: 'Geri',
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Eyebrow, oversized title, supporting sentence — the three type sizes
-/// that carry the whole hierarchy, all left-aligned to one edge.
-class _Masthead extends StatelessWidget {
-  const _Masthead({
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Image.asset('assets/brand/mark.png', width: 22, height: 22),
-            const SizedBox(width: AppSpacing.half),
-            Flexible(
-              child: Text(
-                eyebrow,
-                style: AppTextStyles.labelSmall.copyWith(
-                  color: colors.textSecondary,
-                  letterSpacing: 2.4,
-                ),
-              ),
-            ),
-          ],
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: GlassSurface(
+        borderRadius: AppRadii.pill,
+        child: IconButton(
+          onPressed: onBack,
+          icon: const Icon(AppIcons.back),
+          color: colors.textPrimary,
+          tooltip: 'Geri',
         ),
-        const SizedBox(height: AppSpacing.space2),
-        Text(
-          title,
-          style: AppTextStyles.display.copyWith(
-            color: colors.textPrimary,
-            fontSize: 34,
-            height: 1.1,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space1),
-        Text(
-          subtitle,
-          style: AppTextStyles.body.copyWith(
-            color: colors.textSecondary,
-            height: 1.5,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
