@@ -19,6 +19,7 @@ import 'package:citymate/features/onboarding/presentation/widgets/map_overlay_ba
 import 'package:citymate/features/onboarding/presentation/widgets/permission_preview.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/theme_preview_card.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/transit_diagram.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -605,17 +606,30 @@ class _IntroPage extends StatelessWidget {
           // padding it stopped 24px short of each one, which put a hard
           // vertical line down both sides of a drawing whose whole point
           // is that it has no edges.
-          child: _FullBleed(
-            child: CityCanvas(
-              story: story,
-              active: active,
-              overlay: switch (story) {
-                CityStory.discover => null,
-                CityStory.transit => const MapOverlayBar.transitLegend(),
-                CityStory.offline => const MapOverlayBar.offlineStatus(),
-              },
-            ),
-          ),
+          // **The transit slide is not a map.** Every network in the
+          // world publishes itself as a schematic rather than as a map,
+          // because a schematic answers the only question a rider has:
+          // which line, how many stops, where to change. Drawing it that
+          // way also breaks the run of three identical crops of the same
+          // city plan, which is what made the flow read as one screen
+          // with its contents swapped rather than as three things worth
+          // looking at.
+          child: story == CityStory.transit
+              ? Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.space2),
+                  child: TransitDiagram(active: active),
+                )
+              : _FullBleed(
+                  child: CityCanvas(
+                    story: story,
+                    active: active,
+                    overlay: switch (story) {
+                      CityStory.discover => null,
+                      CityStory.transit => null,
+                      CityStory.offline => const MapOverlayBar.offlineStatus(),
+                    },
+                  ),
+                ),
         ),
       ],
     );
