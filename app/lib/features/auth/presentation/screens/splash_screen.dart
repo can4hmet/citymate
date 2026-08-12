@@ -45,9 +45,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _sequence = AnimationController(
     vsync: this,
-    // Long enough to read as deliberate, short enough that nobody waits
-    // for it: a beat on the lockup, then the opening.
-    duration: const Duration(milliseconds: 1250),
+    // A real beat on the lockup before anything moves, then an opening
+    // slow enough to watch. The first version ran in 1.25s and read as a
+    // flicker — the mark was gone before the eye had settled on it.
+    duration: const Duration(milliseconds: 2600),
   );
 
   bool _started = false;
@@ -117,7 +118,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     // Leaves by being overtaken rather than by shrinking
                     // away: it holds still and is gone by the time the
                     // disc has passed it.
-                    final gone = Curves.easeIn.transform(_curve(t, 0.28, 0.52));
+                    final gone = Curves.easeIn.transform(_curve(t, 0.44, 0.66));
                     return Opacity(
                       opacity: 1 - gone,
                       // The lockup is the only thing on this screen, so
@@ -189,7 +190,7 @@ class _OpeningPainter extends CustomPainter {
 
     // The ring leaves first and travels faster, so the edge of the move
     // is visible before the fill arrives.
-    final lead = Curves.easeOutCubic.transform(_curve(t, 0.16, 0.78));
+    final lead = Curves.easeOutCubic.transform(_curve(t, 0.30, 0.88));
     if (lead > 0 && lead < 1) {
       canvas.drawCircle(
         dot,
@@ -201,7 +202,7 @@ class _OpeningPainter extends CustomPainter {
       );
     }
 
-    final progress = Curves.easeInCubic.transform(_curve(t, 0.24, 1));
+    final progress = Curves.easeInOutCubic.transform(_curve(t, 0.40, 1));
     if (progress <= 0) return;
 
     final radius = reach * progress;

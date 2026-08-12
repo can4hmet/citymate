@@ -25,7 +25,7 @@ CustomTransitionPage<void> buildLaunchRevealPage({
   return CustomTransitionPage<void>(
     key: key,
     child: child,
-    transitionDuration: Duration(milliseconds: reducedMotion ? 120 : 620),
+    transitionDuration: Duration(milliseconds: reducedMotion ? 120 : 900),
     reverseTransitionDuration: Duration(
       milliseconds: reducedMotion ? 120 : 260,
     ),
