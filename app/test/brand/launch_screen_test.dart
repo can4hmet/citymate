@@ -54,6 +54,34 @@ void main() {
     }
   });
 
+  test('the platform splash paints no mark of its own', () {
+    // The mark has to appear exactly once per launch. Android 12+ falls
+    // back to the launcher icon when the icon attribute is missing, so the
+    // slot is filled with a transparent drawable rather than left out —
+    // otherwise the system draws the mark at its size, and the Flutter
+    // screen draws it again at another a moment later.
+    for (final path in const [
+      'android/app/src/main/res/values-v31/styles.xml',
+      'android/app/src/main/res/values-night-v31/styles.xml',
+    ]) {
+      expect(
+        File(path).readAsStringSync(),
+        contains('windowSplashScreenAnimatedIcon">@drawable/splash_icon_blank'),
+        reason: '$path lets the platform draw a second mark',
+      );
+    }
+    for (final path in const [
+      'android/app/src/main/res/drawable/launch_background.xml',
+      'android/app/src/main/res/drawable-v21/launch_background.xml',
+    ]) {
+      expect(
+        File(path).readAsStringSync(),
+        isNot(contains('ic_launcher_foreground')),
+        reason: '$path draws the mark before Flutter does',
+      );
+    }
+  });
+
   testWidgets('the splash paints the light ground, not a themed one', (
     tester,
   ) async {
