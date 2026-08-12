@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/backdrop/mesh_field.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/surfaces/glass_surface.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
@@ -14,12 +13,11 @@ import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
 import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/city_canvas.dart';
-import 'package:citymate/features/onboarding/presentation/widgets/continuous_ribbon.dart';
-import 'package:citymate/features/onboarding/presentation/widgets/map_overlay_bar.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/onboarding_field.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/permission_preview.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/slide_collage.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/theme_preview_card.dart';
-import 'package:citymate/features/onboarding/presentation/widgets/transit_diagram.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -229,11 +227,12 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const MeshField(),
-          // One band running behind every page, sliding slower than they
-          // do. It is what makes the flow read as one surface you travel
-          // along rather than a stack of separate screens.
-          ContinuousRibbon(page: _offset, pageCount: _steps.length),
+          // One ground under every step, slides included: a dot grid with
+          // a dashed route through it and two brand lights that drift as
+          // the pages move. The flow used to change character halfway
+          // through, when the slides' ribbon stopped and the steps after
+          // them sat on a bare mesh.
+          OnboardingField(page: _offset, pageCount: _steps.length),
           SafeArea(
             child: Column(
               children: [
@@ -606,54 +605,18 @@ class _IntroPage extends StatelessWidget {
           // padding it stopped 24px short of each one, which put a hard
           // vertical line down both sides of a drawing whose whole point
           // is that it has no edges.
-          // **The transit slide is not a map.** Every network in the
-          // world publishes itself as a schematic rather than as a map,
-          // because a schematic answers the only question a rider has:
-          // which line, how many stops, where to change. Drawing it that
-          // way also breaks the run of three identical crops of the same
-          // city plan, which is what made the flow read as one screen
-          // with its contents swapped rather than as three things worth
-          // looking at.
-          child: story == CityStory.transit
-              ? Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.space2),
-                  child: TransitDiagram(active: active),
-                )
-              : _FullBleed(
-                  child: CityCanvas(
-                    story: story,
-                    active: active,
-                    overlay: switch (story) {
-                      CityStory.discover => null,
-                      CityStory.transit => null,
-                      CityStory.offline => const MapOverlayBar.offlineStatus(),
-                    },
-                  ),
-                ),
+          // **No map photograph on any slide.** All three used to be one
+          // crop of one plan with a different layer on top, which read as
+          // a single screen whose contents changed, and which showed a
+          // picture rather than the product. Each slide is now a collage
+          // of the app's own interface: the pieces on screen are the
+          // pieces you meet inside.
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.space2),
+            child: SlideCollage(story: story, active: active),
+          ),
         ),
       ],
-    );
-  }
-}
-
-/// Lets a child ignore the horizontal padding its ancestors imposed and
-/// span the full window instead.
-///
-/// [OverflowBox] rather than a negative margin, which Flutter has no such
-/// thing as: it hands the child looser constraints than it was given and
-/// centres it, so the child gets the real window width while the layout
-/// around it keeps its own.
-class _FullBleed extends StatelessWidget {
-  const _FullBleed({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return OverflowBox(
-      maxWidth: width,
-      child: SizedBox(width: width, child: child),
     );
   }
 }

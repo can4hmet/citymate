@@ -1,0 +1,501 @@
+import 'dart:math' as math;
+
+import 'package:citymate/core/theme/app_palette_families.dart';
+import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/core/utils/reduced_motion.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_radii.dart';
+import 'package:citymate/design_system/tokens/app_spacing.dart';
+import 'package:citymate/design_system/tokens/app_text_styles.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/city_canvas.dart'
+    show CityStory;
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+
+/// The top half of an intro slide: a loose stack of the app's own
+/// interface, not a picture of a city.
+///
+/// **Every slide used to be the same photograph.** All three took one crop
+/// of one map plan and stacked a different layer on it, so the flow read as
+/// a single screen whose contents changed. Worse, a stock plan shows a
+/// picture rather than the product: nothing on screen was a thing the app
+/// actually draws.
+///
+/// So each slide is a collage of real fragments — the business card, the
+/// filter chips, the line row, the download card — arranged loosely,
+/// overlapping, one of them brought forward. That is the pattern every
+/// serious onboarding uses, and it works because it is a promise the
+/// product can keep: what you see here is what you get inside.
+///
+/// The pieces arrive one after another rather than together, which is what
+/// gives the composition an order to read it in. Finite: it builds and
+/// stops (§1.9), and under reduced motion it is simply already built.
+class SlideCollage extends StatelessWidget {
+  const SlideCollage({required this.story, required this.active, super.key});
+
+  final CityStory story;
+
+  /// A PageView builds every child up front; without this the collage
+  /// would assemble itself two screens away and be over on arrival.
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (story) {
+      CityStory.discover => _Discover(active: active),
+      CityStory.transit => _Transit(active: active),
+      CityStory.offline => _Offline(active: active),
+    };
+  }
+}
+
+/// Shared entry: rises, fades, settles. Index sets the order.
+extension _Enter on Widget {
+  Widget enter(int index, {required bool active, required bool reduced}) {
+    if (!active) return Opacity(opacity: 0, child: this);
+    if (reduced) return this;
+    return animate(delay: Duration(milliseconds: 120 + index * 130))
+        .fadeIn(duration: 420.ms)
+        .slideY(begin: 0.22, duration: 540.ms, curve: Curves.easeOutBack);
+  }
+}
+
+/// A card in the collage. One radius, one tinted shadow, everywhere.
+class _Piece extends StatelessWidget {
+  const _Piece({required this.child, this.tilt = 0});
+
+  final Widget child;
+  final double tilt;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Transform.rotate(
+      angle: tilt * math.pi / 180,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.space1 + 4),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.card),
+          border: Border.all(color: colors.hairline),
+          boxShadow: [
+            BoxShadow(
+              // Tinted to the ground, never flat black.
+              color: AppColors.gradientBottom.withValues(alpha: 0.20),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, required this.colour, this.icon});
+
+  final String label;
+  final Color colour;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.space1 + 2,
+        vertical: AppSpacing.half + 2,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadii.pill),
+        border: Border.all(color: colour.withValues(alpha: 0.45)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.gradientBottom.withValues(alpha: 0.14),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: colour),
+            const SizedBox(width: AppSpacing.half + 2),
+          ],
+          Text(
+            label,
+            style: AppTextStyles.labelSmall.copyWith(color: colors.textPrimary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Slide 1: a place, found.
+class _Discover extends StatelessWidget {
+  const _Discover({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final reduced = context.reducedMotion;
+    final categories = Theme.of(context).brightness == Brightness.dark
+        ? const AppCategoryColors.dark()
+        : const AppCategoryColors.light();
+
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          child: Row(
+            children: [
+              _Chip(
+                label: 'ECZANE',
+                colour: categories.pharmacy,
+                icon: AppIcons.categoryPharmacy,
+              ),
+              const SizedBox(width: AppSpacing.half + 2),
+              _Chip(
+                label: 'KAFE',
+                colour: categories.cafe,
+                icon: AppIcons.categoryCafe,
+              ),
+            ],
+          ).enter(0, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 54,
+          left: 10,
+          right: 34,
+          child: _Piece(
+            tilt: -1.4,
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: categories.cafe.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadii.small),
+                  ),
+                  child: Icon(
+                    AppIcons.categoryCafe,
+                    color: categories.cafe,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space1 + 4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Kahve Durağı',
+                        style: AppTextStyles.body
+                            .weighted(FontWeight.w800)
+                            .copyWith(color: colors.textPrimary),
+                      ),
+                      Text(
+                        '4,6 · 320 m · şu an açık',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ).enter(1, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 150,
+          left: 58,
+          right: 0,
+          child: _Piece(
+            tilt: 1.6,
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: categories.pharmacy.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(AppRadii.small),
+                  ),
+                  child: Icon(
+                    AppIcons.categoryPharmacy,
+                    color: categories.pharmacy,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.space1 + 2),
+                Expanded(
+                  child: Text(
+                    'Merkez Eczanesi · nöbetçi',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ).enter(2, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 232,
+          left: 0,
+          child: _Chip(
+            label: 'İSTANBUL',
+            colour: colors.brand,
+            icon: AppIcons.exploreCity,
+          ).enter(3, active: active, reduced: reduced),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slide 2: a line, and when it runs.
+class _Transit extends StatelessWidget {
+  const _Transit({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final reduced = context.reducedMotion;
+    final lines = Theme.of(context).brightness == Brightness.dark
+        ? const AppTransitColors.dark()
+        : const AppTransitColors.light();
+
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 4,
+          right: 40,
+          child: _Piece(
+            tilt: -1.2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: lines.metro,
+                        borderRadius: BorderRadius.circular(AppRadii.small),
+                      ),
+                      child: Text(
+                        'M4',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: AppColors.onBrand,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space1),
+                    Expanded(
+                      child: Text(
+                        'Kadıköy - Sabiha Gökçen',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.bodySmall
+                            .weighted(FontWeight.w800)
+                            .copyWith(color: colors.textPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.half + 2),
+                Text(
+                  'İlk sefer 06.00 · son sefer 00.30 · her 6 dakikada',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ).enter(0, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 104,
+          left: 46,
+          right: 0,
+          child: _Piece(
+            tilt: 1.5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (name, colour) in [
+                  ('Ayrılık Çeşmesi', lines.metro),
+                  ('Ünalan', lines.tram),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: colors.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: colour, width: 3),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.space1),
+                        Text(
+                          name,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ).enter(1, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 208,
+          left: 0,
+          child: _Chip(
+            label: 'EN YAKIN DURAK 240 M',
+            colour: lines.metro,
+            icon: AppIcons.location,
+          ).enter(2, active: active, reduced: reduced),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slide 3: the city, in your pocket.
+class _Offline extends StatelessWidget {
+  const _Offline({required this.active});
+
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final reduced = context.reducedMotion;
+
+    return Stack(
+      children: [
+        Positioned(
+          top: 8,
+          left: 0,
+          right: 24,
+          child: _Piece(
+            tilt: -1.5,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      AppIcons.offlineMode,
+                      size: 18,
+                      color: colors.brand,
+                    ),
+                    const SizedBox(width: AppSpacing.space1),
+                    Expanded(
+                      child: Text(
+                        'İstanbul · 48 MB',
+                        style: AppTextStyles.bodySmall
+                            .weighted(FontWeight.w800)
+                            .copyWith(color: colors.textPrimary),
+                      ),
+                    ),
+                    Icon(
+                      AppIcons.fieldValid,
+                      size: 16,
+                      color: colors.success,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.space1),
+                // The bar is full because the package is downloaded; a
+                // half-filled bar on a slide nobody can interact with
+                // would be a progress indicator that never finishes.
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                  child: SizedBox(
+                    height: 6,
+                    child: ColoredBox(
+                      color: colors.surfaceMuted,
+                      child: FractionallySizedBox(
+                        widthFactor: 1,
+                        child: ColoredBox(color: colors.brand),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ).enter(0, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 132,
+          left: 52,
+          right: 0,
+          child: _Piece(
+            tilt: 1.3,
+            child: Row(
+              children: [
+                Icon(
+                  AppIcons.emptyOffline,
+                  size: 18,
+                  color: colors.textSecondary,
+                ),
+                const SizedBox(width: AppSpacing.space1),
+                Expanded(
+                  child: Text(
+                    'Uçak modunda da açılır',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ).enter(1, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 214,
+          left: 6,
+          child: _Chip(
+            label: 'MENÜLER VE HATLAR DAHİL',
+            colour: colors.brand,
+            icon: AppIcons.fieldValid,
+          ).enter(2, active: active, reduced: reduced),
+        ),
+      ],
+    );
+  }
+}
