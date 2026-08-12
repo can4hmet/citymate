@@ -16,6 +16,7 @@ import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/city_canvas.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/continuous_ribbon.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/map_overlay_bar.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/permission_preview.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/theme_preview_card.dart';
 import 'package:flutter/material.dart';
@@ -219,6 +220,7 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                           'Yorumunuza gelen yanıt',
                         ],
                         allowLabel: 'Bildirimlere izin verin',
+                        preview: const NotificationPreview(),
                         onAllow: () =>
                             _requestPermission(Permission.notification),
                         onSkip: _next,
@@ -236,6 +238,7 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                           'Konum geçmişin sunucuda tutulmaz',
                         ],
                         allowLabel: 'Konuma izin verin',
+                        preview: const LocationPreview(),
                         onAllow: () => _requestPermission(Permission.location),
                         onSkip: _next,
                       ),
@@ -613,6 +616,7 @@ class _PermissionPage extends StatelessWidget {
     required this.body,
     required this.reasons,
     required this.allowLabel,
+    required this.preview,
     required this.onAllow,
     required this.onSkip,
   });
@@ -622,6 +626,11 @@ class _PermissionPage extends StatelessWidget {
   final String body;
   final List<String> reasons;
   final String allowLabel;
+
+  /// What the permission buys, drawn. Fills the space the heading and the
+  /// bottom controls used to leave empty between them.
+  final Widget preview;
+
   final VoidCallback onAllow;
   final VoidCallback onSkip;
 
@@ -632,37 +641,52 @@ class _PermissionPage extends StatelessWidget {
     return _StepBody(
       title: title,
       body: body,
-      payloadAlignment: MainAxisAlignment.end,
+      // Centred (the default): with the preview in place the payload is
+      // tall enough to hold the middle of the page, and pinning it to the
+      // bottom would leave the whole gap in one lump under the heading
+      // instead of splitting it.
       children: [
-        GlassSurface(
-          borderRadius: AppRadii.card,
-          padding: const EdgeInsets.all(AppSpacing.space2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final reason in reasons)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.space1),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(AppIcons.fieldValid, size: 16, color: colors.brand),
-                      const SizedBox(width: AppSpacing.space1),
-                      Expanded(
-                        child: Text(
-                          reason,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: colors.textSecondary,
+        // **Show it or list it, never both.** The reasons card and the
+        // preview make the same argument — here is what we would send
+        // you — and running them together says it twice and pushes the
+        // allow/skip pair off a 390x844 screen. So the tall layout shows
+        // the thing, and the short layout falls back to naming it.
+        if (MediaQuery.sizeOf(context).height >= 720)
+          preview
+        else
+          GlassSurface(
+            borderRadius: AppRadii.card,
+            padding: const EdgeInsets.all(AppSpacing.space2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final reason in reasons)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.space1),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          AppIcons.fieldValid,
+                          size: 16,
+                          color: colors.brand,
+                        ),
+                        const SizedBox(width: AppSpacing.space1),
+                        Expanded(
+                          child: Text(
+                            reason,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: colors.textSecondary,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: AppSpacing.space3),
         AppButton(label: allowLabel, leadingIcon: icon, onPressed: onAllow),
         const SizedBox(height: AppSpacing.half),
