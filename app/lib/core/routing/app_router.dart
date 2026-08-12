@@ -1,7 +1,6 @@
 import 'package:citymate/core/routing/app_route_transitions.dart';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/routing/auth_redirect.dart';
-import 'package:citymate/core/routing/launch_reveal_page.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/application/splash_gate.dart';
@@ -70,15 +69,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // No transition: the splash is never navigated *to* by a person,
         // only passed through, and animating into it would make start-up
         // look slower than it is.
-        builder: (context, state) => const SplashScreen(),
+        builder: (context, state) => const SplashScreen(
+          // The portal opens onto the first-run flow, which is where
+          // every launch that reaches this screen is heading.
+          behind: FirstRunFlowScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        // The only route the splash hands over to, so it gets the
-        // hand-over: the app opens out of the point the mark landed on.
-        pageBuilder: (context, state) => buildLaunchRevealPage(
+        // **No transition at all.** The launch screen has already been
+        // showing this exact screen through the portal, so anything that
+        // fades or scales here draws a second copy over the first and the
+        // whole page appears twice, offset, for a few frames. The swap is
+        // invisible precisely because both sides are identical.
+        pageBuilder: (context, state) => NoTransitionPage(
           key: state.pageKey,
-          reducedMotion: context.reducedMotion,
           child: const FirstRunFlowScreen(),
         ),
       ),

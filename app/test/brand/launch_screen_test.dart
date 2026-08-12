@@ -54,30 +54,21 @@ void main() {
     }
   });
 
-  test('the platform splash paints no mark of its own', () {
-    // The mark has to appear exactly once per launch. Android 12+ falls
-    // back to the launcher icon when the icon attribute is missing, so the
-    // slot is filled with a transparent drawable rather than left out —
-    // otherwise the system draws the mark at its size, and the Flutter
-    // screen draws it again at another a moment later.
+  test('the platform splash draws the same mark the app does', () {
+    // The first thing on screen must be the logo, not an empty ground:
+    // the engine takes a moment to start, and that moment is otherwise a
+    // blank page. The Flutter screen then sizes its mark to match this
+    // one, so the hand-over has nothing to see.
     for (final path in const [
       'android/app/src/main/res/values-v31/styles.xml',
       'android/app/src/main/res/values-night-v31/styles.xml',
     ]) {
       expect(
         File(path).readAsStringSync(),
-        contains('windowSplashScreenAnimatedIcon">@drawable/splash_icon_blank'),
-        reason: '$path lets the platform draw a second mark',
-      );
-    }
-    for (final path in const [
-      'android/app/src/main/res/drawable/launch_background.xml',
-      'android/app/src/main/res/drawable-v21/launch_background.xml',
-    ]) {
-      expect(
-        File(path).readAsStringSync(),
-        isNot(contains('ic_launcher_foreground')),
-        reason: '$path draws the mark before Flutter does',
+        contains(
+          'windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground',
+        ),
+        reason: '$path launches on an empty ground',
       );
     }
   });
@@ -94,16 +85,17 @@ void main() {
       );
       await tester.pump();
 
-      final box = tester.widget<ColoredBox>(
-        find
-            .descendant(
-              of: find.byType(SplashScreen),
-              matching: find.byType(ColoredBox),
-            )
-            .first,
+      // The ground is the Scaffold's own fill now that the light layer
+      // above it is a painter with a hole in it; what matters is that the
+      // colour is the light one under either brightness.
+      final scaffold = tester.widget<Scaffold>(
+        find.descendant(
+          of: find.byType(SplashScreen),
+          matching: find.byType(Scaffold),
+        ),
       );
       expect(
-        box.color,
+        scaffold.backgroundColor,
         AppColors.lightBackground,
         reason: 'splash changed with $brightness — it must not',
       );
