@@ -11,6 +11,11 @@ String? resolveAuthRedirect({
   required AuthState state,
   required String location,
   required bool onboardingCompleted,
+
+  /// False while the launch sequence is still playing. Start-up normally
+  /// beats the animation, so without this the splash would be replaced
+  /// before it had drawn anything.
+  bool splashSequenceDone = true,
 }) {
   final path = Uri.parse(location).path;
   final isAuthScreen = _authScreens.contains(path);
@@ -18,7 +23,7 @@ String? resolveAuthRedirect({
   // Nothing is known yet: hold on the splash rather than guess. Guessing
   // "guest" here is what makes an app flash its sign-in screen at someone
   // who was signed in all along.
-  if (!state.isResolved) {
+  if (!state.isResolved || !splashSequenceDone) {
     return path == AppRoutes.splash ? null : AppRoutes.splash;
   }
 

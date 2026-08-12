@@ -1,8 +1,10 @@
 import 'package:citymate/core/routing/app_route_transitions.dart';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/routing/auth_redirect.dart';
+import 'package:citymate/core/routing/launch_reveal_page.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
+import 'package:citymate/features/auth/application/splash_gate.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/presentation/screens/account_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/forgot_password_screen.dart';
@@ -44,13 +46,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     )
     ..onDispose(onboardingChanged.dispose);
 
+  final splashChanged = ValueNotifier<bool>(ref.read(splashGateProvider));
+  ref
+    ..listen<bool>(splashGateProvider, (_, next) => splashChanged.value = next)
+    ..onDispose(splashChanged.dispose);
+
   return GoRouter(
     initialLocation: AppRoutes.splash,
-    refreshListenable: Listenable.merge([authChanged, onboardingChanged]),
+    refreshListenable: Listenable.merge([
+      authChanged,
+      onboardingChanged,
+      splashChanged,
+    ]),
     redirect: (context, state) => resolveAuthRedirect(
       state: ref.read(authControllerProvider),
       location: state.uri.toString(),
       onboardingCompleted: ref.read(onboardingControllerProvider),
+      splashSequenceDone: ref.read(splashGateProvider),
     ),
     routes: [
       GoRoute(
@@ -62,7 +74,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const FirstRunFlowScreen(),
+        // The only route the splash hands over to, so it gets the
+        // hand-over: the app opens out of the point the mark landed on.
+        pageBuilder: (context, state) => buildLaunchRevealPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const FirstRunFlowScreen(),
+        ),
       ),
       GoRoute(
         path: AppRoutes.home,

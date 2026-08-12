@@ -2,51 +2,52 @@ import 'dart:async';
 
 import 'package:citymate/design_system/components/backdrop/grain_overlay.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_gradients.dart';
+import 'package:citymate/features/auth/application/splash_gate.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Shown only while the stored session is read out of secure storage —
-/// usually a single frame, occasionally a few hundred milliseconds on a
-/// cold start when the Keystore has to be woken.
+/// The launch screen: the lockup, and then the app opening out of it.
 ///
-/// **It shows the actual logo.** Not the mark with the wordmark re-set in
-/// Baloo 2 beside it, which is what it used to do: the drawn "CityMate"
-/// and the typeset one are different letterforms, and putting one where
-/// the other belongs is the sort of thing that reads as *off* long before
-/// anyone can say why. `tools/icons/process_logo.py` lifts the whole
-/// lockup — mark, wordmark, ŞEHİR REHBERİ rule — out of the source
-/// artwork, and this screen draws that.
+/// **Nothing is assembled here.** The screen begins the way the platform
+/// splash left it — the whole lockup, centred, at rest — and the only
+/// motion is its exit. Drawing a logo out of parts is a title sequence,
+/// and a title sequence is something the user sits through on every single
+/// launch; the first thing this app should do is get out of the way.
+///
+/// **The exit runs from the inside out.** The dot in the pin opens into a
+/// disc of the brand gradient that grows until it fills the frame, and the
+/// lockup dissolves as that disc passes over it. The next screen is then
+/// revealed by a circle growing from the same point, so launch, hand-over
+/// and first screen are one continuous opening rather than three cuts.
+/// That point is the pin, which is the one gesture this product owns: a
+/// place, and the city spreading out from it.
 ///
 /// **The ground is light because the mark requires it.** The pin is not
 /// drawn; it is the *hole* in the C, negative space the background shows
-/// through. Earlier versions put the mark on navy and then on a blue
-/// gradient, which fills the hole with the same colour as the stroke
-/// around it: the pin vanishes and what is left reads as a lopsided
-/// letter. It stays light in both themes — a launch screen is the app
-/// introducing itself, and an identity that changes colour with a system
-/// setting reads as two different apps.
+/// through. On navy or on the blue gradient that hole fills with the same
+/// colour as the stroke around it: the pin vanishes and what is left reads
+/// as a lopsided letter. It stays light in both themes — an identity that
+/// changes colour with a system setting reads as two different apps.
 ///
-/// **It continues the platform splash rather than replacing it.** Android
-/// paints `windowSplashScreenBackground` before Flutter has an engine, and
-/// this appears at the exact moment that disappears; `values/colors.xml`
-/// carries the same hex, and the mark is already at rest when the first
-/// frame lands rather than flying in from somewhere else.
-///
-/// The only motion is what the platform splash cannot do: two rings ping
-/// outward from the pin, a location mark confirming a point. Additive —
-/// remove it and the composition is unchanged, which is exactly what
-/// reduced motion does (§1.5).
-class SplashScreen extends StatefulWidget {
+/// **It holds the route until the exit finishes.** The session usually
+/// resolves in a frame or two, so without [SplashGate] the router would
+/// leave mid-animation. Under reduced motion the whole thing is skipped:
+/// the gate opens on the next frame and the app arrives with a plain fade.
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ping = AnimationController(
+  late final AnimationController _sequence = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    // Long enough to read as deliberate, short enough that nobody waits
+    // for it: a beat on the lockup, then the opening.
+    duration: const Duration(milliseconds: 1250),
   );
 
   bool _started = false;
@@ -58,104 +59,170 @@ class _SplashScreenState extends State<SplashScreen>
     _started = true;
 
     if (MediaQuery.disableAnimationsOf(context)) {
-      _ping.value = 1;
+      _sequence.value = 1;
+      _open();
     } else {
-      unawaited(_ping.forward());
+      unawaited(_sequence.forward().then((_) => _open()));
     }
+  }
+
+  /// Lets the router move on. Guarded because the controller can complete
+  /// after this screen is gone — a fast session plus a fast finger.
+  void _open() {
+    if (!mounted) return;
+    ref.read(splashGateProvider.notifier).open();
   }
 
   @override
   void dispose() {
-    _ping.dispose();
+    _sequence.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    // Wide enough to be the subject, short of the margins a lockup needs
-    // to breathe. Capped so it does not become a billboard on a tablet.
-    final lockupWidth = (width * 0.58).clamp(180.0, 320.0);
-
     return Scaffold(
       backgroundColor: AppColors.lightBackground,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Flat, not a gradient: it has to equal a single Android colour
-          // resource, and a large flat field is also where 8-bit gradient
-          // banding shows up worst.
-          const ColoredBox(color: AppColors.lightBackground),
-          const GrainOverlay(),
-          // Optical centre, not geometric — a lockup placed at exactly 50%
-          // reads as sitting low.
-          Align(
-            alignment: const Alignment(0, -0.10),
-            child: SizedBox(
-              width: lockupWidth,
-              child: AspectRatio(
-                // The source lockup's own proportions (1024 × 1148).
-                aspectRatio: 1024 / 1148,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: RepaintBoundary(
-                        child: AnimatedBuilder(
-                          animation: _ping,
-                          builder: (context, _) =>
-                              CustomPaint(painter: _PingPainter(_ping.value)),
-                        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final height = constraints.maxHeight;
+
+          // Sized and placed so the mark lands where the platform splash
+          // already drew it: centred, at roughly a third of the width.
+          // Any other size or position turns the hand-over into a jump.
+          final lockupWidth = (width * 0.58).clamp(180.0, 320.0);
+          final lockupHeight = lockupWidth * 1148 / 1024;
+          final lockupTop =
+              (height - lockupHeight) / 2 - lockupHeight * (markCentre - 0.5);
+          final dot = Offset(width / 2, lockupTop + lockupHeight * markCentre);
+
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              // Flat, not a gradient: it has to equal a single Android
+              // colour resource, and a large flat field is also where
+              // 8-bit gradient banding shows up worst.
+              const ColoredBox(color: AppColors.lightBackground),
+              const GrainOverlay(),
+              Positioned(
+                top: lockupTop,
+                left: (width - lockupWidth) / 2,
+                width: lockupWidth,
+                height: lockupHeight,
+                child: AnimatedBuilder(
+                  animation: _sequence,
+                  builder: (context, child) {
+                    final t = _sequence.value;
+                    // Leaves by being overtaken rather than by shrinking
+                    // away: it holds still and is gone by the time the
+                    // disc has passed it.
+                    final gone = Curves.easeIn.transform(_curve(t, 0.28, 0.52));
+                    return Opacity(
+                      opacity: 1 - gone,
+                      // The lockup is the only thing on this screen, so
+                      // its label has to survive the fade — a fully
+                      // transparent Opacity drops semantics by default,
+                      // and a screen reader would then announce nothing
+                      // at all while the session resolves.
+                      alwaysIncludeSemantics: true,
+                      child: Transform.scale(
+                        scale: 1 + 0.06 * gone,
+                        child: child,
                       ),
-                    ),
-                    Positioned.fill(
-                      child: Image.asset(
-                        'assets/brand/logo_full.png',
-                        fit: BoxFit.contain,
-                        // The entire screen is this one image, so without
-                        // a label a screen reader announces nothing at
-                        // all while the session resolves.
-                        semanticLabel: 'CityMate, Şehir Rehberi',
-                      ),
-                    ),
-                  ],
+                    );
+                  },
+                  child: Image.asset(
+                    'assets/brand/logo_full.png',
+                    fit: BoxFit.contain,
+                    semanticLabel: 'CityMate, Şehir Rehberi',
+                  ),
                 ),
               ),
-            ),
-          ),
-        ],
+              // Above the lockup: the disc is what takes the screen.
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _sequence,
+                    builder: (context, _) => CustomPaint(
+                      painter: _OpeningPainter(t: _sequence.value, dot: dot),
+                      size: Size(width, height),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-/// Rings expanding from the pin and fading as they go.
-class _PingPainter extends CustomPainter {
-  const _PingPainter(this.t);
+/// Where the mark's optical centre sits inside the 1024x1148 lockup, as a
+/// fraction of its height.
+///
+/// Public because the route that follows has to open from the same point;
+/// deriving it twice from two different guesses is how a hand-over drifts
+/// a few dozen pixels and stops reading as one move.
+const double markCentre = 0.42;
+
+/// Eased 0..1 slice of the master timeline.
+double _curve(double t, double start, double end) =>
+    ((t - start) / (end - start)).clamp(0.0, 1.0);
+
+/// The dot opening into the brand.
+///
+/// One disc in the brand gradient, growing from the pin's dot until it
+/// covers the frame, with a soft ring running a beat ahead of its edge —
+/// the shape a location mark makes when it confirms a point, which is
+/// exactly what the pin is doing here.
+class _OpeningPainter extends CustomPainter {
+  const _OpeningPainter({required this.t, required this.dot});
 
   final double t;
+  final Offset dot;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (t <= 0) return;
-    // Centred on the pin's head, not on the lockup: the wordmark below it
-    // means the box's own centre sits well below the thing pinging.
-    final centre = Offset(size.width / 2, size.height * 0.30);
+    final reach = _maxReach(size);
 
-    for (var i = 0; i < 2; i++) {
-      final phase = (t * 1.7 - i * 0.34).clamp(0.0, 1.0);
-      if (phase <= 0 || phase >= 1) continue;
-
+    // The ring leaves first and travels faster, so the edge of the move
+    // is visible before the fill arrives.
+    final lead = Curves.easeOutCubic.transform(_curve(t, 0.16, 0.78));
+    if (lead > 0 && lead < 1) {
       canvas.drawCircle(
-        centre,
-        size.width * (0.34 + phase * 0.30),
+        dot,
+        reach * lead,
         Paint()
-          ..color = AppColors.brand.withValues(alpha: (1 - phase) * 0.30)
+          ..color = AppColors.brand.withValues(alpha: 0.28 * (1 - lead))
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6,
+          ..strokeWidth = 2,
       );
     }
+
+    final progress = Curves.easeInCubic.transform(_curve(t, 0.24, 1));
+    if (progress <= 0) return;
+
+    final radius = reach * progress;
+    canvas.drawCircle(
+      dot,
+      radius,
+      Paint()
+        ..shader = AppGradients.vertical.createShader(
+          Rect.fromCircle(center: dot, radius: radius),
+        ),
+    );
+  }
+
+  /// Distance to the farthest corner, so the disc finishes off-screen
+  /// rather than visibly stopping at the frame.
+  double _maxReach(Size size) {
+    final dx = dot.dx > size.width / 2 ? dot.dx : size.width - dot.dx;
+    final dy = dot.dy > size.height / 2 ? dot.dy : size.height - dot.dy;
+    return Offset(dx, dy).distance;
   }
 
   @override
-  bool shouldRepaint(_PingPainter old) => old.t != t;
+  bool shouldRepaint(_OpeningPainter old) => old.t != t || old.dot != dot;
 }
