@@ -75,7 +75,7 @@ class PremiumCrest extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.space2 - 2),
+              padding: const EdgeInsets.all(AppSpacing.space2 + 2),
               child: Row(
                 children: [
                   ColorFiltered(
@@ -377,7 +377,7 @@ class _PlanCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadii.control),
           child: Container(
-            padding: const EdgeInsets.all(AppSpacing.space2 + 2),
+            padding: const EdgeInsets.all(AppSpacing.space2 - 4),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppRadii.control),
               border: Border.all(
@@ -389,49 +389,60 @@ class _PlanCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                // **Term, saving and selection share one line.** The
+                // saving had a row to itself, which forced the monthly
+                // card to reserve an empty row to match it, and the pair
+                // cost about 30dp for one short phrase — enough that the
+                // comparison above had to scroll. Shrinking the card
+                // costs nothing in reach: the whole card is the tap
+                // target and stays far above the 48dp floor, and a
+                // control's drawn size may be smaller than its hit area.
                 Row(
                   children: [
+                    // The label is the only flexible child here. With a
+                    // Spacer in the row as well, the two shared the
+                    // leftover width and the badge lost its half of it —
+                    // "2 ay bedava" arrived as "2 a…", which is worse
+                    // than no badge at all.
                     Expanded(
                       child: Text(
                         plan.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall
                             .weighted(FontWeight.w800)
                             .copyWith(color: colors.textPrimary),
                       ),
                     ),
+                    if (plan.badge != null) ...[
+                      const SizedBox(width: AppSpacing.half),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.half + 2,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.premiumGold.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(AppRadii.pill),
+                        ),
+                        child: Text(
+                          plan.badge!,
+                          maxLines: 1,
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: colors.premiumGold,
+                          ),
+                        ),
+                      ),
+                    ],
                     // The tick belongs on the card, not only in its
                     // border: colour alone must never be the only signal
                     // that something is selected.
-                    if (selected)
-                      Icon(
-                        AppIcons.fieldValid,
-                        size: 16,
-                        color: colors.brand,
-                      ),
+                    if (selected) ...[
+                      const SizedBox(width: AppSpacing.half),
+                      Icon(AppIcons.fieldValid, size: 16, color: colors.brand),
+                    ],
                   ],
                 ),
-                if (plan.badge != null) ...[
-                  const SizedBox(height: AppSpacing.half + 1),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.half + 2,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.premiumGold.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(AppRadii.pill),
-                    ),
-                    child: Text(
-                      plan.badge!,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: colors.premiumGold,
-                      ),
-                    ),
-                  ),
-                ] else
-                  // Reserves the badge's height so the two cards keep the
-                  // same rhythm without stretching one of them.
-                  const SizedBox(height: AppSpacing.space2 + 1),
                 const SizedBox(height: AppSpacing.half + 2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
