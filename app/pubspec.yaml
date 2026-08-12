@@ -57,6 +57,7 @@ flutter:
     # thing. Licensing and attribution for this file are owed under §12
     # before release.
     - assets/city/plan.jpg
+    - assets/city/skyline.png
     # The identity-provider marks, taken from each owner's own assets:
     # Google's sign-in G from developers.google.com, Apple's from the
     # Simple Icons set. Drawn approximations were the first attempt and

@@ -41,16 +41,47 @@ class OnboardingField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return RepaintBoundary(
-      child: CustomPaint(
-        painter: _FieldPainter(
-          page: page,
-          pageCount: pageCount,
-          ground: colors.background,
-          dot: colors.textTertiary,
-          dark: Theme.of(context).brightness == Brightness.dark,
-        ),
-        size: Size.infinite,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(
+            painter: _FieldPainter(
+              page: page,
+              pageCount: pageCount,
+              ground: colors.background,
+              dot: colors.textTertiary,
+              dark: dark,
+            ),
+            size: Size.infinite,
+          ),
+          // **The city is the artwork, not a drawing of one.** It is line
+          // art on transparency (see tools/city/prepare_skyline.py), so a
+          // single colour filter paints it for whichever theme is on:
+          // white on the dark ground, dark ink on the light one.
+          //
+          // Two copies side by side, shifted by the page offset, so the
+          // horizon travels with the flow instead of sitting still behind
+          // it. Ignores pointers: it is scenery.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: Opacity(
+                opacity: dark ? 0.55 : 0.42,
+                child: ColorFiltered(
+                  colorFilter: ColorFilter.mode(
+                    dark ? AppColors.lightSurface : const Color(0xFF122136),
+                    BlendMode.srcIn,
+                  ),
+                  child: _Horizon(page: page),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -113,7 +144,6 @@ class _FieldPainter extends CustomPainter {
 
     _dots(canvas, size);
     _route(canvas, size, warm);
-    _skyline(canvas, size);
   }
 
   void _light(Canvas canvas, Size size, Offset centre, double r, Color colour) {
@@ -241,245 +271,52 @@ class _FieldPainter extends CustomPainter {
         math.sin(f * math.pi * 8.1) * size.height * 0.03,
   );
 
-  /// The city itself, drawn as line art along the bottom edge.
-  ///
-  /// **Outline, not silhouette.** A filled skyline is a block of colour
-  /// that has to compete with the cards above it, and the lit-window
-  /// version of it was doing exactly that. Drawn as thin strokes it reads
-  /// as an engraving of a city instead: present at a glance, invisible
-  /// when you are reading, and it works in both themes by changing one
-  /// colour rather than a whole treatment. Dark ink on the light theme,
-  /// white on the dark one.
-  ///
-  /// **The landmarks are what make it a skyline.** A row of boxes is a
-  /// bar chart no matter how varied the boxes are. A dome, a wheel, a
-  /// clock tower and a suspension bridge are the shapes that say "city",
-  /// and they sit among ordinary blocks rather than replacing them.
-  ///
-  /// Two depths, each drifting at its own speed as the pages move, so the
-  /// horizon has distance in it.
-  void _skyline(Canvas canvas, Size size) {
-    final base = size.height;
-    final ink = dark ? AppColors.lightSurface : const Color(0xFF122136);
-
-    for (var depth = 0; depth < 2; depth++) {
-      final near = depth == 1;
-      final drift = -page * (near ? 20.0 : 8.0);
-      final ceiling = size.height * (near ? 0.135 : 0.085);
-      final pen = Paint()
-        ..color = ink.withValues(alpha: near ? (dark ? 0.62 : 0.5) : 0.26)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = near ? 1.5 : 1.1
-        ..strokeJoin = StrokeJoin.round;
-
-      final rng = math.Random(near ? 23 : 9);
-      var x = -70 + drift;
-      var index = 0;
-      while (x < size.width + 90) {
-        final w = 20 + rng.nextDouble() * (near ? 40 : 26);
-        final h = ceiling * (0.32 + math.pow(rng.nextDouble(), 1.5) * 1.35);
-
-        // Landmarks go on the near layer only, spaced so they never
-        // collide: a skyline with two ferris wheels is a fairground.
-        final landmark = near ? index % 7 : -1;
-        switch (landmark) {
-          case 1:
-            _dome(canvas, pen, x, base, w, h);
-          case 3:
-            _wheel(canvas, pen, x, base, w, ceiling);
-          case 5:
-            _clockTower(canvas, pen, x, base, w, h);
-          default:
-            _block(canvas, pen, x, base, w, h, rng, near);
-        }
-
-        x += w + 2 + rng.nextDouble() * 4;
-        index++;
-      }
-
-      if (near) _bridge(canvas, pen, size, drift, ceiling);
-    }
-  }
-
-  /// An ordinary block, with floors ruled across it. The rules are what
-  /// stop the outline reading as an empty box.
-  void _block(
-    Canvas canvas,
-    Paint pen,
-    double x,
-    double base,
-    double w,
-    double h,
-    math.Random rng,
-    bool near,
-  ) {
-    final top = base - h;
-    canvas.drawPath(
-      Path()
-        ..moveTo(x, base)
-        ..lineTo(x, top)
-        ..lineTo(x + w, top)
-        ..lineTo(x + w, base),
-      pen,
-    );
-
-    if (!near || h < 26) return;
-    for (var y = top + 8; y < base - 6; y += 9) {
-      canvas.drawLine(Offset(x + 3, y), Offset(x + w - 3, y), pen);
-    }
-    // A mast on some of the taller ones.
-    if (rng.nextDouble() < 0.3) {
-      final mx = x + w / 2;
-      canvas.drawLine(Offset(mx, top), Offset(mx, top - h * 0.22), pen);
-    }
-  }
-
-  void _dome(
-    Canvas canvas,
-    Paint pen,
-    double x,
-    double base,
-    double w,
-    double h,
-  ) {
-    final top = base - h;
-    final r = w * 0.5;
-    canvas
-      ..drawPath(
-        Path()
-          ..moveTo(x, base)
-          ..lineTo(x, top + h * 0.30)
-          ..arcToPoint(
-            Offset(x + w, top + h * 0.30),
-            radius: Radius.circular(r),
-          )
-          ..lineTo(x + w, base),
-        pen,
-      )
-      // The lantern on top, which is the detail that makes it a dome and
-      // not a hill.
-      ..drawLine(
-        Offset(x + w / 2, top + h * 0.30 - r),
-        Offset(x + w / 2, top - h * 0.06),
-        pen,
-      )
-      ..drawLine(
-        Offset(x + w * 0.30, base - h * 0.28),
-        Offset(x + w * 0.70, base - h * 0.28),
-        pen,
-      );
-  }
-
-  void _clockTower(
-    Canvas canvas,
-    Paint pen,
-    double x,
-    double base,
-    double w,
-    double h,
-  ) {
-    final tw = math.min(w, 18);
-    final top = base - h * 1.35;
-    canvas
-      ..drawPath(
-        Path()
-          ..moveTo(x, base)
-          ..lineTo(x, top + tw * 0.9)
-          ..lineTo(x + tw / 2, top)
-          ..lineTo(x + tw, top + tw * 0.9)
-          ..lineTo(x + tw, base),
-        pen,
-      )
-      ..drawCircle(Offset(x + tw / 2, top + tw * 1.6), tw * 0.3, pen);
-  }
-
-  void _wheel(
-    Canvas canvas,
-    Paint pen,
-    double x,
-    double base,
-    double w,
-    double ceiling,
-  ) {
-    final r = math.min(w * 0.62, ceiling * 0.5);
-    final centre = Offset(x + w / 2, base - r - ceiling * 0.18);
-    canvas
-      ..drawCircle(centre, r, pen)
-      ..drawCircle(centre, r * 0.16, pen);
-    for (var i = 0; i < 8; i++) {
-      final a = i * math.pi / 4;
-      canvas.drawLine(
-        centre + Offset(math.cos(a), math.sin(a)) * (r * 0.16),
-        centre + Offset(math.cos(a), math.sin(a)) * r,
-        pen,
-      );
-    }
-    canvas
-      ..drawLine(centre, Offset(centre.dx - r * 0.5, base), pen)
-      ..drawLine(centre, Offset(centre.dx + r * 0.5, base), pen);
-  }
-
-  /// A suspension bridge, drawn once and parked where the road meets the
-  /// horizon. Every skyline drawing worth looking at has one thing that
-  /// spans rather than stands.
-  void _bridge(
-    Canvas canvas,
-    Paint pen,
-    Size size,
-    double drift,
-    double ceiling,
-  ) {
-    final left = size.width * 0.52 + drift;
-    final span = size.width * 0.42;
-    final deck = size.height - ceiling * 0.34;
-    final towerTop = deck - ceiling * 0.75;
-
-    for (final tx in [left, left + span]) {
-      canvas
-        ..drawPath(
-          Path()
-            ..moveTo(tx - 5, size.height)
-            ..lineTo(tx - 5, towerTop)
-            ..lineTo(tx + 5, towerTop)
-            ..lineTo(tx + 5, size.height),
-          pen,
-        )
-        ..drawLine(
-          Offset(tx - 5, towerTop + 10),
-          Offset(tx + 5, towerTop + 10),
-          pen,
-        );
-    }
-
-    canvas
-      ..drawLine(Offset(left, deck), Offset(left + span, deck), pen)
-      ..drawPath(
-        Path()
-          ..moveTo(left, towerTop + 4)
-          ..quadraticBezierTo(
-            left + span / 2,
-            deck - 4,
-            left + span,
-            towerTop + 4,
-          ),
-        pen,
-      );
-
-    for (var i = 1; i < 6; i++) {
-      final f = i / 6;
-      final hx = left + span * f;
-      final hy =
-          (1 - f) * (1 - f) * (towerTop + 4) +
-          2 * (1 - f) * f * (deck - 4) +
-          f * f * (towerTop + 4);
-      canvas.drawLine(Offset(hx, hy), Offset(hx, deck), pen);
-    }
-  }
-
   @override
   bool shouldRepaint(_FieldPainter old) =>
       old.page != page ||
       old.pageCount != pageCount ||
       old.ground != ground ||
       old.dark != dark;
+}
+
+/// The skyline artwork, laid end to end and slid by the page offset.
+///
+/// Two copies rather than one: a single image would run out on a wide
+/// screen or once the parallax has moved it, and the seam between two
+/// copies of a horizon is far less noticeable than its end.
+class _Horizon extends StatelessWidget {
+  const _Horizon({required this.page});
+
+  final double page;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    // A third of the page's own speed, the same lag the road runs at, so
+    // the two read as parts of one landscape.
+    final shift = (-page * width * 0.33) % width;
+
+    return SizedBox(
+      height: width * 0.30,
+      child: OverflowBox(
+        maxWidth: width * 3,
+        alignment: Alignment.bottomLeft,
+        child: Transform.translate(
+          offset: Offset(shift - width, 0),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++)
+                Image.asset(
+                  'assets/city/skyline.png',
+                  width: width,
+                  fit: BoxFit.fitWidth,
+                  excludeFromSemantics: true,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
