@@ -70,7 +70,11 @@ class OnboardingField extends StatelessWidget {
             bottom: 0,
             child: IgnorePointer(
               child: Opacity(
-                opacity: dark ? 0.55 : 0.42,
+                // Heavier on the light theme than on the dark one. The
+                // same alpha over a pale ground puts far less contrast
+                // under a hairline than it does over a dark one, and the
+                // city faded out to nearly nothing.
+                opacity: dark ? 0.55 : 0.72,
                 child: ColorFiltered(
                   colorFilter: ColorFilter.mode(
                     dark ? AppColors.lightSurface : const Color(0xFF122136),
