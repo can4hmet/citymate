@@ -157,6 +157,44 @@ class _Discover extends StatelessWidget {
         Positioned(
           top: 0,
           left: 0,
+          right: 30,
+          child: _Piece(
+            tilt: -1.2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // **The heading promises a map, so the collage shows
+                // one.** Drawn rather than photographed: a few streets
+                // and the category pins standing on them, which is what
+                // the real map is made of and is a promise the product
+                // can keep.
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadii.small),
+                  child: SizedBox(
+                    height: 104,
+                    child: CustomPaint(
+                      painter: _MapFragment(
+                        street: colors.hairline,
+                        ground: colors.surfaceMuted,
+                        pins: [
+                          categories.cafe,
+                          categories.pharmacy,
+                          categories.market,
+                        ],
+                        rim: colors.surface,
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ).enter(0, active: active, reduced: reduced),
+        ),
+        Positioned(
+          top: 126,
+          left: 0,
           child: Row(
             children: [
               _Chip(
@@ -171,10 +209,10 @@ class _Discover extends StatelessWidget {
                 icon: AppIcons.categoryCafe,
               ),
             ],
-          ).enter(0, active: active, reduced: reduced),
+          ).enter(1, active: active, reduced: reduced),
         ),
         Positioned(
-          top: 54,
+          top: 182,
           left: 10,
           right: 34,
           child: _Piece(
@@ -218,10 +256,10 @@ class _Discover extends StatelessWidget {
                 ),
               ],
             ),
-          ).enter(1, active: active, reduced: reduced),
+          ).enter(2, active: active, reduced: reduced),
         ),
         Positioned(
-          top: 150,
+          top: 278,
           left: 58,
           right: 0,
           child: _Piece(
@@ -489,4 +527,88 @@ class _Offline extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A few streets with pins standing on them: the product's map at
+/// thumbnail size, drawn rather than photographed.
+///
+/// The first slide's heading promises a map and the collage had none in
+/// it. This is the smallest honest version of one: two arterials, a couple
+/// of side streets, and the category pins the real map uses.
+class _MapFragment extends CustomPainter {
+  const _MapFragment({
+    required this.street,
+    required this.ground,
+    required this.pins,
+    required this.rim,
+  });
+
+  final Color street;
+  final Color ground;
+  final List<Color> pins;
+  final Color rim;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+
+    final road = Paint()
+      ..color = street
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    // Enough for the eye to read "map", not so much that a 104px card
+    // turns into hatching.
+    for (final (from, to, w) in <(Offset, Offset, double)>[
+      (const Offset(-0.05, 0.62), const Offset(1.05, 0.34), 7),
+      (const Offset(0.30, -0.05), const Offset(0.52, 1.05), 6),
+      (const Offset(-0.05, 0.20), const Offset(0.40, 0.30), 3),
+      (const Offset(0.62, 0.42), const Offset(1.05, 0.86), 3),
+    ]) {
+      road.strokeWidth = w;
+      canvas.drawLine(
+        Offset(from.dx * size.width, from.dy * size.height),
+        Offset(to.dx * size.width, to.dy * size.height),
+        road,
+      );
+    }
+
+    for (final (index, at) in const <Offset>[
+      Offset(0.22, 0.40),
+      Offset(0.58, 0.66),
+      Offset(0.82, 0.28),
+    ].indexed) {
+      _pin(
+        canvas,
+        Offset(at.dx * size.width, at.dy * size.height),
+        pins[index % pins.length],
+      );
+    }
+  }
+
+  /// The same teardrop the map itself draws, at this size.
+  void _pin(Canvas canvas, Offset centre, Color colour) {
+    const r = 7.0;
+    final path = Path.combine(
+      PathOperation.union,
+      Path()..addOval(Rect.fromCircle(center: centre, radius: r)),
+      Path()
+        ..moveTo(centre.dx - r * 0.62, centre.dy + r * 0.6)
+        ..lineTo(centre.dx, centre.dy + r * 2.1)
+        ..lineTo(centre.dx + r * 0.62, centre.dy + r * 0.6)
+        ..close(),
+    );
+    canvas
+      ..drawPath(path, Paint()..color = colour)
+      ..drawPath(
+        path,
+        Paint()
+          ..color = rim
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_MapFragment old) => old.pins != pins;
 }

@@ -133,7 +133,7 @@ class _FieldPainter extends CustomPainter {
     for (final layer in [1, 0]) {
       final far = layer == 1;
       final drift = -page * (far ? 10.0 : 26.0);
-      final height = size.height * (far ? 0.075 : 0.115);
+      final height = size.height * (far ? 0.085 : 0.150);
       final colour = dark
           ? Color.lerp(ground, glow, far ? 0.16 : 0.30)!
           : Color.lerp(ground, dot, far ? 0.12 : 0.22)!;
@@ -142,45 +142,66 @@ class _FieldPainter extends CustomPainter {
       // Collected while the silhouette is built, lit after it is filled:
       // windows drawn first are painted over by their own building.
       final blocks = <Rect>[];
-      final path = Path()..moveTo(-40 + drift, base);
-      var x = -40 + drift;
+      final path = Path()..moveTo(-60 + drift, base);
+      var x = -60 + drift;
       var index = 0;
-      while (x < size.width + 60) {
-        final w = 26 + rng.nextDouble() * 44;
-        final h = height * (0.35 + rng.nextDouble() * 0.75);
+      while (x < size.width + 80) {
+        // Wider and fewer than the first attempt, which produced a row of
+        // thin pickets that read as a bar chart. Real skylines are mostly
+        // broad blocks with a few tall ones.
+        final w = 44 + rng.nextDouble() * 58;
+        final tall = !far && index % 4 == 1;
+        final h = height * (tall ? 1.0 : 0.36 + rng.nextDouble() * 0.42);
         final top = base - h;
 
-        // Every so often the block is a landmark instead of a slab.
-        final landmark = !far && index % 5 == 3;
-        if (landmark) {
-          path
-            ..lineTo(x, top)
-            ..arcToPoint(Offset(x + w, top), radius: Radius.circular(w * 0.6))
-            ..lineTo(x + w, base);
-        } else {
-          path
-            ..lineTo(x, top)
-            ..lineTo(x + w, top)
-            ..lineTo(x + w, base);
-          if (!far && index % 7 == 2) {
-            // A mast, drawn as part of the same silhouette.
-            final mx = x + w / 2;
+        switch (index % 5) {
+          case 3 when !far:
+            // A dome, the one shape that says "this is a city and not an
+            // office park".
             path
-              ..moveTo(mx - 2, top)
-              ..lineTo(mx - 2, top - h * 0.55)
-              ..lineTo(mx + 2, top - h * 0.55)
-              ..lineTo(mx + 2, top)
-              ..close()
-              ..moveTo(x + w, base);
-          }
+              ..lineTo(x, top)
+              ..arcToPoint(
+                Offset(x + w, top),
+                radius: Radius.circular(w * 0.62),
+              )
+              ..lineTo(x + w, base);
+          case 1 when !far:
+            // A setback: the block steps in before it stops.
+            final inset = w * 0.22;
+            path
+              ..lineTo(x, top + h * 0.30)
+              ..lineTo(x + inset, top + h * 0.30)
+              ..lineTo(x + inset, top)
+              ..lineTo(x + w - inset, top)
+              ..lineTo(x + w - inset, top + h * 0.30)
+              ..lineTo(x + w, top + h * 0.30)
+              ..lineTo(x + w, base);
+          default:
+            path
+              ..lineTo(x, top)
+              ..lineTo(x + w, top)
+              ..lineTo(x + w, base);
+        }
+
+        if (!far && index % 7 == 2) {
+          // A mast on the roof, as its own closed shape so it does not
+          // cut a notch in the outline.
+          final mx = x + w / 2;
+          path
+            ..moveTo(mx - 1.6, top)
+            ..lineTo(mx - 1.6, top - h * 0.42)
+            ..lineTo(mx + 1.6, top - h * 0.42)
+            ..lineTo(mx + 1.6, top)
+            ..close()
+            ..moveTo(x + w, base);
         }
 
         if (!far && dark) blocks.add(Rect.fromLTWH(x, top, w, h));
-        x += w + 6;
+        x += w + 4;
         index++;
       }
       path
-        ..lineTo(size.width + 60, base)
+        ..lineTo(size.width + 80, base)
         ..close();
       canvas.drawPath(path, Paint()..color = colour);
       for (final block in blocks) {
@@ -198,14 +219,20 @@ class _FieldPainter extends CustomPainter {
     const lamp = Color(0xFFFFD8A3);
     final rng = math.Random((x * 13).round());
     final paint = Paint();
-    for (var wy = top + 8.0; wy < top + h - 6; wy += 11) {
-      for (var wx = x + 6.0; wx < x + w - 6; wx += 10) {
+    for (var wy = top + 10.0; wy < top + h - 8; wy += 13) {
+      for (var wx = x + 8.0; wx < x + w - 8; wx += 12) {
         // The page offset walks the seed, so the pattern of lit windows
         // shifts as the flow moves without anything animating on a clock.
         final lit = (rng.nextDouble() + page * 0.23) % 1;
         if (lit > 0.42) continue;
         paint.color = lamp.withValues(alpha: 0.30 + 0.55 * (1 - lit / 0.42));
-        canvas.drawRect(Rect.fromLTWH(wx, wy, 3, 4.5), paint);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(wx, wy, 3.4, 5),
+            const Radius.circular(1),
+          ),
+          paint,
+        );
       }
     }
   }
@@ -259,49 +286,86 @@ class _FieldPainter extends CustomPainter {
       }
     }
 
-    final paint = Paint()
-      ..color = colour.withValues(alpha: dark ? 0.34 : 0.26)
+    // **Drawn the way a map draws a road, not as a dashed line.** A single
+    // dashed stroke is a graph; a wide casing with a brighter core inside
+    // it is the shape every map in the world uses for a road, and it is
+    // what makes this legible as something you travel along rather than
+    // as decoration.
+    final casing = Paint()
+      ..color = colour.withValues(alpha: dark ? 0.22 : 0.16)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
+      ..strokeWidth = 12
+      ..strokeCap = StrokeCap.round;
+    final core = Paint()
+      ..color = colour.withValues(alpha: dark ? 0.55 : 0.42)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    final centreLine = Paint()
+      ..color = (dark ? AppColors.lightSurface : ground).withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round;
 
-    // Dashed by hand: Flutter has no dash phase, and a solid line here
-    // reads as a graph rather than as a route.
+    canvas
+      ..drawPath(path, casing)
+      ..drawPath(path, core);
+
+    // The dashes go *inside* the road as its centre line, which is the
+    // detail that names the shape.
     for (final metric in path.computeMetrics()) {
       var d = 0.0;
       while (d < metric.length) {
         canvas.drawPath(
-          metric.extractPath(d, math.min(d + 14, metric.length)),
-          paint,
+          metric.extractPath(d, math.min(d + 10, metric.length)),
+          centreLine,
         );
-        d += 26;
+        d += 22;
       }
     }
 
-    // A stop every so often, so the route is a route and not a stripe.
+    // Stops along it, and one marker sitting where the flow currently is.
+    // Something moving along a road is the last piece of evidence that it
+    // is a road; it rides the page offset, so it moves when you do.
     for (var i = 0; i < pageCount + 2; i++) {
-      final x = shift + span * ((i + 0.5) / (pageCount + 2));
       final f = (i + 0.5) / (pageCount + 2);
-      final y =
-          size.height * 0.56 +
-          math.sin(f * math.pi * 3.4) * size.height * 0.11 +
-          math.sin(f * math.pi * 8.1) * size.height * 0.03;
+      final at = _onRoute(size, shift, span, f);
       canvas
         ..drawCircle(
-          Offset(x, y),
+          at,
           5,
-          Paint()..color = AppColors.lightSurface.withValues(alpha: 0.9),
+          Paint()..color = AppColors.lightSurface.withValues(alpha: 0.92),
         )
         ..drawCircle(
-          Offset(x, y),
+          at,
           5,
           Paint()
-            ..color = colour.withValues(alpha: 0.7)
+            ..color = colour.withValues(alpha: 0.8)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.5,
         );
     }
+
+    final here = _onRoute(size, shift, span, (page + 1.2) / (pageCount + 2));
+    canvas
+      ..drawCircle(here, 12, Paint()..color = colour.withValues(alpha: 0.22))
+      ..drawCircle(here, 6.5, Paint()..color = colour)
+      ..drawCircle(
+        here,
+        6.5,
+        Paint()
+          ..color = AppColors.lightSurface
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
   }
+
+  Offset _onRoute(Size size, double shift, double span, double f) => Offset(
+    shift + span * f,
+    size.height * 0.56 +
+        math.sin(f * math.pi * 3.4) * size.height * 0.11 +
+        math.sin(f * math.pi * 8.1) * size.height * 0.03,
+  );
 
   @override
   bool shouldRepaint(_FieldPainter old) =>
