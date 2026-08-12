@@ -63,12 +63,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> reachChoice(WidgetTester tester) async {
-    for (var i = 0; i < 3; i++) {
-      await swipe(tester);
-    }
+  /// The last slide's button is deliberately late; nothing downstream can
+  /// be reached until it has arrived.
+  Future<void> startFromLastSlide(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Hadi başlayalım'));
+    await tester.pumpAndSettle();
+  }
+
+  /// The theme step will not let anyone past until it is answered.
+  Future<void> answerTheme(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(AppButton, 'Devam edin'));
     await tester.pumpAndSettle();
+  }
+
+  Future<void> reachChoice(WidgetTester tester) async {
+    for (var i = 0; i < 2; i++) {
+      await swipe(tester);
+    }
+    await startFromLastSlide(tester);
+    await answerTheme(tester, 'Sistem');
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.text('Şimdi değil'));
       await tester.pumpAndSettle();
@@ -100,16 +117,75 @@ void main() {
     }
   });
 
-  testWidgets('the intro slides carry no button of their own', (
+  testWidgets('the first slides carry no button, and the last one grows '
+      'its button late', (tester) async {
+    await pumpFreshInstall(tester);
+
+    // Opacity rather than the IgnorePointer: the button sits inside
+    // several of those (the PageView contributes its own), and the one
+    // this screen controls is not reliably the first of them.
+    double startOpacity() => tester
+        .widget<AnimatedOpacity>(
+          find
+              .ancestor(
+                of: find.widgetWithText(AppButton, 'Hadi başlayalım'),
+                matching: find.byType(AnimatedOpacity),
+              )
+              .first,
+        )
+        .opacity;
+
+    // Screens of promise with nothing to decide on. The button lives in
+    // the slot every step shares, so it is built here too — but it is
+    // invisible and cannot be pressed until the last slide has been up
+    // for a moment.
+    expect(startOpacity(), 0);
+
+    await swipe(tester);
+    expect(startOpacity(), 0);
+
+    // The last slide does carry one — but not immediately. Stepped by
+    // hand rather than settled: pumpAndSettle runs the clock forward
+    // until nothing is scheduled, which jumps straight past the delay
+    // this test exists to check.
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.widgetWithText(AppButton, 'Hadi başlayalım'), findsOneWidget);
+    expect(
+      startOpacity(),
+      0,
+      reason: 'the start button is visible the instant the slide arrives',
+    );
+
+    await tester.pump(const Duration(milliseconds: 2600));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(startOpacity(), 1);
+  });
+
+  testWidgets('the theme step starts unanswered and blocks until answered', (
     tester,
   ) async {
     await pumpFreshInstall(tester);
 
-    // Three screens of promise with nothing to decide on. The only
-    // interaction is the swipe, and the dots plus their nudge are what say
-    // so — a full-width primary button on each one would be an
-    // instruction where none is needed.
-    expect(find.byType(AppButton), findsNothing);
+    for (var i = 0; i < 2; i++) {
+      await swipe(tester);
+    }
+    await startFromLastSlide(tester);
+
+    // Nothing preselected, so Continue has nothing to continue with.
+    final button = tester.widget<AppButton>(
+      find.widgetWithText(AppButton, 'Devam edin'),
+    );
+    expect(button.onPressed, isNull);
+
+    await tester.tap(find.text('Koyu'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<AppButton>(find.widgetWithText(AppButton, 'Devam edin'))
+          .onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('the theme step applies and persists the choice as soon as it '
@@ -120,9 +196,10 @@ void main() {
     // is actually made.
     expect(prefs.getString('theme_mode'), isNull);
 
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 2; i++) {
       await swipe(tester);
     }
+    await startFromLastSlide(tester);
     expect(find.text('Nasıl görünsün?'), findsOneWidget);
 
     await tester.tap(find.text('Koyu'));
@@ -146,11 +223,11 @@ void main() {
       'flow — denial cannot dead-end it', (tester) async {
     await pumpFreshInstall(tester);
 
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 2; i++) {
       await swipe(tester);
     }
-    await tester.tap(find.widgetWithText(AppButton, 'Devam edin'));
-    await tester.pumpAndSettle();
+    await startFromLastSlide(tester);
+    await answerTheme(tester, 'Sistem');
 
     expect(find.text('Randevunuzu kaçırmayın'), findsOneWidget);
     await tester.tap(find.text('Şimdi değil'));

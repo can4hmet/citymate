@@ -105,12 +105,43 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
     CityStory.offline,
   ];
 
+  /// Runs while the last slide settles, before its button appears.
+  Timer? _startDelay;
+
+  /// Null until the theme step is answered. That step starts with nothing
+  /// selected on purpose (see [_ThemePage]), so the flow has to know
+  /// whether an answer exists before it will let anyone past it.
+  ThemeMode? _pickedTheme;
+
+  bool _startVisible = false;
+
   @override
   void dispose() {
+    _startDelay?.cancel();
     _pageController
       ..removeListener(_onScroll)
       ..dispose();
     super.dispose();
+  }
+
+  /// The last slide's button arrives a couple of seconds after the slide
+  /// does, rather than with it.
+  ///
+  /// The slides are meant to be looked at, and a primary button present
+  /// from the first frame is an instruction to stop looking. Let the city
+  /// draw itself, then offer the way on — by which point the person has
+  /// either read the slide or is already reaching to swipe, and neither
+  /// is interrupted.
+  void _onPageSettled(int page) {
+    _startDelay?.cancel();
+    setState(() {
+      _page = page;
+      _startVisible = false;
+    });
+    if (page != onboardingSlides.length - 1) return;
+    _startDelay = Timer(const Duration(milliseconds: 2400), () {
+      if (mounted) setState(() => _startVisible = true);
+    });
   }
 
   Future<void> _goTo(int page) async {
@@ -191,10 +222,17 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                     // wizard whose steps can be skipped by accident. The
                     // last intro slide still swipes forward, so the
                     // gesture carries you into the flow and then stops.
-                    physics: _steps[_page] == _StepKind.intro
+                    // **Swipe moves between the slides and stops there.**
+                    // The three slides are a set, and people swipe slides
+                    // without being told to. Everything after them asks
+                    // for a decision or a permission, and a wizard you can
+                    // swipe into is a wizard whose steps get skipped by
+                    // accident — so the last slide hands over with a
+                    // button instead of a gesture.
+                    physics: _page < onboardingSlides.length - 1
                         ? const BouncingScrollPhysics()
                         : const NeverScrollableScrollPhysics(),
-                    onPageChanged: (i) => setState(() => _page = i),
+                    onPageChanged: _onPageSettled,
                     children: [
                       for (var i = 0; i < onboardingSlides.length; i++)
                         _IntroPage(
@@ -206,7 +244,10 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                           // being looked at.
                           active: _page == i,
                         ),
-                      const _ThemePage(),
+                      _ThemePage(
+                        picked: _pickedTheme,
+                        onPick: (mode) => setState(() => _pickedTheme = mode),
+                      ),
                       _PermissionPage(
                         icon: AppIcons.notification,
                         title: 'Randevunuzu kaçırmayın',
@@ -276,17 +317,39 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         : AppSpacing.space3,
                   ),
                   child: switch (_steps[_page]) {
-                    // **No button on the intro slides.** They are three
-                    // screens of promise with nothing to decide on, and a
-                    // full-width primary button on each one is an
-                    // instruction where none is needed. Swiping is the
-                    // whole interaction, and the reserved height keeps the
-                    // page from jumping when the theme step's button
-                    // arrives.
-                    _StepKind.intro => const SizedBox(height: 52),
+                    // **A button on the last slide only.** The first two
+                    // are promises with nothing to decide on, and a
+                    // full-width primary button on each is an instruction
+                    // where none is needed; the reserved height keeps the
+                    // page from jumping when the real button arrives. The
+                    // third is where the introduction ends, so that is
+                    // where the flow asks to begin.
+                    _StepKind.intro => SizedBox(
+                      height: 52,
+                      child: AnimatedSlide(
+                        offset: Offset(0, _startVisible ? 0 : 0.4),
+                        duration: const Duration(milliseconds: 420),
+                        curve: Curves.easeOutCubic,
+                        child: AnimatedOpacity(
+                          opacity: _startVisible ? 1 : 0,
+                          duration: const Duration(milliseconds: 420),
+                          child: IgnorePointer(
+                            ignoring: !_startVisible,
+                            child: AppButton(
+                              label: 'Hadi başlayalım',
+                              trailingIcon: AppIcons.proceed,
+                              onPressed: _next,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     _StepKind.theme => AppButton(
                       label: 'Devam edin',
-                      onPressed: _next,
+                      // Disabled until the question is answered: the step
+                      // exists so the theme is chosen here rather than
+                      // inherited from a default nobody looked at.
+                      onPressed: _pickedTheme == null ? null : _next,
                     ),
                     // The permission pages carry their own allow/skip pair
                     // inside the page, because the wording of both depends
@@ -568,7 +631,16 @@ class _FullBleed extends StatelessWidget {
 /// cards is the largest sample available. It persists on tap too, so
 /// leaving onboarding early does not discard the choice.
 class _ThemePage extends ConsumerWidget {
-  const _ThemePage();
+  const _ThemePage({required this.picked, required this.onPick});
+
+  /// Null until this page is answered. **Nothing is preselected**: the app
+  /// launches on the system setting because that is the best guess before
+  /// anyone has said anything, but showing that guess as a chosen answer
+  /// means most people press Continue without ever looking at the other
+  /// two. An unanswered question should look unanswered.
+  final ThemeMode? picked;
+
+  final ValueChanged<ThemeMode> onPick;
 
   static const _options = <(ThemeMode, String)>[
     (ThemeMode.light, 'Açık'),
@@ -578,7 +650,6 @@ class _ThemePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(themeModeControllerProvider);
     final controller = ref.read(themeModeControllerProvider.notifier);
 
     return _StepBody(
@@ -595,8 +666,18 @@ class _ThemePage extends ConsumerWidget {
                 child: ThemePreviewCard(
                   mode: option,
                   label: label,
-                  selected: mode == option,
-                  onTap: () => controller.setThemeMode(option),
+                  selected: picked == option,
+                  onTap: () {
+                    // Applied immediately rather than on Continue: the
+                    // point of previewing a theme is seeing it, and the
+                    // screen behind these cards is the largest sample
+                    // available.
+                    // Persisting is fire-and-forget: the theme is already
+                    // applied in memory, and a write to preferences that
+                    // fails must not stop someone leaving this page.
+                    unawaited(controller.setThemeMode(option));
+                    onPick(option);
+                  },
                 ),
               ),
             ],
