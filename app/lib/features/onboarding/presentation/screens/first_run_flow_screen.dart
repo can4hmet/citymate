@@ -185,7 +185,11 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   /// there is nothing to branch on beyond "did we ask".
   Future<void> _requestPermission(Permission permission) async {
     try {
-      await permission.request();
+      // Bounded, because the flow must not depend on the platform
+      // answering. A channel that never replies — an unbound plugin, an
+      // OEM ROM that swallows the request — would otherwise leave the
+      // person on this page with a button that appears to do nothing.
+      await permission.request().timeout(const Duration(seconds: 5));
     } on Object {
       // Deliberately swallowed — see doc comment.
     }
@@ -286,7 +290,6 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         preview: const NotificationPreview(),
                         onAllow: () =>
                             _requestPermission(Permission.notification),
-                        onSkip: _next,
                       ),
                       _PermissionPage(
                         icon: AppIcons.location,
@@ -303,7 +306,6 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         allowLabel: 'Konuma izin verin',
                         preview: const LocationPreview(),
                         onAllow: () => _requestPermission(Permission.location),
-                        onSkip: _next,
                       ),
                       const _PremiumPage(),
                       const _ChoicePage(),
@@ -718,7 +720,6 @@ class _PermissionPage extends StatelessWidget {
     required this.allowLabel,
     required this.preview,
     required this.onAllow,
-    required this.onSkip,
   });
 
   final IconData icon;
@@ -732,7 +733,6 @@ class _PermissionPage extends StatelessWidget {
   final Widget preview;
 
   final VoidCallback onAllow;
-  final VoidCallback onSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -788,13 +788,15 @@ class _PermissionPage extends StatelessWidget {
             ),
           ),
         const SizedBox(height: AppSpacing.space3),
+        // **One button, and it is not a commitment.** There used to be a
+        // "Şimdi değil" under it, which is a second way of saying no to a
+        // question that already has one: the OS dialog this opens has
+        // Allow and Deny on it. Offering the refusal twice made the page
+        // read as though the app were pressing, and it let someone skip
+        // past the permission without ever seeing what they were
+        // refusing. Denial here is not a dead end — the flow moves on
+        // either way (see _requestPermission).
         AppButton(label: allowLabel, leadingIcon: icon, onPressed: onAllow),
-        const SizedBox(height: AppSpacing.half),
-        AppButton(
-          label: 'Şimdi değil',
-          variant: AppButtonVariant.text,
-          onPressed: onSkip,
-        ),
       ],
     );
   }

@@ -86,8 +86,17 @@ void main() {
     }
     await startFromLastSlide(tester);
     await answerTheme(tester, 'Sistem');
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.text('Şimdi değil'));
+    // Both permission steps carry a single button. The plugin's channel
+    // is not bound in a test, which is the same path a denial takes: the
+    // flow moves on regardless.
+    for (final label in const [
+      'Bildirimlere izin verin',
+      'Konuma izin verin',
+    ]) {
+      await tester.tap(find.widgetWithText(AppButton, label));
+      // The request is bounded at five seconds so an unanswering platform
+      // channel cannot strand the flow; a test is exactly that case.
+      await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
     }
     // The paywall sits between the permissions and the account choice.
@@ -218,8 +227,8 @@ void main() {
     expect(find.text('Hazırsınız'), findsOneWidget);
   });
 
-  testWidgets("declining a permission with 'Şimdi değil' still advances the "
-      'flow — denial cannot dead-end it', (tester) async {
+  testWidgets('a permission answered either way still advances the flow — '
+      'denial cannot dead-end it', (tester) async {
     await pumpFreshInstall(tester);
 
     for (var i = 0; i < 2; i++) {
@@ -229,13 +238,18 @@ void main() {
     await answerTheme(tester, 'Sistem');
 
     expect(find.text('Randevunuzu kaçırmayın'), findsOneWidget);
-    await tester.tap(find.text('Şimdi değil'));
+    await tester.tap(
+      find.widgetWithText(AppButton, 'Bildirimlere izin verin'),
+    );
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     expect(find.text('Size en yakınını bulun'), findsOneWidget);
-    await tester.tap(find.text('Şimdi değil'));
+    await tester.tap(find.widgetWithText(AppButton, 'Konuma izin verin'));
+    await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
 
-    // Declining both lands on the paywall, not in a dead end.
+    // The plugin channel is unbound in a test, which is the path a denial
+    // takes too: either way this lands on the paywall, not in a dead end.
     expect(find.byType(PremiumComparison), findsOneWidget);
   });
 
