@@ -860,8 +860,14 @@ class _ChoicePage extends StatelessWidget {
       // legible here because the page ground is light, which is the
       // condition it needs (see SplashScreen).
       leading: _BrandLockup(),
-      title: 'Başlayalım',
-      body: 'Hesap oluşturabilir ya da doğrudan keşfe başlayabilirsiniz.',
+      title: 'Hazırsınız',
+      // Names the two ways out in the order the buttons offer them, so
+      // the page and its controls say the same thing. "Başlayalım" was
+      // the last slide's word; repeating it here made the flow feel like
+      // it had looped back rather than arrived.
+      body:
+          'Hesabınızla her cihazda aynı yerden devam edin ya da '
+          'doğrudan keşfe başlayın.',
       children: [_AccountBenefits()],
     );
   }
@@ -886,6 +892,13 @@ class _AccountBenefits extends StatelessWidget {
     (AppIcons.notification, 'Randevularınızı takip edersiniz'),
   ];
 
+  /// A hairline between rows rather than a tile behind each icon.
+  ///
+  /// Three tinted squares stacked down the page read as three buttons
+  /// waiting to be pressed, on the one screen where the actual buttons
+  /// are directly underneath them. Rules make the same three lines read
+  /// as what they are: a short list of what an account keeps.
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -894,33 +907,26 @@ class _AccountBenefits extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (icon, title) in _items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.space1 + 4),
-            child: Row(
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.brand.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(AppRadii.small),
-                  ),
-                  child: Icon(icon, size: 17, color: colors.brand),
-                ),
-                const SizedBox(width: AppSpacing.space2),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTextStyles.body.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
+        for (final (index, (icon, title)) in _items.indexed) ...[
+          if (index > 0)
+            Container(
+              height: 1,
+              margin: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
+              color: colors.hairline,
             ),
+          Row(
+            children: [
+              Icon(icon, size: 18, color: colors.brand),
+              const SizedBox(width: AppSpacing.space2 - 2),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.body.copyWith(color: colors.textPrimary),
+                ),
+              ),
+            ],
           ),
+        ],
       ],
     );
   }
@@ -937,7 +943,10 @@ class _BrandLockup extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: SizedBox(
-          width: 96,
+          // Larger than it was: this is the one screen that introduces
+          // the product by name, and at 96 the lockup read as a footnote
+          // above the heading rather than as the thing signing it.
+          width: 132,
           child: Image(
             image: AssetImage('assets/brand/logo_full.png'),
             semanticLabel: 'CityMate, Şehir Rehberi',

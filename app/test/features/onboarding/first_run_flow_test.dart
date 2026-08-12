@@ -215,7 +215,7 @@ void main() {
     await pumpFreshInstall(tester);
     await reachChoice(tester);
 
-    expect(find.text('Başlayalım'), findsOneWidget);
+    expect(find.text('Hazırsınız'), findsOneWidget);
   });
 
   testWidgets("declining a permission with 'Şimdi değil' still advances the "
@@ -247,7 +247,7 @@ void main() {
     await tester.tap(find.text('Hesap açmadan devam edin'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Başlayalım'), findsNothing);
+    expect(find.text('Hazırsınız'), findsNothing);
     expect(prefs.getBool('onboarding_completed'), isTrue);
   });
 
