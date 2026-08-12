@@ -72,11 +72,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// The theme step will not let anyone past until it is answered.
+  /// The theme step has no button: it takes the answer and leaves on its
+  /// own a couple of seconds later.
   Future<void> answerTheme(WidgetTester tester, String label) async {
     await tester.tap(find.text(label));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Devam edin'));
+    await tester.pump(const Duration(milliseconds: 2100));
     await tester.pumpAndSettle();
   }
 
@@ -162,9 +162,8 @@ void main() {
     expect(startOpacity(), 1);
   });
 
-  testWidgets('the theme step starts unanswered and blocks until answered', (
-    tester,
-  ) async {
+  testWidgets('the theme step starts unanswered and leaves on its own once '
+      'it is answered', (tester) async {
     await pumpFreshInstall(tester);
 
     for (var i = 0; i < 2; i++) {
@@ -172,20 +171,20 @@ void main() {
     }
     await startFromLastSlide(tester);
 
-    // Nothing preselected, so Continue has nothing to continue with.
-    final button = tester.widget<AppButton>(
-      find.widgetWithText(AppButton, 'Devam edin'),
-    );
-    expect(button.onPressed, isNull);
+    // Nothing preselected, and nothing to press: choosing is the whole
+    // interaction on this page.
+    expect(find.text('Nasıl görünsün?'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Devam edin'), findsNothing);
 
     await tester.tap(find.text('Koyu'));
+    await tester.pump(const Duration(milliseconds: 400));
+    // Still there: the pause is what lets the change be looked at, and a
+    // wrong tap be corrected.
+    expect(find.text('Nasıl görünsün?'), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 2000));
     await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<AppButton>(find.widgetWithText(AppButton, 'Devam edin'))
-          .onPressed,
-      isNotNull,
-    );
+    expect(find.text('Nasıl görünsün?'), findsNothing);
   });
 
   testWidgets('the theme step applies and persists the choice as soon as it '

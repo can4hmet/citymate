@@ -108,6 +108,9 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   /// Runs while the last slide settles, before its button appears.
   Timer? _startDelay;
 
+  /// Runs between choosing a theme and moving on from that step.
+  Timer? _themeAdvance;
+
   /// Null until the theme step is answered. That step starts with nothing
   /// selected on purpose (see [_ThemePage]), so the flow has to know
   /// whether an answer exists before it will let anyone past it.
@@ -117,6 +120,7 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
 
   @override
   void dispose() {
+    _themeAdvance?.cancel();
     _startDelay?.cancel();
     _pageController
       ..removeListener(_onScroll)
@@ -132,7 +136,25 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   /// draw itself, then offer the way on — by which point the person has
   /// either read the slide or is already reaching to swipe, and neither
   /// is interrupted.
+  /// Takes the theme choice and then leaves on its own.
+  ///
+  /// **No Continue button on that step.** Choosing is the whole
+  /// interaction, and the answer is visible the instant it is made — the
+  /// entire screen changes colour. Asking someone to then confirm the
+  /// thing they can already see is a button that exists to be pressed
+  /// rather than to do anything. The pause before moving on is there so
+  /// the change can be looked at, and so a wrong tap can be corrected:
+  /// picking again restarts it.
+  void _pickTheme(ThemeMode mode) {
+    _themeAdvance?.cancel();
+    setState(() => _pickedTheme = mode);
+    _themeAdvance = Timer(const Duration(seconds: 2), () {
+      if (mounted && _steps[_page] == _StepKind.theme) unawaited(_next());
+    });
+  }
+
   void _onPageSettled(int page) {
+    _themeAdvance?.cancel();
     _startDelay?.cancel();
     setState(() {
       _page = page;
@@ -246,7 +268,7 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         ),
                       _ThemePage(
                         picked: _pickedTheme,
-                        onPick: (mode) => setState(() => _pickedTheme = mode),
+                        onPick: _pickTheme,
                       ),
                       _PermissionPage(
                         icon: AppIcons.notification,
@@ -344,13 +366,10 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         ),
                       ),
                     ),
-                    _StepKind.theme => AppButton(
-                      label: 'Devam edin',
-                      // Disabled until the question is answered: the step
-                      // exists so the theme is chosen here rather than
-                      // inherited from a default nobody looked at.
-                      onPressed: _pickedTheme == null ? null : _next,
-                    ),
+                    // The theme step moves on by itself once it has been
+                    // answered; the reserved height keeps the page from
+                    // jumping as the steps around it swap their controls.
+                    _StepKind.theme => const SizedBox(height: 52),
                     // The permission pages carry their own allow/skip pair
                     // inside the page, because the wording of both depends
                     // on which permission it is. The reserved height stops
@@ -636,8 +655,8 @@ class _ThemePage extends ConsumerWidget {
   /// Null until this page is answered. **Nothing is preselected**: the app
   /// launches on the system setting because that is the best guess before
   /// anyone has said anything, but showing that guess as a chosen answer
-  /// means most people press Continue without ever looking at the other
-  /// two. An unanswered question should look unanswered.
+  /// means most people move on without ever looking at the other two. An
+  /// unanswered question should look unanswered.
   final ThemeMode? picked;
 
   final ValueChanged<ThemeMode> onPick;
