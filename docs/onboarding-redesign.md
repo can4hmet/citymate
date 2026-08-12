@@ -1,108 +1,104 @@
 # Onboarding — Baştan Tasarım Planı
 
-> Bu belge, ilk açılış akışının (`first_run_flow_screen.dart`) görsel olarak
-> baştan yazılması için hazırlandı. Yeni bir oturumda **ilk iş** budur ve
-> tek bir tutarlı geçişte yapılır: üç tanıtım slaydı yeni tasarıma geçip
-> sonraki adımlar eski görünümde kalırsa akış bölünmüş görünür.
+> İlk açılış akışının görsel olarak baştan yazılması için hazırlandı. Yeni
+> bir oturumda **ilk iş** budur ve tek bir geçişte yapılır: üç tanıtım
+> slaydı yeni tasarıma geçip sonraki adımlar eski görünümde kalırsa akış
+> bölünmüş görünür.
 
-## Neden yeniden yazılıyor
+## Karar: harita görseli kullanılmıyor
 
-Üç tanıtım slaydı aynı şehir planının aynı kadrajını kullanıyor ve
-üzerlerine sırayla pin, hat ve indirme rozeti biniyor. Sonuç, üç ayrı ekran
-değil, içeriği değişen tek bir ekran gibi okunuyor. Tek bir slaydı
-değiştirmek (hat şeması denemesi) sorunu çözmedi; ekranın yarısı boş kaldı
-ve akışın geri kalanıyla uyumsuzlaştı. Bu yüzden düzeltme değil, yeniden
-tasarım gerekiyor.
+`app/assets/city/plan.jpg` ve ondan türeyen her şey (tam ekran harita
+kırpması, `CityCanvas`, `city_map_geometry.dart`, `LocationPreview`'ın
+harita arka planı) onboarding'den çıkar. Üç slaydın aynı kadrajı
+paylaşması sorunun kendisiydi; hazır bir harita fotoğrafının üstüne katman
+bindirmek de ürünün kendi arayüzünü göstermiyor, bir resmi gösteriyor.
 
-## Araştırma özeti
+Dosya, harita ekranı (Sürüm 1) kendi gerçek harita altlığını kurana kadar
+depoda kalabilir ya da silinebilir; onboarding artık ona bağlı olmayacak.
 
-- [Dribbble, 2026 UI/UX eğilimleri](https://dribbble.com/resources/agencies/trendsetter-ui-ux-design-agencies-of-2026):
-  iri tipografi, katmanlı derinlik, modüler kart düzenleri, anlatıyı taşıyan
-  (süslemeyen) hafif animasyon, kontrollü yoğunluk.
-- [Dribbble, travel/onboarding koleksiyonu](https://dribbble.com/search/travel-app-onboarding-screen):
-  tam ekran fotoğraf kırpması ve üç eşit kart artık şablon işareti sayılıyor;
-  ayırt edici işler kompozisyonu her ekranda değiştiriyor.
-- [Mobbin, launch screen kılavuzu](https://mobbin.com/glossary/launch-screen):
-  açılış ve ilk ekran tek bir sürekli hareket olarak kurgulanmalı (bu kısım
-  splash tarafında zaten uygulandı).
+## Referans okuması
 
-Alınan karar: **her slayt kendi kompozisyon ailesini kullanır**, ortak olan
-yalnızca tipografi, zemin sistemi ve hareket dili olur.
+Kullanıcının verdiği iki referans setinin ortak yapısı:
+
+- Üstte küçük marka kilidi (işaret + kelime markası).
+- Ekranın üst yarısı: **ürünün kendi arayüz parçalarının serbest kolajı** —
+  kartlar, satırlar, çipler, rozetler. Hafifçe üst üste binmiş, biri öne
+  çıkarılmış, yumuşak ve renk tonlu gölgeli, bazıları 1-2 derece döndürülmüş.
+- Arka planda **doku**: noktalı ızgara / kesikli rota çizgisi. Fotoğraf değil.
+- Alt yarı: iri, iki satırlık başlık; iki satırlık sessiz alt metin; nokta
+  göstergesi; tek birincil buton.
+- Koyu referansta aynı yapı, yüzeyler koyu, tek doygun aksan rengi.
+
+Bizde bu yapı doğrudan uygulanabilir: CityMate'in arayüz parçaları zaten var
+(işletme kartı, kategori çipi, hat satırı, indirme çipi, nöbetçi eczane
+uyarısı). Kolaj bunlardan kurulur — **uydurma bileşen çizilmez, gerçek
+bileşenlerin küçültülmüş hâli kullanılır.**
 
 ## Zemin sistemi (tüm adımlarda ortak)
 
-Bugün `MeshField` + `ContinuousRibbon` var ve her adımda aynı. Yerine
-**tek bir zemin bileşeni** yazılır: `OnboardingField`.
+Yeni tek bileşen: `OnboardingField`.
 
-- Üç katman: (1) tema zemini, (2) marka ailesinden iki yumuşak ışık lekesi,
-  (3) ince tane (grain).
-- Işık lekelerinin tonu **adım indeksine göre** kayar (mavi → petrol →
-  menekşe, hepsi marka ailesi içinde). Kayma `page` kesirli değerine bağlıdır,
-  yani kaydırırken sürekli değişir; adım atlarken 400 ms'de yumuşar.
-- Şerit (`ContinuousRibbon`) korunur ama zeminin parçası olur, ayrı bir
-  katman olarak kalmaz.
-- Kural: zemin hiçbir zaman içeriğin okunabilirliğini düşürmez; metin
-  bloklarının arkasında lekelerin yoğunluğu %40 azalır.
+- Tema zemini + marka ailesinden iki yumuşak ışık lekesi + ince tane.
+- Üstünde **noktalı ızgara** dokusu (§10'un sessiz yüzey kuralına uyacak
+  yoğunlukta) ve slayttan slayda süren **kesikli rota çizgisi**; bu çizgi
+  kolajdaki kartları birbirine bağlar ve kaydırdıkça kayar.
+- Işık lekelerinin tonu kesirli sayfa değerine bağlı olarak kayar (mavi →
+  petrol → menekşe, marka ailesi içinde).
+- Metin bloklarının arkasında leke yoğunluğu %40 azalır.
+- **Akışın tamamında kullanılır**: üç slayt, tema, iki izin, paywall, son
+  sayfa. Düzenin bozulmamasının şartı budur.
 
-**Bu zemin akışın tamamında kullanılır** — tanıtım slaytları, tema adımı,
-iki izin adımı, paywall ve son sayfa. Tasarımın bozulmaması için bu şart.
+## Slayt kolajları
 
-## Slayt kompozisyonları
+Ortak iskelet: marka kilidi (üst), kolaj (üst yarı), başlık + tek cümle,
+noktalar, buton (alt). Değişen, kolajın içeriği ve düzenidir.
 
-Üçü de `_StepBody`'nin başlık + tek cümle yapısını korur; değişen, altındaki
-gövdedir.
+### 1. Tek şehir, tek harita
+- Öne çıkan: bir **işletme kartı** (kapak görseli yerine kategori renkli
+  blok, ad, puan, mesafe, "şu an açık" çipi).
+- Arkada: iki küçük kart yarısı, üstte kategori çipleri sırası
+  (eczane/kafe/market), sağ altta şehir seçimi çipi ("İstanbul").
+- Giriş: kartlar aşağıdan yukarı, 70 ms arayla, `easeOutBack`.
 
-### 1. Tek şehir, tek harita — şehir-ada
+### 2. Nasıl gideceğinizi bilin
+- Öne çıkan: **hat satırı** (metro rengi, hat adı, ilk/son sefer, sıklık).
+- Arkada: durak listesi kartı, "en yakın durak 240 m" rozeti, aktarma çipi.
+- Kesikli rota çizgisi bu slaytta kartların arasından geçer; çizim animasyonu
+  soldan sağa.
 
-- Harita tam ekran değil; **şehir sınırı siluetinin içine** kırpılır. Sınırın
-  dışı zemin rengidir (§2'nin imza fikri).
-- Sınır çizgisi kendini çizer (0–900 ms), ardından kategori pinleri tek tek
-  yay fiziğiyle düşer (her biri 90 ms arayla, `easeOutBack`).
-- Silueti tutan yeni dosya: `city_island.dart`. Şekil el yapımı bir çokgendir
-  ve gerçek bir il sınırı iddiası taşımaz; yorum satırında bu açıkça yazılır.
-
-### 2. Nasıl gideceğinizi bilin — hat şeması
-
-- `transit_diagram.dart` bugün var ve doğru fikir, ama tek başına zayıf.
-  Yeniden düzenlenir: şema sola alınır, sağ tarafa **sefer kartı** gelir
-  (hat adı, ilk/son sefer, sıklık) ve şema çizilirken kart aşağıdan kayarak
-  girer.
-- Duraklar gerçek isimlerle kalır. Aktarma rozeti ikincil metin renginde.
-
-### 3. İnternetsiz de yanınızda — kart destesi
-
-- Harita kırpması yok. Şehir paketi üç kartlık bir deste olarak açılır
-  (harita, işletme, ulaşım), hafif döndürülmüş, üst üste binmiş.
-- Deste açılır (0–700 ms), sonra tek bir "İndirildi" çipine kapanır.
-- Yeni dosya: `offline_stack.dart`.
+### 3. İnternetsiz de yanınızda
+- Öne çıkan: **indirme kartı** ("İstanbul · 48 MB", ilerleme çubuğu dolup
+  "İndirildi" rozetine dönüşür).
+- Arkada: uçak modu rozeti, çevrimdışı açılan işletme kartı.
+- Kapanışta kartlar hafifçe birbirine yaklaşır (paketlenme hissi).
 
 ## Sonraki adımların uyumlanması
 
 Yapı değişmez, görünüm hizalanır:
 
-- **Tema adımı**: kartlar aynı kalır, altına yeni zemin gelir; kart gölgesi
-  ve kenarlığı slayt kartlarıyla aynı ölçeğe çekilir.
-- **İzin adımları**: mevcut önizlemeler (bildirim kartları, konum kartı)
-  korunur, kart dili slayt 3'ün destesiyle aynı yarıçap ve gölgeyi kullanır.
-- **Paywall**: arma ve tablo aynı; yalnızca zemin ve kart yarıçapı hizalanır.
-- **Son sayfa**: aynı; zemin ortak sistemden gelir.
+- **Tema adımı**: üç önizleme kartı aynı gölge ve yarıçapı alır; zemin ortak.
+- **İzin adımları**: bildirim önizlemesi zaten kart kolajı; konum
+  önizlemesindeki harita görseli, noktalı ızgara + konum noktası ile
+  değiştirilir.
+- **Paywall ve son sayfa**: yalnızca zemin ve kart dili hizalanır.
 
 ## Hareket kuralları
 
-- Her slaydın girişi kendi kompozisyonunu çizer; hiçbiri döngüye girmez
+- Her slaydın kolajı girişte kademeli kurulur; hiçbiri döngüye girmez
   (§1.9: boşta kare üretilmez).
+- Kesikli rota çizgisi yalnızca kaydırma sırasında hareket eder.
 - "Hareketi azalt" açıkken tüm zincirler son karesine atlar.
-- Sayfa geçişinde zemin lekeleri kesirli sayfa değerini takip eder; içerik
-  kademeli olarak (60 ms arayla) girer.
-- Animasyonlar yalnızca `transform`/`opacity` üzerinden çalışır.
+- Yalnızca `transform` ve `opacity` üzerinden çalışır.
 
 ## Kabul ölçütleri
 
-1. Üç slayt yan yana konduğunda üç ayrı kompozisyon ailesi görünür; hiçbiri
-   diğerinin kadrajını tekrarlamaz.
-2. Hiçbir ekranda içeriğin yarısından fazlası boş değildir.
-3. Tanıtım slaytları ile tema/izin/paywall/son sayfa aynı zemini, aynı kart
+1. Hiçbir slaytta harita fotoğrafı yok; görünen her parça ürünün kendi
+   arayüzünün bir parçası.
+2. Üç slayt yan yana konduğunda üç ayrı kolaj görünür.
+3. Hiçbir ekranın yarısından fazlası boş değil.
+4. Tanıtım slaytları ile tema/izin/paywall/son sayfa aynı zemini, aynı kart
    yarıçapını ve aynı gölgeyi kullanır.
-4. Açık ve koyu temada cihazda görülür; 390x844 ekranda hiçbir buton katlanmaz.
-5. `flutter analyze` temiz, tüm testler geçer, onboarding testleri yeni
+5. Açık ve koyu temada cihazda görülür; 390x844 ekranda hiçbir buton
+   katlanmaz, hiçbir metin kırpılmaz.
+6. `flutter analyze` temiz, tüm testler geçer, onboarding testleri yeni
    yapıya göre güncellenir.
