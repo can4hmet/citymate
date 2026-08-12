@@ -256,7 +256,7 @@ class _ComparisonRow extends StatelessWidget {
               : '$label, yalnızca Premium’da',
           excludeSemantics: true,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
                 Expanded(
@@ -414,26 +414,6 @@ class _PlanCard extends StatelessWidget {
                             .copyWith(color: colors.textPrimary),
                       ),
                     ),
-                    if (plan.badge != null) ...[
-                      const SizedBox(width: AppSpacing.half),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.half + 2,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.premiumGold.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(AppRadii.pill),
-                        ),
-                        child: Text(
-                          plan.badge!,
-                          maxLines: 1,
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: colors.premiumGold,
-                          ),
-                        ),
-                      ),
-                    ],
                     // The tick belongs on the card, not only in its
                     // border: colour alone must never be the only signal
                     // that something is selected.
@@ -443,6 +423,36 @@ class _PlanCard extends StatelessWidget {
                     ],
                   ],
                 ),
+                // The saving sits on its own line under the term. Sharing
+                // the line above saved a row, but the badge had to share
+                // the width with the label there and came out cramped;
+                // this is the one phrase on the card doing the selling.
+                if (plan.badge != null) ...[
+                  const SizedBox(height: AppSpacing.half),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.half + 2,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.premiumGold.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(AppRadii.pill),
+                      ),
+                      child: Text(
+                        plan.badge!,
+                        maxLines: 1,
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: colors.premiumGold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else
+                  // Keeps the two cards on the same rhythm without
+                  // stretching one of them.
+                  const SizedBox(height: AppSpacing.half + 18),
                 const SizedBox(height: AppSpacing.half + 2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
