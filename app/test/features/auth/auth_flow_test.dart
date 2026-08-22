@@ -4,6 +4,7 @@ import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/controls/mark_checkbox.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
+import 'package:citymate/design_system/components/surfaces/aurora_card.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
@@ -23,6 +24,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// action returns the user to where they were, and no failure message
 /// distinguishes a registered address from an unknown one.
 void main() {
+  // The card's parked edge-light keeps a core moving inside it for
+  // ever, which is what pumpAndSettle cannot settle. Held still for
+  // the suite; see AuroraCard.debugStaticCore.
+  AuroraCard.debugStaticCore = true;
+
   // Holds the code field's caret solid for the whole suite. It is the flag
   // Flutter's own text cursor checks for exactly this reason: a blink is an
   // animation with no end, and `pumpAndSettle` on a screen showing one waits
@@ -330,7 +336,8 @@ void main() {
     expect(
       auth.recordedConsentVersions['ayse@example.com'],
       LegalDocuments.currentVersion,
-      reason: 'a decision without a document version is not a record of '
+      reason:
+          'a decision without a document version is not a record of '
           'what was agreed to',
     );
 

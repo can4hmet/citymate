@@ -2,6 +2,7 @@ import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/components/surfaces/aurora_card.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +52,11 @@ Future<void> _openDebugShowcase(WidgetTester tester) async {
 }
 
 void main() {
+  // The card's parked edge-light keeps a core moving inside it for
+  // ever, which is what pumpAndSettle cannot settle. Held still for
+  // the suite; see AuroraCard.debugStaticCore.
+  AuroraCard.debugStaticCore = true;
+
   Future<void> useTallSurface(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 1400);
     tester.view.devicePixelRatio = 1.0;

@@ -65,7 +65,7 @@ class StrengthLadder extends StatelessWidget {
                       total: total,
                       lit: i < satisfied,
                       complete: complete,
-                      trackColor: colors.surfaceMuted,
+                      trackColor: colors.border,
                       successColor: colors.success,
                       fullWidth: constraints.maxWidth,
                     ),
@@ -163,9 +163,13 @@ class _SegmentPainter extends CustomPainter {
       Offset.zero & size,
       const Radius.circular(3),
     );
+    // The empty meter has to be legible as an empty meter. Drawn in the
+    // border colour rather than the muted fill: on a translucent card the
+    // fill is within a few percent of the card itself, and a track nobody
+    // can see reads as three segments that have not loaded.
     canvas.drawRRect(
       track,
-      Paint()..color = trackColor.withValues(alpha: 0.9),
+      Paint()..color = trackColor.withValues(alpha: 0.55),
     );
 
     if (progress <= 0) return;

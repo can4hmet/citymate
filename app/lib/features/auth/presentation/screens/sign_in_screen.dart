@@ -141,7 +141,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       // looking around" would just return them to a wall.
       trailing: cameFromGuard
           ? null
-          : BackdropTextAction(
+          : CardTextAction(
               label: 'Misafir',
               icon: AppIcons.proceed,
               onPressed: _isSubmitting
@@ -194,17 +194,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           errorText: _attempted && _password.text.isEmpty
               ? 'Şifrenizi girin.'
               : null,
-          labelAction: TextLink(
-            alignment: Alignment.centerRight,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _submit(),
+        ),
+        // **Under the field, not on its label line.** On the label it was
+        // level with the word "ŞİFRE" and read as part of the field's name;
+        // under the box it reads as what to do when the box is the problem,
+        // which is when anybody looks for it.
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextLink(
             label: 'Şifremi unuttum',
             onPressed: _isSubmitting
                 ? null
                 : () => context.push(AppRoutes.forgotPassword),
           ),
-          onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _submit(),
         ),
-        const SizedBox(height: AppSpacing.space3),
+        const SizedBox(height: AppSpacing.space2),
         PulseButton(
           label: 'Giriş yapın',
           trailingIcon: AppIcons.proceed,

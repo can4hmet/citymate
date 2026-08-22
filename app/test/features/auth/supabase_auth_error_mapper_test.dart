@@ -160,18 +160,30 @@ void main() {
 
     test('nothing in this group falls through to a support code', () {
       const responses = [
-        sb.AuthException('User already registered', code: 'user_already_exists'),
+        sb.AuthException(
+          'User already registered',
+          code: 'user_already_exists',
+        ),
         sb.AuthException(
           'Unable to validate email address: invalid format',
           code: 'validation_failed',
         ),
-        sb.AuthException('Password should be at least 6 characters.',
-            code: 'weak_password'),
-        sb.AuthException('Invalid login credentials',
-            code: 'invalid_credentials'),
-        sb.AuthException('Token has expired or is invalid', code: 'otp_expired'),
-        sb.AuthException('Signups not allowed for otp',
-            code: 'phone_provider_disabled'),
+        sb.AuthException(
+          'Password should be at least 6 characters.',
+          code: 'weak_password',
+        ),
+        sb.AuthException(
+          'Invalid login credentials',
+          code: 'invalid_credentials',
+        ),
+        sb.AuthException(
+          'Token has expired or is invalid',
+          code: 'otp_expired',
+        ),
+        sb.AuthException(
+          'Signups not allowed for otp',
+          code: 'phone_provider_disabled',
+        ),
       ];
 
       for (final response in responses) {
@@ -214,7 +226,10 @@ void main() {
     test('validation_failed stays an unexpected failure — it is also what '
         'a malformed input returns', () {
       final failure = mapAuthError(
-        const sb.AuthException('Invalid phone number', code: 'validation_failed'),
+        const sb.AuthException(
+          'Invalid phone number',
+          code: 'validation_failed',
+        ),
       );
 
       expect(failure, isNot(isA<ProviderUnavailableFailure>()));

@@ -48,8 +48,12 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
 
     return Column(
       children: [
-        const OrDivider(label: 'veya şununla devam edin'),
-        const SizedBox(height: AppSpacing.space2 + 2),
+        // One word. The longer version — "veya şununla devam edin" — is
+        // what the rule is *for*, but between two hairlines on a 360px
+        // screen it ellipsised to "veya şununl…", which says less than the
+        // short label and looks broken doing it.
+        const OrDivider(label: 'veya'),
+        const SizedBox(height: AppSpacing.space2),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

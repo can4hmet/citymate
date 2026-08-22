@@ -15,7 +15,6 @@ import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/auth/presentation/widgets/alternative_sign_in.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:citymate/features/auth/presentation/widgets/consent_section.dart';
 import 'package:citymate/features/auth/presentation/widgets/password_strength_meter.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
@@ -157,11 +156,13 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       // that option at the moment they are being asked to invent one, not
       // only afterwards.
       secondary: AlternativeSignIn(enabled: !_isSubmitting),
-      footer: AuthSwitchLink(
-        question: 'Zaten hesabınız var mı?',
-        action: 'Giriş yapın',
-        onPressed: _isSubmitting ? null : _goToSignIn,
-      ),
+      // **No switch-flow line at the foot of this screen.** Sign-in has one
+      // because sign-up is somewhere a person may not have realised they
+      // needed to go. The reverse is not true: nobody arrives at the sign-up
+      // form without having just come from sign-in, and the card's own back
+      // arrow already goes back there. A second control saying the same
+      // thing at the bottom of the longest form in the product is a row of
+      // height spent on a decision already made.
       // The one screen that carries it: §1.8 promises encrypted storage and
       // this is the moment somebody first hands over something to store.
       footnote: const SecurityNote(),

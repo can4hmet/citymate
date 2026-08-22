@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/core/utils/performance_tier.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
-import 'package:citymate/design_system/components/backdrop/ambient_video_backdrop.dart';
+import 'package:citymate/design_system/components/backdrop/auth_backdrop.dart';
 import 'package:citymate/design_system/components/surfaces/aurora_card.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
@@ -33,11 +31,14 @@ import 'package:flutter/services.dart';
 ///    it. Solid, correct, and completely still — the product's own §1.5
 ///    asks for an interface that feels alive and this one never moved.
 ///
-/// What is here now keeps version 5's discipline about where text sits —
-/// on an opaque-enough surface, never directly on moving pixels — and puts
-/// version 4's floating card back, this time over something actually worth
-/// refracting: a real clip. See [AmbientVideoBackdrop] for why the ground
-/// is filmed rather than generated, and [AuroraCard] for the one piece of
+/// 6. The same card over a looping video. It worked in dark mode and it
+///    could not be made to work in light: the supplied light clip survives
+///    the scrim that dark type needs at a luminance spread of three levels
+///    out of 255, which is a flat colour with a decoder attached.
+///
+/// What is here now is version 6 without the clip — one flat ground, and the
+/// card carrying everything. See [AuthBackdrop] for why the ground is
+/// stated rather than filmed, and [AuroraCard] for the one piece of
 /// deliberate show.
 ///
 /// Four guarantees per screen:
@@ -101,7 +102,9 @@ class AuthShell extends StatelessWidget {
   /// first time is the one place that sentence earns its space.
   final Widget? footnote;
 
-  /// Top-right action, floating on the backdrop beside the back control.
+  /// Top-right action on the card's own header row, beside the back
+  /// control. Never floating on the backdrop: an escape hatch that belongs
+  /// to this form belongs inside the panel the form is in.
   final Widget? trailing;
 
   @override
@@ -137,35 +140,20 @@ class AuthShell extends StatelessWidget {
         // being letterboxed live is the most distracting thing a keyboard
         // could possibly do. The scroll view inside handles the inset.
         resizeToAvoidBottomInset: false,
-        body: AmbientVideoBackdrop(
+        body: AuthBackdrop(
           child: SafeArea(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: _Body(
-                    eyebrow: eyebrow,
-                    title: title,
-                    subtitle: subtitle,
-                    compact: compact,
-                    keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
-                    secondary: secondary,
-                    footer: footer,
-                    footnote: footnote,
-                    children: children,
-                  ),
-                ),
-                Positioned(
-                  left: 12,
-                  top: 8,
-                  child: GlassIconButton(
-                    icon: AppIcons.back,
-                    semanticLabel: 'Geri',
-                    onPressed: onBackPressed,
-                  ),
-                ),
-                if (trailing != null)
-                  Positioned(right: 12, top: 8, child: trailing!),
-              ],
+            child: _Body(
+              eyebrow: eyebrow,
+              title: title,
+              subtitle: subtitle,
+              compact: compact,
+              keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
+              onBack: onBackPressed,
+              secondary: secondary,
+              footer: footer,
+              footnote: footnote,
+              trailing: trailing,
+              children: children,
             ),
           ),
         ),
@@ -181,9 +169,11 @@ class _Body extends StatelessWidget {
     required this.subtitle,
     required this.compact,
     required this.keyboardInset,
+    required this.onBack,
     required this.secondary,
     required this.footer,
     required this.footnote,
+    required this.trailing,
     required this.children,
   });
 
@@ -192,9 +182,11 @@ class _Body extends StatelessWidget {
   final String subtitle;
   final bool compact;
   final double keyboardInset;
+  final VoidCallback onBack;
   final Widget? secondary;
   final Widget? footer;
   final Widget? footnote;
+  final Widget? trailing;
   final List<Widget> children;
 
   @override
@@ -218,7 +210,7 @@ class _Body extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 64, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,12 +220,17 @@ class _Body extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            _CardHeader(
+                              onBack: onBack,
+                              trailing: trailing,
+                            ),
+                            const SizedBox(height: 14),
                             _Heading(
                               eyebrow: eyebrow,
                               title: title,
                               subtitle: subtitle,
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 18),
                             // Staggered rather than all at once: the form
                             // assembles as the card settles, so the
                             // entrance reads as one movement rather than
@@ -252,7 +249,7 @@ class _Body extends StatelessWidget {
                                 child: children[i],
                               ),
                             if (secondary != null) ...[
-                              const SizedBox(height: 22),
+                              const SizedBox(height: 18),
                               _StaggeredEntry(
                                 index: children.length + 1,
                                 child: secondary!,
@@ -262,7 +259,7 @@ class _Body extends StatelessWidget {
                         ),
                       ),
                       if (footer != null || footnote != null) ...[
-                        const SizedBox(height: 20),
+                        const SizedBox(height: 14),
                         ?footer,
                         if (footnote != null) ...[
                           const SizedBox(height: 12),
@@ -305,16 +302,16 @@ class _BrandLockup extends StatelessWidget {
       child: collapsed
           ? const SizedBox(width: double.infinity, height: 8)
           : Padding(
-              padding: const EdgeInsets.only(bottom: 26),
+              padding: const EdgeInsets.only(bottom: 20),
               child: Column(
                 children: [
                   Image.asset(
                     'assets/brand/mark_mono.png',
-                    height: 44,
+                    height: 38,
                     color: colors.textPrimary,
                     semanticLabel: 'CityMate',
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Text(
                     'CityMate',
                     textAlign: TextAlign.center,
@@ -324,17 +321,52 @@ class _BrandLockup extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    'ŞEHİR REHBERİ',
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: colors.textTertiary,
-                      letterSpacing: 2.4,
+                  // **Padded left by exactly the letter spacing.** Flutter
+                  // puts the tracking after every character including the
+                  // last, so a centred run of tracked-out capitals measures
+                  // 2.4px wider than the glyphs it contains and lands half
+                  // that far left of true centre. Every wordmark set this
+                  // way has the same lean; the fix is to give the trailing
+                  // space back to the leading edge rather than to nudge by
+                  // eye.
+                  Padding(
+                    padding: const EdgeInsets.only(left: 2.4),
+                    child: Text(
+                      'ŞEHİR REHBERİ',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: colors.textTertiary,
+                        letterSpacing: 2.4,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Back on the left, the optional escape on the right, on the card's first
+/// line — rather than floating over the backdrop above it.
+class _CardHeader extends StatelessWidget {
+  const _CardHeader({required this.onBack, required this.trailing});
+
+  final VoidCallback onBack;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        CardIconButton(
+          icon: AppIcons.back,
+          semanticLabel: 'Geri',
+          onPressed: onBack,
+        ),
+        const Spacer(),
+        ?trailing,
+      ],
     );
   }
 }
@@ -409,14 +441,17 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// A floating control on the backdrop.
+/// The card's own top-left control.
 ///
-/// The one place glass is unambiguously correct in this flow: it sits over
-/// the moving clip with nothing between, which is exactly the case §10
-/// permits it for. It is never placed inside [AuroraCard] — that would be
-/// glass inside glass, which §10 forbids outright.
-class GlassIconButton extends StatefulWidget {
-  const GlassIconButton({
+/// **Not glass, and it used to be.** It floated on the backdrop with a
+/// blur behind it, which is the one case §10 permits glass for — and it
+/// also left the way out sitting 300px above the panel it belongs to,
+/// attached to nothing. Inside the card it is unmistakably this form's back
+/// button, and inside the card glass is forbidden outright: the card is
+/// already a blurred surface, and a second one inside it costs another full
+/// GPU pass to look identical.
+class CardIconButton extends StatefulWidget {
+  const CardIconButton({
     required this.icon,
     required this.onPressed,
     required this.semanticLabel,
@@ -428,10 +463,10 @@ class GlassIconButton extends StatefulWidget {
   final String semanticLabel;
 
   @override
-  State<GlassIconButton> createState() => _GlassIconButtonState();
+  State<CardIconButton> createState() => _CardIconButtonState();
 }
 
-class _GlassIconButtonState extends State<GlassIconButton>
+class _CardIconButtonState extends State<CardIconButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _press = AnimationController(
     vsync: this,
@@ -449,36 +484,24 @@ class _GlassIconButtonState extends State<GlassIconButton>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final useGlass = PerformanceScope.of(context).blursBackdrop;
     final enabled = widget.onPressed != null;
 
-    Widget surface = DecoratedBox(
+    final surface = DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: colors.surface.withValues(
-          alpha: useGlass ? (isDark ? 0.42 : 0.55) : (isDark ? 0.9 : 0.95),
-        ),
+        color: colors.surfaceMuted.withValues(alpha: isDark ? 0.7 : 0.9),
         border: Border.all(
-          color: colors.border.withValues(alpha: isDark ? 0.6 : 0.8),
+          color: colors.border.withValues(alpha: isDark ? 0.55 : 0.7),
         ),
       ),
       child: Center(
         child: Icon(
           widget.icon,
-          size: 20,
+          size: 19,
           color: enabled ? colors.textPrimary : colors.textTertiary,
         ),
       ),
     );
-
-    if (useGlass) {
-      surface = ClipOval(
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-          child: surface,
-        ),
-      );
-    }
 
     // A container, so the label forms a semantics node of its own rather
     // than merging into whichever ancestor node happens to exist above it —
@@ -506,21 +529,21 @@ class _GlassIconButtonState extends State<GlassIconButton>
             scale: 1 - 0.09 * Curves.easeOut.transform(_press.value),
             child: child,
           ),
-          child: SizedBox(width: 44, height: 44, child: surface),
+          child: SizedBox(width: 42, height: 42, child: surface),
         ),
       ),
     );
   }
 }
 
-/// A text action that floats on the backdrop, for the top-right corner.
+/// The right-hand end of the card's header row.
 ///
-/// Not a [GlassIconButton] with a label bolted on: an escape hatch that
+/// Not a [CardIconButton] with a label bolted on: an escape hatch that
 /// reads as a word ("Misafir") is understood at a glance and an unfamiliar
 /// glyph is not, and this is the one control on the screen whose meaning
 /// nobody should have to work out.
-class BackdropTextAction extends StatelessWidget {
-  const BackdropTextAction({
+class CardTextAction extends StatelessWidget {
+  const CardTextAction({
     required this.label,
     required this.icon,
     required this.onPressed,

@@ -23,16 +23,11 @@ class TextLink extends StatefulWidget {
     required this.label,
     required this.onPressed,
     super.key,
-    this.alignment = Alignment.center,
     this.tone,
   });
 
   final String label;
   final VoidCallback? onPressed;
-
-  /// Where the label sits inside its 44px-tall target. Right for a control
-  /// on a field's label line, centre for one on its own row.
-  final Alignment alignment;
 
   /// Overrides the brand colour. Used by the destructive links, which must
   /// not read as ordinary navigation.
@@ -61,20 +56,35 @@ class _TextLinkState extends State<TextLink> {
         onTapUp: (_) => setState(() => _held = false),
         onTapCancel: () => setState(() => _held = false),
         onTap: widget.onPressed,
-        child: Container(
+        // **A shrink-wrapping Row, not `Container(alignment:)`.** A Container
+        // with an alignment wraps its child in an Align, and an Align given
+        // loose constraints expands to fill them — which inside a Wrap means
+        // this link claims the entire line and pushes itself onto a row of
+        // its own. The min-size Row takes only the label's width; the
+        // ConstrainedBox still guarantees the 44×44 target §1.6 requires,
+        // and the Row centres the text inside it.
+        child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          alignment: widget.alignment,
-          child: AnimatedOpacity(
-            opacity: _held ? 0.55 : 1,
-            duration: const Duration(milliseconds: 120),
-            child: Text(
-              widget.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySmall
-                  .weighted(FontWeight.w700)
-                  .copyWith(color: color),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: AnimatedOpacity(
+                    opacity: _held ? 0.55 : 1,
+                    duration: const Duration(milliseconds: 120),
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall
+                          .weighted(FontWeight.w700)
+                          .copyWith(color: color),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

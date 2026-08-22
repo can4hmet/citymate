@@ -328,17 +328,20 @@ class OrDivider extends StatelessWidget {
     return Row(
       children: [
         rule(fadeLeft: true),
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: colors.textTertiary,
-              ),
+        // **Not Flexible.** A Flexible is a flex child, so the Row reserved
+        // it an equal third alongside the two Expanded rules; the label used
+        // only the ~50px it needed and the ~180px left over was dumped at
+        // the end of the row, shifting the label and both rules bodily left.
+        // As a plain child it takes its own width and the two rules split
+        // everything else evenly, which is what actually centres it.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            style: AppTextStyles.labelSmall.copyWith(
+              color: colors.textTertiary,
             ),
           ),
         ),

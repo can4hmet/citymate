@@ -333,6 +333,18 @@ class _NeonFieldState extends State<NeonField> with TickerProviderStateMixin {
                       // on would double-draw.
                       decoration: InputDecoration(
                         isDense: true,
+                        // **filled: false, explicitly.** The app's
+                        // InputDecorationTheme sets `filled: true` with a
+                        // white fill for the Material fields elsewhere in
+                        // the product, and an InputDecoration inherits every
+                        // property it does not name. What that painted was a
+                        // second, paler box inside the well this widget
+                        // draws — running from the leading icon to the
+                        // reveal toggle, which is exactly the shape of the
+                        // EditableText — and reading as a heavy inner
+                        // border nobody asked for.
+                        filled: false,
+                        fillColor: Colors.transparent,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -647,7 +659,7 @@ class _FieldSurfacePainter extends CustomPainter {
 
     // The wash. Ported from LeonKohli's `ui-input-highlight`: the whole box
     // brightens on focus, not just its edge.
-    final baseAlpha = enabled ? (isDark ? 0.45 : 0.62) : (isDark ? 0.22 : 0.4);
+    final baseAlpha = enabled ? (isDark ? 0.55 : 0.72) : (isDark ? 0.25 : 0.45);
     canvas.drawRRect(
       rrect,
       Paint()..color = fill.withValues(alpha: baseAlpha + 0.16 * focus),
@@ -668,13 +680,18 @@ class _FieldSurfacePainter extends CustomPainter {
         ? errorColor
         : isComplete
         ? successColor.withValues(alpha: 0.55)
-        : border.withValues(alpha: enabled ? 0.85 : 0.4);
+        : border.withValues(alpha: enabled ? 0.5 : 0.28);
 
+    // 1.0, and the resting alpha pulled well down. At 1.2px in full border
+    // colour the box read as a heavy outline rather than as a well, and with
+    // six of them on the sign-up form the card turned into a stack of
+    // rectangles. What separates a field from the card is mostly the fill;
+    // the edge only has to finish it.
     canvas.drawRRect(
-      rrect.deflate(0.6),
+      rrect.deflate(0.5),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
+        ..strokeWidth = 1
         ..color = restingBorder,
     );
 

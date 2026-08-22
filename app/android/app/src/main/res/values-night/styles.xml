@@ -15,5 +15,13 @@
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowBackground">?android:colorBackground</item>
+        <!-- Android paints a pale slab over any field it has just filled.
+             Every field in the auth flow declares autofillHints, because
+             §1.11 wants password managers to work, so every one of them is
+             a candidate. The inputs draw their own focus and fill states and
+             a platform rectangle on top of them belongs to a different
+             design; nulling the drawable keeps autofill working and takes
+             back the drawing. -->
+        <item name="android:autofilledHighlight">@null</item>
     </style>
 </resources>
