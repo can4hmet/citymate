@@ -1,4 +1,5 @@
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/components/controls/text_link.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
@@ -39,16 +40,7 @@ class AuthSwitchLink extends StatelessWidget {
           question,
           style: AppTextStyles.bodySmall.copyWith(color: colors.textSecondary),
         ),
-        TextButton(
-          onPressed: onPressed,
-          style: TextButton.styleFrom(
-            foregroundColor: colors.brand,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            minimumSize: const Size(44, 44),
-            textStyle: AppTextStyles.bodySmall.weighted(FontWeight.w800),
-          ),
-          child: Text(action),
-        ),
+        TextLink(label: action, onPressed: onPressed),
       ],
     );
   }

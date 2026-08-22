@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/routing/auth_redirect.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
+import 'package:citymate/design_system/components/controls/code_cells.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
+import 'package:citymate/design_system/components/controls/orbit_dots.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
+import 'package:citymate/design_system/components/controls/text_link.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -12,9 +16,7 @@ import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/domain/verification_purpose.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
-import 'package:citymate/features/auth/presentation/widgets/otp_field.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -67,6 +69,13 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
   Timer? _ticker;
   int _secondsLeft = 0;
   bool _isVerifying = false;
+
+  /// Set the instant the server accepts the code, and never cleared: the
+  /// screen is leaving. It runs the confirmation flush across the six cells
+  /// so the last thing the user sees is the code being accepted rather than
+  /// an abrupt route change (§1.5 — meaningful actions get a small
+  /// celebration, not a cut).
+  bool _isVerified = false;
   bool _isSending = false;
   bool _resent = false;
   AuthFailure? _failure;
@@ -133,6 +142,13 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
           );
       }
       if (!mounted) return;
+      setState(() => _isVerified = true);
+      // Long enough for the flush to cross all six cells and be read as an
+      // answer, short enough that nobody waiting to get in notices they
+      // waited. Aborted if the screen goes away first.
+      await Future<void>.delayed(const Duration(milliseconds: 520));
+      if (!mounted) return;
+
       // A reset ends in choosing a password, not in the app: the session
       // it just produced was reached without one, and leaving someone
       // inside on those terms is how a recovery link becomes a way in.
@@ -215,7 +231,7 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
 
     final resetting = widget.purpose == VerificationPurpose.passwordReset;
 
-    return AuthScaffold(
+    return AuthShell(
       title: resetting
           ? 'Kodu girin'
           : byEmail
@@ -234,7 +250,7 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
           context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
       children: [
         if (!hasDestination)
-          AppButton(
+          PulseButton(
             label: 'Giriş ekranına dön',
             onPressed: () => context.go(AppRoutes.signIn),
           )
@@ -270,30 +286,31 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
                 // Right where the mistake becomes visible. Someone who
                 // mistyped their number finds out on this screen, and the
                 // fix has to be here rather than two taps back.
-                TextButton(
+                TextLink(
+                  label: 'Değiştir',
                   onPressed: _isVerifying ? null : _changeDestination,
-                  child: const Text('Değiştir'),
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.space3),
           if (failure != null) ...[
-            AuthNotice(message: authFailureMessage(failure)),
+            FlashNotice(message: authFailureMessage(failure)),
             const SizedBox(height: AppSpacing.space3),
           ] else if (_resent) ...[
-            AuthNotice(
+            FlashNotice(
               message: byEmail
                   ? 'Yeni kod e-posta ile gönderildi.'
                   : 'Yeni kod SMS ile gönderildi.',
-              tone: AuthNoticeTone.success,
+              tone: FlashTone.success,
             ),
             const SizedBox(height: AppSpacing.space3),
           ],
-          OtpField(
+          CodeCells(
             controller: _code,
             enabled: !_isVerifying,
             hasError: failure is InvalidCodeFailure,
+            isVerified: _isVerified,
             onCompleted: _verify,
           ),
           const SizedBox(height: AppSpacing.space3),
@@ -304,14 +321,10 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colors.brand,
-                  ),
-                ),
+                // Not a CircularProgressIndicator: §1.2 rules out the
+                // spinning ring, and shrinking it to 16px does not make it a
+                // different thing.
+                OrbitDots(color: colors.brand, width: 34, height: 14),
                 const SizedBox(width: AppSpacing.space1),
                 Text(
                   'Kod doğrulanıyor…',
@@ -335,11 +348,11 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
               ),
             ),
           const SizedBox(height: AppSpacing.space3),
-          AppButton(
+          PulseButton(
             label: onCooldown
                 ? 'Yeni kod gönder ($_secondsLeft sn)'
                 : 'Yeni kod gönder',
-            variant: AppButtonVariant.secondary,
+            variant: PulseButtonVariant.secondary,
             isLoading: _isSending,
             onPressed: onCooldown || _isSending || _isVerifying
                 ? null
@@ -352,9 +365,9 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
           // to type is a dead end. Email only: an SMS has no link in it.
           if (byEmail && !resetting) ...[
             const SizedBox(height: AppSpacing.space1),
-            AppButton(
+            PulseButton(
               label: 'Bağlantıya tıkladım, giriş yapayım',
-              variant: AppButtonVariant.text,
+              variant: PulseButtonVariant.quiet,
               onPressed: _isVerifying
                   ? null
                   : () => context.go(

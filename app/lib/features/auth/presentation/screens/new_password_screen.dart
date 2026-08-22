@@ -1,7 +1,8 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
-import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
+import 'package:citymate/design_system/components/controls/neon_field.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -9,8 +10,7 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:citymate/features/auth/presentation/widgets/password_strength_meter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -93,7 +93,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
     final colors = context.colors;
     final failure = _failure;
 
-    return AuthScaffold(
+    return AuthShell(
       title: 'Yeni şifrenizi belirleyin',
       subtitle:
           'Kodu doğruladınız. Şimdi bundan sonra kullanacağınız şifreyi '
@@ -101,10 +101,11 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
       onBack: () => context.go(AppRoutes.signIn),
       children: [
         if (failure != null) ...[
-          AuthNotice(message: authFailureMessage(failure)),
+          FlashNotice(message: authFailureMessage(failure)),
           const SizedBox(height: AppSpacing.space3),
         ],
-        AppTextField(
+        NeonField(
+          key: const ValueKey('password'),
           label: 'Yeni şifre',
           leadingIcon: AppIcons.password,
           controller: _password,
@@ -168,7 +169,7 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
-        AppButton(
+        PulseButton(
           label: 'Şifremi güncelleyin',
           trailingIcon: AppIcons.proceed,
           isLoading: _isSubmitting,

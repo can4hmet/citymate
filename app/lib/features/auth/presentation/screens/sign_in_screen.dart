@@ -1,20 +1,18 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/routing/auth_redirect.dart';
-import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
-import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
+import 'package:citymate/design_system/components/controls/neon_field.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
+import 'package:citymate/design_system/components/controls/text_link.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
-import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/auth/presentation/widgets/alternative_sign_in.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_header_band.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,13 +27,13 @@ import 'package:go_router/go_router.dart';
 /// back there afterwards rather than dropping them on the home screen
 /// (§1.11).
 ///
-/// **Two fields, and nothing else stacked under them.** The screen used to
+/// **Two fields, and nothing else stacked under them.** This screen used to
 /// carry, below the submit button, an "or" rule, three method circles, a
 /// full-width "continue as guest" button and a switch-to-signup line: four
-/// separate ways out arranged vertically under the one way *in*. The guest
-/// door moved to the band's top-right corner, where an escape hatch belongs
+/// separate ways *out* arranged vertically under the one way *in*. The
+/// guest door moved to the top-right corner, where an escape hatch belongs
 /// and where it stops competing with the primary action, and the reset link
-/// moved onto the password field's own label. What is left below the button
+/// moved onto the password field's own label. What is left under the button
 /// is the three alternative methods and one line pointing at sign-up.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.returnTo});
@@ -57,12 +55,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   /// Set the first time submit is pressed on an incomplete form.
   ///
-  /// **The button is never disabled**, which is the same call sign-up
-  /// makes and for the same reason: a greyed-out primary action is the only
-  /// thing on the screen a person can press to ask "what am I missing", and
-  /// greying it out is refusing to answer. It also left this screen opening
-  /// with no filled control on it at all — the one thing the eye should
-  /// land on, rendered as a hollow outline. Pressing it names the empty
+  /// **The button is never disabled**, which is the call sign-up makes too
+  /// and for the same reason: a greyed-out primary action is the only thing
+  /// on the screen a person can press to ask "what am I missing", and
+  /// greying it out is refusing to answer. Pressing it names the empty
   /// field instead, on the field itself.
   bool _attempted = false;
   AuthFailure? _failure;
@@ -131,10 +127,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final failure = _failure;
     final cameFromGuard = widget.returnTo != null;
 
-    return AuthScaffold(
-      // Three routes running in and meeting one pin: the account is already
-      // out there and this screen is the arrival.
-      scene: AuthBandScene.arrival,
+    return AuthShell(
+      eyebrow: 'Hesabınız',
       title: cameFromGuard ? 'Önce giriş yapın' : 'Tekrar hoş geldiniz',
       subtitle: cameFromGuard
           ? 'Giriş yaptıktan sonra bıraktığınız yere dönersiniz.'
@@ -143,14 +137,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.home),
       // Only offered when the user arrived on their own. Someone sent here
-      // by a guard already chose the action that needs an account, so
-      // "keep looking around" would just return them to a wall.
+      // by a guard already chose the action that needs an account, so "keep
+      // looking around" would just return them to a wall.
       trailing: cameFromGuard
           ? null
-          : BandTextAction(
+          : BackdropTextAction(
               label: 'Misafir',
               icon: AppIcons.proceed,
-              onPressed: _isSubmitting ? null : () => context.go(AppRoutes.home),
+              onPressed: _isSubmitting
+                  ? null
+                  : () => context.go(AppRoutes.home),
             ),
       secondary: AlternativeSignIn(
         enabled: !_isSubmitting,
@@ -163,10 +159,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       ),
       children: [
         if (failure != null) ...[
-          AuthNotice(message: authFailureMessage(failure)),
-          const SizedBox(height: AppSpacing.space3),
+          FlashNotice(message: authFailureMessage(failure)),
+          const SizedBox(height: AppSpacing.space2 + 4),
         ],
-        AppTextField(
+        NeonField(
+          key: const ValueKey('email'),
           label: 'E-posta',
           hint: 'ornek@site.com',
           leadingIcon: AppIcons.mail,
@@ -185,7 +182,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           onSubmitted: (_) => _passwordFocus.requestFocus(),
         ),
         const SizedBox(height: AppSpacing.space2),
-        AppTextField(
+        NeonField(
+          key: const ValueKey('password'),
           label: 'Şifre',
           leadingIcon: AppIcons.password,
           controller: _password,
@@ -196,7 +194,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           errorText: _attempted && _password.text.isEmpty
               ? 'Şifrenizi girin.'
               : null,
-          labelAction: _InlineLink(
+          labelAction: TextLink(
+            alignment: Alignment.centerRight,
             label: 'Şifremi unuttum',
             onPressed: _isSubmitting
                 ? null
@@ -206,40 +205,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: AppSpacing.space3),
-        AppButton(
+        PulseButton(
           label: 'Giriş yapın',
           trailingIcon: AppIcons.proceed,
           isLoading: _isSubmitting,
           onPressed: _isSubmitting ? null : _submit,
         ),
       ],
-    );
-  }
-}
-
-/// A link sized to sit on a field's label line without making the line
-/// taller than a touch target.
-class _InlineLink extends StatelessWidget {
-  const _InlineLink({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: context.colors.brand,
-        // shrinkWrap plus an explicit 44 floor: Material's padded default
-        // would add 48px of tap target to a 21px line of text and undo the
-        // row this control was moved here to save.
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        minimumSize: const Size(44, 44),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1),
-        textStyle: AppTextStyles.bodySmall.weighted(FontWeight.w700),
-      ),
-      child: Text(label),
     );
   }
 }

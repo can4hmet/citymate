@@ -25,6 +25,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// notch of the Android font-size slider — not an extreme, just a setting
 /// plenty of people actually have on.
 void main() {
+  // Holds the code field's caret solid for the whole suite. It is the flag
+  // Flutter's own text cursor checks for exactly this reason: a blink is an
+  // animation with no end, and `pumpAndSettle` on a screen showing one waits
+  // until it times out rather than settling. See CodeCells._mayBlink.
+  EditableText.debugDeterministicCursor = true;
+
   const sizes = <String, Size>{
     'small phone': Size(320, 568),
     'tall phone': Size(412, 915),

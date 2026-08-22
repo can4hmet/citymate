@@ -1,6 +1,7 @@
 import 'package:citymate/core/routing/app_routes.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
-import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
+import 'package:citymate/design_system/components/controls/neon_field.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
@@ -13,9 +14,7 @@ import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/auth/presentation/widgets/alternative_sign_in.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_header_band.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:citymate/features/auth/presentation/widgets/consent_section.dart';
 import 'package:citymate/features/auth/presentation/widgets/password_strength_meter.dart';
@@ -145,10 +144,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   Widget build(BuildContext context) {
     final failure = _failure;
 
-    return AuthScaffold(
+    return AuthShell(
       // Two settled lines and a third being laid down beside them. The
       // network is gaining something, which is what this screen does.
-      scene: AuthBandScene.newRoute,
       title: 'Hesabınızı oluşturun',
       subtitle:
           'Yorumlarınız, favorileriniz ve randevularınız hesabınıza bağlı '
@@ -169,21 +167,22 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       footnote: const SecurityNote(),
       children: [
         if (failure != null) ...[
-          AuthNotice(message: authFailureMessage(failure)),
+          FlashNotice(message: authFailureMessage(failure)),
           // The one failure with a working way out: the account exists, so
           // offer the door rather than leaving the message to be read and
           // acted on by hand.
           if (failure is EmailAlreadyRegisteredFailure) ...[
             const SizedBox(height: AppSpacing.space1 + AppSpacing.half),
-            AppButton(
+            PulseButton(
               label: 'Giriş yapın',
-              variant: AppButtonVariant.secondary,
+              variant: PulseButtonVariant.secondary,
               onPressed: _goToSignIn,
             ),
           ],
           const SizedBox(height: AppSpacing.space3),
         ],
-        AppTextField(
+        NeonField(
+          key: const ValueKey('name'),
           label: 'Adınız',
           leadingIcon: AppIcons.person,
           hint: 'Ayşe Yılmaz',
@@ -196,7 +195,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           onSubmitted: (_) => _emailFocus.requestFocus(),
         ),
         const SizedBox(height: AppSpacing.space1 + AppSpacing.half),
-        AppTextField(
+        NeonField(
+          key: const ValueKey('email'),
           label: 'E-posta',
           hint: 'ornek@site.com',
           leadingIcon: AppIcons.mail,
@@ -210,7 +210,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           onSubmitted: (_) => _passwordFocus.requestFocus(),
         ),
         const SizedBox(height: AppSpacing.space1 + AppSpacing.half),
-        AppTextField(
+        NeonField(
+          key: const ValueKey('password'),
           label: 'Şifre',
           leadingIcon: AppIcons.password,
           controller: _password,
@@ -231,7 +232,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           onRequiredChanged: (v) => setState(() => _acceptedRequired = v),
         ),
         const SizedBox(height: AppSpacing.space2),
-        AppButton(
+        PulseButton(
           label: 'Hesap oluşturun',
           trailingIcon: AppIcons.proceed,
           isLoading: _isSubmitting,

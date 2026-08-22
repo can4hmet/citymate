@@ -1,7 +1,8 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
-import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
+import 'package:citymate/design_system/components/controls/neon_field.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -10,9 +11,7 @@ import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_header_band.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:citymate/features/auth/presentation/widgets/consent_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -96,10 +95,9 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
     final colors = context.colors;
     final failure = _failure;
 
-    return AuthScaffold(
+    return AuthShell(
       // The same arrival scene sign-in uses: a different door into the same
       // account, not a different kind of screen.
-      scene: AuthBandScene.arrival,
       title: 'Telefonla devam edin',
       subtitle:
           'Numaranıza altı haneli bir kod göndereceğiz. Hesabınız yoksa '
@@ -108,10 +106,11 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
           context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
       children: [
         if (failure != null) ...[
-          AuthNotice(message: authFailureMessage(failure)),
+          FlashNotice(message: authFailureMessage(failure)),
           const SizedBox(height: AppSpacing.space3),
         ],
-        AppTextField(
+        NeonField(
+          key: const ValueKey('phone'),
           label: 'Telefon',
           hint: '0555 111 22 33',
           leadingIcon: AppIcons.phone,
@@ -130,7 +129,8 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: AppSpacing.space1 + 4),
-        AppTextField(
+        NeonField(
+          key: const ValueKey('name'),
           label: 'Adınız',
           hint: 'İlk kez giriyorsanız',
           leadingIcon: AppIcons.person,
@@ -166,7 +166,7 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
           onRequiredChanged: (value) => setState(() => _accepted = value),
         ),
         const SizedBox(height: AppSpacing.space2),
-        AppButton(
+        PulseButton(
           label: 'Kod gönderin',
           trailingIcon: AppIcons.proceed,
           isLoading: _isSubmitting,
@@ -176,9 +176,9 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
           onPressed: _isSubmitting ? null : _submit,
         ),
         const SizedBox(height: AppSpacing.space2),
-        AppButton(
+        PulseButton(
           label: 'E-posta ile devam edin',
-          variant: AppButtonVariant.text,
+          variant: PulseButtonVariant.quiet,
           onPressed: _isSubmitting
               ? null
               : () => context.canPop()

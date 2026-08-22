@@ -786,7 +786,8 @@ class _NetworkMapState extends State<_NetworkMap> {
               child: CustomPaint(
                 painter: _Network(
                   routes: [
-                    for (final route in _routes) (route.colour(lines), route.path),
+                    for (final route in _routes)
+                      (route.colour(lines), route.path),
                   ],
                   selected: _selected,
                   ground: dark ? colors.hairline : colors.border,

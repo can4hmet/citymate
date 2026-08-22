@@ -1,7 +1,7 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/cards/app_card.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/components/navigation/app_top_bar.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
@@ -82,9 +82,9 @@ class AccountScreen extends ConsumerWidget {
                   context.push(AppRoutes.legalDocumentPath(document.id)),
             ),
           const SizedBox(height: AppSpacing.space4),
-          AppButton(
+          PulseButton(
             label: 'Çıkış yap',
-            variant: AppButtonVariant.secondary,
+            variant: PulseButtonVariant.secondary,
             leadingIcon: AppIcons.signOut,
             onPressed: () => _confirmSignOut(context, ref),
           ),

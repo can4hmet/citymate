@@ -1,6 +1,6 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/tokens/app_radii.dart';
+import 'package:citymate/design_system/components/controls/mark_checkbox.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
@@ -172,58 +172,35 @@ class _ConsentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final enabled = onChanged != null;
 
-    return Semantics(
-      checked: value,
-      enabled: enabled,
-      label: semanticLabel,
-      // The text contains tappable links, so the row itself must not be
-      // one big button — that would swallow the links. Only the checkbox
-      // toggles, and the label is read out by Semantics instead.
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 44,
-            height: 44,
-            // Left-aligned inside the 44x44 target rather than centred. A
-            // centred 22px box starts 11px in, which pushed the whole
-            // consent block off the left edge every other control on the
-            // form sits on — small, but it is the kind of misalignment that
-            // makes a screen look assembled rather than designed.
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: Checkbox(
-                  value: value,
-                  onChanged: enabled ? (v) => onChanged!(v ?? false) : null,
-                  side: BorderSide(
-                    color: hasError ? colors.error : colors.border,
-                    width: 1.5,
-                  ),
-                  activeColor: colors.brand,
-                  checkColor: colors.onBrand,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadii.small / 2),
-                  ),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-              ),
-            ),
+    // The text contains tappable links, so the row itself must not be one
+    // big button — that would swallow the links. Only the box toggles, and
+    // MarkCheckbox carries the label for a screen reader.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Pulled 10px left so the 24px box inside the 44px target lines up
+        // with the left edge every other control on the form sits on. A
+        // centred target starts the box 10px in, which is small and is
+        // exactly the kind of misalignment that makes a screen look
+        // assembled rather than designed.
+        Transform.translate(
+          offset: const Offset(-10, -10),
+          child: MarkCheckbox(
+            value: value,
+            onChanged: enabled ? onChanged : null,
+            hasError: hasError,
+            semanticLabel: semanticLabel,
           ),
-          const SizedBox(width: AppSpacing.space1),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.space1 + 3),
-              child: ExcludeSemantics(child: content),
-            ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.half),
+            child: ExcludeSemantics(child: content),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

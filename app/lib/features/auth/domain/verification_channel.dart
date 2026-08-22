@@ -6,7 +6,8 @@
 /// verifies it and the two sentences around it.
 enum VerificationChannel {
   email,
-  phone;
+  phone
+  ;
 
   /// The value carried in the route, so a deep link is readable and does
   /// not depend on the enum's declaration order.

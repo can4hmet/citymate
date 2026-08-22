@@ -2,7 +2,8 @@ import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
+import 'package:citymate/design_system/components/controls/mark_checkbox.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
@@ -22,6 +23,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// action returns the user to where they were, and no failure message
 /// distinguishes a registered address from an unknown one.
 void main() {
+  // Holds the code field's caret solid for the whole suite. It is the flag
+  // Flutter's own text cursor checks for exactly this reason: a blink is an
+  // animation with no end, and `pumpAndSettle` on a screen showing one waits
+  // until it times out rather than settling. See CodeCells._mayBlink.
+  EditableText.debugDeterministicCursor = true;
+
   late FakeAuthRepository auth;
 
   Future<void> pumpApp(
@@ -120,7 +127,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     // Back on the guarded screen, not dumped on the home screen.
@@ -139,7 +146,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, email);
       await tester.enterText(find.byType(TextField).last, password);
       await tester.pump();
-      await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
+      await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
       await tester.pumpAndSettle();
 
       return tester.widgetList<Text>(find.textContaining('hatalı')).first.data!;
@@ -170,7 +177,7 @@ void main() {
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
 
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     expect(
@@ -192,10 +199,10 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
@@ -228,7 +235,7 @@ void main() {
     // marketing consent is asked for in Ayarlar → Bildirimler instead —
     // where it can be withdrawn as easily as it is given, and where the
     // person has seen what the app actually sends.
-    expect(find.byType(Checkbox), findsOneWidget);
+    expect(find.byType(MarkCheckbox), findsOneWidget);
     expect(find.textContaining('Kampanya'), findsNothing);
   });
 
@@ -266,7 +273,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'kimse@example.com');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Sıfırlama kodu gönder'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Sıfırlama kodu gönder'));
     await tester.pumpAndSettle();
 
     // **A deliberate exception to §1.11's enumeration rule, decided by the
@@ -276,7 +283,7 @@ void main() {
     // guess cannot be told apart from an unknown user.
     expect(find.textContaining('kayıtlı bir hesap bulamadık'), findsOneWidget);
     expect(
-      find.widgetWithText(AppButton, 'Bu adresle kayıt olun'),
+      find.widgetWithText(PulseButton, 'Bu adresle kayıt olun'),
       findsOneWidget,
     );
     expect(auth.sentCodes, isEmpty, reason: 'nothing to send, nothing sent');
@@ -292,7 +299,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Sıfırlama kodu gönder'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Sıfırlama kodu gönder'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('kayıtlı bir hesap bulamadık'), findsNothing);
@@ -347,9 +354,9 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     // A wrong code is refused and the field is cleared, so the next
@@ -388,9 +395,9 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     expect(find.text('E-postanızı doğrulayın'), findsNothing);
@@ -422,20 +429,20 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     // Leave without verifying — the back arrow is the way out, and
     // pushReplacement means it lands on sign-in rather than on a sign-up
     // form for an account that now exists.
-    await tester.tap(find.byTooltip('Geri'));
+    await tester.tap(find.bySemanticsLabel('Geri'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
@@ -461,7 +468,7 @@ void main() {
     // account, so §12 applies to it exactly as it does to the email form.
     await tester.enterText(find.byType(TextField).first, '0555 111 22 33');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Kod gönderin'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Kod gönderin'));
     await tester.pumpAndSettle();
     expect(
       find.text('Devam edebilmek için bu onay gereklidir.'),
@@ -469,11 +476,11 @@ void main() {
     );
     expect(auth.sentCodes, isEmpty, reason: 'no code before consent');
 
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(1), 'Zeynep Kaya');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Kod gönderin'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Kod gönderin'));
     await tester.pumpAndSettle();
 
     // However the number was typed, it reaches the provider in E.164.
@@ -503,9 +510,9 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, '0212 111 22 33');
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Kod gönderin'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Kod gönderin'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Cep telefonu numaranızı girin'), findsWidgets);
@@ -536,10 +543,10 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Sıfırlama kodu gönder'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Sıfırlama kodu gönder'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(AppButton, 'Kodu girin'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Kodu girin'));
     await tester.pumpAndSettle();
     expect(find.text('Kodu girin'), findsWidgets);
 
@@ -556,7 +563,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'YeniSifre2026');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Şifremi güncelleyin'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Şifremi güncelleyin'));
     await tester.pumpAndSettle();
 
     // Ticked by default, so the other sessions are gone (§1.11) and this
@@ -618,15 +625,15 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), 'ayse@example.com');
     await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(MarkCheckbox).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
     // Not a support code. The message names the reason and the button
     // beside it does the thing the reason implies.
     expect(find.textContaining('hesap zaten var'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, 'Giriş yapın'), findsOneWidget);
+    expect(find.widgetWithText(PulseButton, 'Giriş yapın'), findsOneWidget);
     expect(auth.accountCount, 1, reason: 'no second account was created');
   });
 
@@ -644,7 +651,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ayşe Yılmaz'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(AppButton, 'Çıkış yap'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Çıkış yap'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Çıkış yap'));
     await tester.pumpAndSettle();
@@ -688,7 +695,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);

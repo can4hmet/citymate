@@ -1,7 +1,8 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
-import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
+import 'package:citymate/design_system/components/controls/neon_field.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -11,8 +12,7 @@ import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/domain/verification_purpose.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
-import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +97,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final colors = context.colors;
     final failure = _failure;
 
-    return AuthScaffold(
+    return AuthShell(
       title: _isSent ? 'Kod gönderildi' : 'Şifrenizi mi unuttunuz?',
       subtitle: _isSent
           // No hedge any more: this screen checks first and says so when
@@ -112,10 +112,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
       children: [
         if (failure != null) ...[
-          AuthNotice(message: authFailureMessage(failure)),
+          FlashNotice(message: authFailureMessage(failure)),
           const SizedBox(height: AppSpacing.space3),
         ] else if (_unregistered) ...[
-          const AuthNotice(
+          const FlashNotice(
             message:
                 'Bu e-posta adresine kayıtlı bir hesap bulamadık. Adresi '
                 'kontrol edin ya da bu adresle kayıt olun.',
@@ -145,7 +145,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           // reset ended nowhere the app could see, so a forgotten password
           // could not actually be changed. The code is typed into the
           // screen this button opens.
-          AppButton(
+          PulseButton(
             label: 'Kodu girin',
             trailingIcon: AppIcons.proceed,
             onPressed: () => context.push(
@@ -157,19 +157,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.space2),
-          AppButton(
+          PulseButton(
             label: 'Başka bir adres deneyin',
-            variant: AppButtonVariant.text,
+            variant: PulseButtonVariant.quiet,
             onPressed: () => setState(() => _isSent = false),
           ),
           const SizedBox(height: AppSpacing.half),
-          AppButton(
+          PulseButton(
             label: 'Giriş ekranına dön',
-            variant: AppButtonVariant.text,
+            variant: PulseButtonVariant.quiet,
             onPressed: () => context.go(AppRoutes.signIn),
           ),
         ] else ...[
-          AppTextField(
+          NeonField(
+            key: const ValueKey('email'),
             label: 'E-posta',
             controller: _email,
             keyboardType: TextInputType.emailAddress,
@@ -182,21 +183,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
           const SizedBox(height: AppSpacing.space3),
           if (_unregistered) ...[
-            AppButton(
+            PulseButton(
               label: 'Bu adresle kayıt olun',
               trailingIcon: AppIcons.proceed,
               onPressed: () => context.push(AppRoutes.signUp),
             ),
             const SizedBox(height: AppSpacing.space2),
           ],
-          AppButton(
+          PulseButton(
             // Steps aside when there is no account to reset: two filled
             // buttons stacked read as two equal choices, and here they are
             // not — signing up is the way forward, retrying the reset only
             // makes sense after fixing a typo.
             variant: _unregistered
-                ? AppButtonVariant.secondary
-                : AppButtonVariant.primary,
+                ? PulseButtonVariant.secondary
+                : PulseButtonVariant.primary,
             label: 'Sıfırlama kodu gönder',
             isLoading: _isSubmitting,
             onPressed: validateEmail(_email.text) == null && !_isSubmitting

@@ -25,6 +25,13 @@ dependencies:
   # until the auth-flow increment.
   supabase_flutter: ^2.10.4
 
+  # The auth backdrop plays a looping clip rather than drawing one. Pinned
+  # below 2.12 on purpose: 2.12.0 raised its floor to Dart ^3.12 / Flutter
+  # >=3.44 and this project is on 3.10.3 / 3.38.4, so `^2.11.1` would
+  # resolve to a version that cannot build here. CLAUDE.md §1.4 — the newest
+  # release is not automatically the right one.
+  video_player: '>=2.11.1 <2.12.0'
+
 dev_dependencies:
   custom_lint: ^0.8.1
   flutter_test:
@@ -58,6 +65,13 @@ flutter:
     # before release.
     - assets/city/plan.jpg
     - assets/city/skyline.png
+    # The auth backdrop, one clip per theme. Both are 6s and loop
+    # seamlessly; the player picks by Theme.brightness and swaps when the
+    # user changes theme mid-flow. They are the heaviest assets in the
+    # bundle (~3 MB together) and they earn it by being the only thing on
+    # the auth screens that moves on its own.
+    - assets/backdrop/ambient_dark.mp4
+    - assets/backdrop/ambient_light.mp4
     # The identity-provider marks, taken from each owner's own assets:
     # Google's sign-in G from developers.google.com, Apple's from the
     # Simple Icons set. Drawn approximations were the first attempt and

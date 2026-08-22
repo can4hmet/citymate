@@ -15,7 +15,8 @@ enum VerificationPurpose {
 
   /// A forgotten password. Verifying gives a session just long enough to
   /// set a new one.
-  passwordReset;
+  passwordReset
+  ;
 
   String get wireValue => switch (this) {
     VerificationPurpose.signUp => 'kayit',

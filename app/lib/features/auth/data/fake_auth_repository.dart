@@ -376,7 +376,8 @@ class FakeAuthRepository implements AuthRepository {
     // Newest decision wins, exactly as the newest ledger row does on the
     // server. Falls back to what sign-up recorded, which is what the real
     // trigger writes for an account nobody has changed since.
-    return _marketingLedger[email] ?? recordedConsents[email]?.marketing ??
+    return _marketingLedger[email] ??
+        recordedConsents[email]?.marketing ??
         false;
   }
 
