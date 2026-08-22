@@ -12,18 +12,28 @@ import 'package:go_router/go_router.dart';
 ///
 /// §12 sets the shape of this and it is not cosmetic:
 ///
-/// * Mandatory consents (Terms, Privacy, KVKK notice) and optional ones
-///   (marketing) are **collected separately**, and agreeing to one is
-///   never wired to the other. Bundling them is precisely what makes a
-///   marketing consent legally worthless.
 /// * **No box arrives ticked.** Consent has to be an act.
 /// * Every referenced document is **openable from here**, before agreeing.
+///
+/// **The optional marketing box is not here, and its absence is the point
+/// §12 was making.** The rule is that mandatory and optional consents are
+/// collected *separately* — it never required both to be collected on the
+/// same screen, and putting them side by side is the closest a form can
+/// get to bundling them without actually doing it: two identical
+/// checkboxes, one blocking the button and one not, read as one wall of
+/// consent to tick through.
+///
+/// There is also nothing to consent to yet. Campaign notifications are a
+/// later version (§14), and §4 already puts their switch in Ayarlar →
+/// Bildirimler, where the person can answer once they have seen what the
+/// app sends them and where they can withdraw it just as easily. Asking on
+/// the account form buys a permission the product cannot use, at the
+/// moment someone is least able to judge it. Sign-up records the consent
+/// as not given; the switch is the only place it is ever turned on.
 class ConsentSection extends StatefulWidget {
   const ConsentSection({
     required this.acceptedRequired,
-    required this.acceptedMarketing,
     required this.onRequiredChanged,
-    required this.onMarketingChanged,
     super.key,
     this.enabled = true,
     this.showRequiredError = false,
@@ -34,11 +44,7 @@ class ConsentSection extends StatefulWidget {
   /// into three checkboxes would imply a choice that does not exist.
   final bool acceptedRequired;
 
-  /// Separate, freely given, and refusable with no effect on anything else.
-  final bool acceptedMarketing;
-
   final ValueChanged<bool> onRequiredChanged;
-  final ValueChanged<bool> onMarketingChanged;
   final bool enabled;
 
   /// Set after a submit attempt with the mandatory box unticked.
@@ -117,20 +123,6 @@ class _ConsentSectionState extends State<ConsentSection> {
               style: AppTextStyles.bodySmall.copyWith(color: colors.error),
             ),
           ),
-        const SizedBox(height: AppSpacing.space1),
-        _ConsentTile(
-          value: widget.acceptedMarketing,
-          onChanged: widget.enabled ? widget.onMarketingChanged : null,
-          hasError: false,
-          semanticLabel: 'Kampanya bildirimleri istiyorum. İsteğe bağlı.',
-          content: Text(
-            'Kampanya bildirimleri istiyorum (isteğe bağlı)',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: colors.textSecondary,
-              height: 1.5,
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -139,8 +131,15 @@ class _ConsentSectionState extends State<ConsentSection> {
     final colors = context.colors;
     return TextSpan(
       text: label,
-      style: AppTextStyles.body
-          .weighted(FontWeight.w800)
+      // **Same size and one weight step up, not two.** These were set at
+      // `body` w800 inside a `bodySmall` w500 sentence: a point larger and
+      // three weights heavier than the words around them, which on a dark
+      // sheet turned the consent block into three bold slabs with "'ni
+      // kabul ediyorum" trailing off in grey. A link has to be findable,
+      // not louder than the sentence containing it — and mismatched sizes
+      // inside one paragraph also break the baseline.
+      style: AppTextStyles.bodySmall
+          .weighted(FontWeight.w700)
           .copyWith(
             color: colors.textPrimary,
             decoration: TextDecoration.underline,

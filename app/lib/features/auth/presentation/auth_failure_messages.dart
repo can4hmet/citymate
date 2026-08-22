@@ -14,8 +14,20 @@ String authFailureMessage(AuthFailure failure) => switch (failure) {
   InvalidCredentialsFailure() =>
     'E-posta veya şifre hatalı. Lütfen kontrol edip tekrar deneyin.',
   EmailNotConfirmedFailure() =>
-    'Bu e-posta adresi henüz doğrulanmamış. Gelen kutunuzdaki bağlantıya '
-        'tıklayın.',
+    'Bu e-posta adresi henüz doğrulanmamış. Size gönderdiğimiz kodu girin.',
+  InvalidCodeFailure() =>
+    'Kod hatalı ya da süresi dolmuş. Yeni bir kod isteyebilirsiniz.',
+  // The advice names the one method that always works. An earlier version
+  // offered "e-posta veya telefon", which on the phone screen recommended
+  // the thing that had just failed.
+  ProviderUnavailableFailure(:final provider) =>
+    '$provider ile giriş şu anda kullanılamıyor. E-posta ve şifrenizle '
+        'devam edebilirsiniz.',
+  EmailAlreadyRegisteredFailure() =>
+    'Bu e-posta adresiyle bir hesap zaten var. Giriş yapabilir ya da '
+        'şifrenizi sıfırlayabilirsiniz.',
+  InvalidEmailFailure() =>
+    'Bu e-posta adresi geçerli görünmüyor. Yazdığınızı kontrol edin.',
   WeakPasswordFailure() =>
     'Bu şifre yeterince güçlü değil. Aşağıdaki kuralların hepsini '
         'karşıladığından emin olun.',

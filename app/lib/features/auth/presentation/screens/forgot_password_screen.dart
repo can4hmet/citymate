@@ -2,10 +2,13 @@ import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/inputs/app_text_field.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/verification_channel.dart';
+import 'package:citymate/features/auth/domain/verification_purpose.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
@@ -35,6 +38,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   bool _isSubmitting = false;
   bool _isSent = false;
+
+  /// Set when the address turned out to have no account. Cleared on the
+  /// next keystroke — a typo is the likeliest reason it is set, so the fix
+  /// is to keep typing.
+  bool _unregistered = false;
   AuthFailure? _failure;
 
   @override
@@ -50,10 +58,28 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     setState(() {
       _isSubmitting = true;
       _failure = null;
+      _unregistered = false;
     });
 
     try {
-      await ref.read(authRepositoryProvider).sendPasswordReset(_email.text);
+      final repository = ref.read(authRepositoryProvider);
+
+      // **This screen tells the truth about whether the address is
+      // registered, and it is the only one that does.** The safe wording
+      // — "if an account exists, a code is on its way" — costs a real
+      // person a real thing: mistype your address and you wait for a
+      // message that was never sent, with no way to find out. The trade
+      // was made deliberately (see AuthRepository.isEmailRegistered);
+      // sign-in stays vague so a password guess is still indistinguishable
+      // from an unknown user.
+      final registered = await repository.isEmailRegistered(_email.text);
+      if (!mounted) return;
+      if (!registered) {
+        setState(() => _unregistered = true);
+        return;
+      }
+
+      await repository.sendPasswordReset(_email.text);
       if (!mounted) return;
       setState(() => _isSent = true);
     } on AuthFailure catch (failure) {
@@ -72,17 +98,28 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
     final failure = _failure;
 
     return AuthScaffold(
-      title: _isSent ? 'Bağlantı gönderildi' : 'Şifrenizi mi unuttunuz?',
+      title: _isSent ? 'Kod gönderildi' : 'Şifrenizi mi unuttunuz?',
       subtitle: _isSent
-          ? 'Bu adrese ait bir hesap varsa, şifre sıfırlama bağlantısını '
-                'gönderdik. Bağlantı 1 saat boyunca geçerlidir.'
-          : 'E-posta adresinizi girin, şifrenizi sıfırlamanız için bir '
-                'bağlantı gönderelim.',
+          // No hedge any more: this screen checks first and says so when
+          // there is no account, so "if an account exists" would be the
+          // one uncertain sentence on a screen that just resolved the
+          // uncertainty.
+          ? 'Altı haneli sıfırlama kodunu gönderdik. Kod 1 saat boyunca '
+                'geçerlidir.'
+          : 'E-posta adresinizi girin, şifrenizi sıfırlamanız için bir kod '
+                'gönderelim.',
       onBack: () =>
           context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
       children: [
         if (failure != null) ...[
           AuthNotice(message: authFailureMessage(failure)),
+          const SizedBox(height: AppSpacing.space3),
+        ] else if (_unregistered) ...[
+          const AuthNotice(
+            message:
+                'Bu e-posta adresine kayıtlı bir hesap bulamadık. Adresi '
+                'kontrol edin ya da bu adresle kayıt olun.',
+          ),
           const SizedBox(height: AppSpacing.space3),
         ],
         if (_isSent) ...[
@@ -94,23 +131,42 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ),
           const SizedBox(height: AppSpacing.space2),
           Text(
-            'E-posta gelmezse spam klasörünü kontrol edin. Adresi yanlış '
-            'yazdıysanız geri dönüp tekrar deneyebilirsiniz.',
+            'E-posta birkaç dakika içinde gelmezse spam klasörünü kontrol '
+            'edin.',
             style: AppTextStyles.bodySmall.copyWith(
               color: colors.textTertiary,
               height: 1.5,
             ),
           ),
           const SizedBox(height: AppSpacing.space3),
+          // **The way on, not just an acknowledgement.** This screen used
+          // to end here: a sentence saying a link had been sent and a
+          // button back to sign-in. The link went to a browser and the
+          // reset ended nowhere the app could see, so a forgotten password
+          // could not actually be changed. The code is typed into the
+          // screen this button opens.
           AppButton(
-            label: 'Giriş ekranına dön',
-            onPressed: () => context.go(AppRoutes.signIn),
+            label: 'Kodu girin',
+            trailingIcon: AppIcons.proceed,
+            onPressed: () => context.push(
+              AppRoutes.verifyCodePath(
+                channel: VerificationChannel.email.wireValue,
+                destination: _email.text.trim(),
+                purpose: VerificationPurpose.passwordReset.wireValue,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.space2),
           AppButton(
             label: 'Başka bir adres deneyin',
             variant: AppButtonVariant.text,
             onPressed: () => setState(() => _isSent = false),
+          ),
+          const SizedBox(height: AppSpacing.half),
+          AppButton(
+            label: 'Giriş ekranına dön',
+            variant: AppButtonVariant.text,
+            onPressed: () => context.go(AppRoutes.signIn),
           ),
         ] else ...[
           AppTextField(
@@ -121,12 +177,27 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             autofillHints: const [AutofillHints.email],
             validator: validateEmail,
             autofocus: true,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() => _unregistered = false),
             onSubmitted: (_) => _submit(),
           ),
           const SizedBox(height: AppSpacing.space3),
+          if (_unregistered) ...[
+            AppButton(
+              label: 'Bu adresle kayıt olun',
+              trailingIcon: AppIcons.proceed,
+              onPressed: () => context.push(AppRoutes.signUp),
+            ),
+            const SizedBox(height: AppSpacing.space2),
+          ],
           AppButton(
-            label: 'Sıfırlama bağlantısı gönder',
+            // Steps aside when there is no account to reset: two filled
+            // buttons stacked read as two equal choices, and here they are
+            // not — signing up is the way forward, retrying the reset only
+            // makes sense after fixing a typo.
+            variant: _unregistered
+                ? AppButtonVariant.secondary
+                : AppButtonVariant.primary,
+            label: 'Sıfırlama kodu gönder',
             isLoading: _isSubmitting,
             onPressed: validateEmail(_email.text) == null && !_isSubmitting
                 ? _submit

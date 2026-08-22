@@ -19,7 +19,24 @@ abstract final class AppRoutes {
   static const String signIn = '/giris';
   static const String signUp = '/kayit';
   static const String forgotPassword = '/sifremi-unuttum';
-  static const String verifyEmail = '/eposta-dogrula';
+
+  /// Phone entry. One screen for both signing in and signing up: with no
+  /// password to set there is nothing to tell the two apart, and the code
+  /// screen after it is the same either way.
+  static const String phoneSignIn = '/telefon';
+
+  /// Six-digit code entry, for whichever channel sent it.
+  static const String verifyCode = '/dogrula';
+
+  /// The end of the reset flow.
+  ///
+  /// **Guarded, not an auth screen.** Verifying a reset code produces a
+  /// session, so whoever reaches this is signed in — and the guard sends
+  /// signed-in users *away* from auth screens, which would have bounced
+  /// them into the app before they had set a password. Listing it as
+  /// guarded says the true thing instead: it needs an account, and a guest
+  /// who types the URL is sent to sign-in.
+  static const String newPassword = '/sifre-yenile';
 
   /// Requires an account. Guests reaching it are sent to [signIn] and
   /// returned here afterwards.
@@ -37,13 +54,33 @@ abstract final class AppRoutes {
 
   static String legalDocumentPath(String documentId) => '/hukuki/$documentId';
 
-  /// The address is carried as a query parameter so the verify screen can
-  /// say which inbox to check and can offer to resend to it. It is display
-  /// and resend input only — never a claim about who the user is.
-  static const String emailParam = 'eposta';
+  /// Where the code went — an address or an E.164 number — carried so the
+  /// verify screen can name it and offer to resend to it. Display and
+  /// resend input only; never a claim about who the user is.
+  static const String destinationParam = 'hedef';
 
-  static String verifyEmailPathFor(String email) =>
-      '$verifyEmail?$emailParam=${Uri.encodeQueryComponent(email)}';
+  /// Which channel sent the code, so one screen can serve both.
+  static const String channelParam = 'kanal';
+
+  /// Why the code was sent — activating an account or resetting a
+  /// password. The screen looks the same; the endpoint behind it does not.
+  static const String purposeParam = 'amac';
+
+  static String verifyCodePath({
+    required String channel,
+    required String destination,
+    String? purpose,
+    String? returnTo,
+  }) {
+    final query = <String>[
+      '$channelParam=$channel',
+      '$destinationParam=${Uri.encodeQueryComponent(destination)}',
+      if (purpose != null) '$purposeParam=$purpose',
+      if (returnTo != null && returnTo.isNotEmpty)
+        '$returnToParam=${Uri.encodeQueryComponent(returnTo)}',
+    ];
+    return '$verifyCode?${query.join('&')}';
+  }
 
   /// The query parameter carrying "where the user was heading" through the
   /// sign-in detour. Named once here so the guard and the screens cannot
@@ -57,5 +94,5 @@ abstract final class AppRoutes {
   /// is the right default for this product: §1.11 says a visitor explores
   /// freely and is only stopped at the moment they try to review, book or
   /// favourite something.
-  static const Set<String> guarded = {account};
+  static const Set<String> guarded = {account, newPassword};
 }

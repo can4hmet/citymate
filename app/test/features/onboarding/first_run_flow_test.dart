@@ -4,6 +4,7 @@ import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
+import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,7 +82,7 @@ void main() {
   }
 
   Future<void> reachChoice(WidgetTester tester) async {
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
     }
     await startFromLastSlide(tester);
@@ -119,7 +120,11 @@ void main() {
 
     expect(find.textContaining('Tek şehir'), findsOneWidget);
 
-    for (final next in ['Nasıl gideceğinizi', 'İnternetsiz de']) {
+    for (final next in [
+      'Nasıl gideceğinizi',
+      'İnternetsiz de',
+      'Pusula bulsun',
+    ]) {
       await tester.drag(find.byType(PageView), const Offset(-400, 0));
       await tester.pumpAndSettle();
       expect(find.textContaining(next), findsOneWidget);
@@ -150,8 +155,11 @@ void main() {
     // for a moment.
     expect(startOpacity(), 0);
 
-    await swipe(tester);
-    expect(startOpacity(), 0);
+    // Every slide but the last: still no way on but the gesture.
+    for (var i = 0; i < onboardingSlides.length - 2; i++) {
+      await swipe(tester);
+      expect(startOpacity(), 0);
+    }
 
     // The last slide does carry one — but not immediately. Stepped by
     // hand rather than settled: pumpAndSettle runs the clock forward
@@ -175,7 +183,7 @@ void main() {
       'on', (tester) async {
     await pumpFreshInstall(tester);
 
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
     }
     await startFromLastSlide(tester);
@@ -212,7 +220,7 @@ void main() {
     // is actually made.
     expect(prefs.getString('theme_mode'), isNull);
 
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
     }
     await startFromLastSlide(tester);
@@ -239,7 +247,7 @@ void main() {
       'denial cannot dead-end it', (tester) async {
     await pumpFreshInstall(tester);
 
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
     }
     await startFromLastSlide(tester);
@@ -316,5 +324,51 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Tek şehir'), findsNothing);
+  });
+
+  testWidgets('a returning user never sees a frame of the flow — not even '
+      'through the launch portal', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
+    final prefs = await SharedPreferences.getInstance();
+    final auth = FakeAuthRepository();
+    await auth.resolveStoredSession();
+    addTearDown(auth.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          authRepositoryProvider.overrideWithValue(auth),
+        ],
+        child: Consumer(
+          builder: (context, ref, _) => MaterialApp.router(
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            routerConfig: ref.watch(appRouterProvider),
+          ),
+        ),
+      ),
+    );
+
+    // **Frame by frame, not pumpAndSettle.** Settling jumps to the end and
+    // would have passed while the bug this covers was live: the launch
+    // portal built the first-run flow behind itself on every launch, so a
+    // returning user got a glimpse of slide one and then a cut to the app.
+    // The only way to catch that is to look at the frames in between.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.textContaining('Tek şehir'),
+        findsNothing,
+        reason: 'the intro slide appeared ${i * 50}ms into a returning '
+            'launch',
+      );
+    }
+    await tester.pumpAndSettle();
   });
 }

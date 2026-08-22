@@ -23,16 +23,15 @@ abstract final class EnvConfig {
   static bool get isConfigured =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 
-  /// Fails loudly at start-up rather than at the first network call, so a
-  /// misconfigured build is obvious in seconds instead of surfacing later
-  /// as a confusing auth error.
-  static void assertConfigured() {
-    if (isConfigured) return;
-    throw StateError(
-      'SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY tanımlı değil.\n'
-      'Uygulamayı şu şekilde çalıştırın:\n'
-      '  flutter run --dart-define-from-file=../dart_define.json\n'
-      'Bu dosya .env değerlerinden üretilir; ikisi de git dışıdır.',
-    );
-  }
+  /// The instructions a misconfigured build shows.
+  ///
+  /// Kept next to the values it is about rather than in the widget that
+  /// renders it: when a define is renamed, the message that names it is
+  /// then in the file being edited.
+  static const String missingConfigurationMessage =
+      'SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY tanımlı değil.\n\n'
+      'Uygulamayı şu şekilde başlatın:\n'
+      'flutter run --dart-define-from-file=../dart_define.json\n\n'
+      'VS Code kullanıyorsanız F5 yerine "CityMate (debug)" '
+      'yapılandırmasını seçin.';
 }

@@ -7,6 +7,7 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
 import 'package:citymate/features/home/presentation/screens/home_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
@@ -197,7 +198,7 @@ void main() {
     await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Gelen kutunuzu kontrol edin'), findsOneWidget);
+    expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
     expect(find.text('mehmet@example.com'), findsOneWidget);
     expect(auth.accountCount, 2);
 
@@ -213,26 +214,22 @@ void main() {
     );
   });
 
-  testWidgets('the optional consent is recorded separately from the '
-      'mandatory ones', (tester) async {
+  testWidgets('sign-up asks for the mandatory consent and nothing else — the '
+      'optional one is not bundled into the form', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip('Hesabım'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
-    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
-    await tester.pump();
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.tap(find.byType(Checkbox).last);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
-    await tester.pumpAndSettle();
-
-    expect(auth.recordedConsents['mehmet@example.com']!.marketing, isTrue);
+    // §12 requires the optional consent to be collected separately from
+    // the mandatory ones. Two identical checkboxes in one block is the
+    // closest a form gets to bundling them without doing it, so the
+    // marketing consent is asked for in Ayarlar → Bildirimler instead —
+    // where it can be withdrawn as easily as it is given, and where the
+    // person has seen what the app actually sends.
+    expect(find.byType(Checkbox), findsOneWidget);
+    expect(find.textContaining('Kampanya'), findsNothing);
   });
 
   testWidgets('the mandatory consent opens the documents it names', (
@@ -259,9 +256,8 @@ void main() {
     );
   });
 
-  testWidgets('password reset never reveals whether the address exists', (
-    tester,
-  ) async {
+  testWidgets('the reset screen says when an address has no account, and '
+      'offers to create one', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.byTooltip('Hesabım'));
     await tester.pumpAndSettle();
@@ -270,15 +266,368 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'kimse@example.com');
     await tester.pump();
-    await tester.tap(
-      find.widgetWithText(AppButton, 'Sıfırlama bağlantısı gönder'),
+    await tester.tap(find.widgetWithText(AppButton, 'Sıfırlama kodu gönder'));
+    await tester.pumpAndSettle();
+
+    // **A deliberate exception to §1.11's enumeration rule, decided by the
+    // product owner.** The safe wording left someone who mistyped their
+    // address waiting for a message that was never sent. Sign-in is still
+    // vague — the test below this one holds that line — so a password
+    // guess cannot be told apart from an unknown user.
+    expect(find.textContaining('kayıtlı bir hesap bulamadık'), findsOneWidget);
+    expect(
+      find.widgetWithText(AppButton, 'Bu adresle kayıt olun'),
+      findsOneWidget,
+    );
+    expect(auth.sentCodes, isEmpty, reason: 'nothing to send, nothing sent');
+  });
+
+  testWidgets('a registered address gets a code and no verdict about '
+      'itself', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Şifremi unuttum'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(AppButton, 'Sıfırlama kodu gönder'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('kayıtlı bir hesap bulamadık'), findsNothing);
+    expect(auth.sentCodes['ayse@example.com'], FakeAuthRepository.validCode);
+  });
+
+  testWidgets('the optional marketing consent can be given and withdrawn '
+      'from the account screen, and each decision is recorded against the '
+      'document version', (tester) async {
+    await pumpApp(tester);
+    await auth.signInWithEmail(
+      email: 'ayse@example.com',
+      password: 'CokGuclu2026',
     );
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+
+    // Sign-up never asked for it, so it starts refused (§12: no consent
+    // arrives already given).
+    expect(await auth.marketingConsentGranted(), isFalse);
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(await auth.marketingConsentGranted(), isTrue);
     expect(
-      find.textContaining('Bu adrese ait bir hesap varsa'),
+      auth.recordedConsentVersions['ayse@example.com'],
+      LegalDocuments.currentVersion,
+      reason: 'a decision without a document version is not a record of '
+          'what was agreed to',
+    );
+
+    // And back off again, in one tap: withdrawing may not cost more than
+    // giving did.
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(await auth.marketingConsentGranted(), isFalse);
+  });
+
+  testWidgets('the emailed code finishes sign-up and lands in the app', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
+    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.pumpAndSettle();
+
+    // A wrong code is refused and the field is cleared, so the next
+    // attempt starts empty rather than asking the user to delete six
+    // digits first.
+    await tester.enterText(find.byType(TextField).first, '000000');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kod hatalı'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      FakeAuthRepository.validCode,
+    );
+    await tester.pumpAndSettle();
+
+    // Verified *and* signed in: the code is the confirmation, so there is
+    // nothing left to do on a sign-in form.
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(auth.currentState.isAuthenticated, isTrue);
+  });
+
+  testWidgets('with confirmation switched off, sign-up lands in the app and '
+      'never shows the code screen', (tester) async {
+    await pumpApp(tester);
+    // What the project looks like while it has no mail sender of its own:
+    // Authentication → Providers → Email → Confirm email, off.
+    auth.requiresEmailConfirmation = false;
+
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
+    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('E-postanızı doğrulayın'), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(auth.currentState.isAuthenticated, isTrue);
+    expect(
+      auth.sentCodes,
+      isEmpty,
+      reason: 'nothing should be sent when nothing needs confirming',
+    );
+
+    // The consent record is written either way — it is not a side effect
+    // of the verification step.
+    expect(
+      auth.recordedConsents['mehmet@example.com']?.documentVersion,
+      LegalDocuments.currentVersion,
+    );
+  });
+
+  testWidgets('signing in with an unconfirmed address goes straight to the '
+      'code screen instead of an error', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
+    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.pumpAndSettle();
+
+    // Leave without verifying — the back arrow is the way out, and
+    // pushReplacement means it lands on sign-in rather than on a sign-up
+    // form for an account that now exists.
+    await tester.tap(find.byTooltip('Geri'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'mehmet@example.com');
+    await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(AppButton, 'Giriş yapın'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
+    expect(
+      auth.sentCodes['mehmet@example.com'],
+      isNotNull,
+      reason: 'a fresh code should be on its way, not just a screen',
+    );
+  });
+
+  testWidgets('a phone number signs a new user in through the code screen', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Telefon ile giriş yapın'));
+    await tester.pumpAndSettle();
+    expect(find.text('Telefonla devam edin'), findsOneWidget);
+
+    // The mandatory consent is refused first: this screen can create an
+    // account, so §12 applies to it exactly as it does to the email form.
+    await tester.enterText(find.byType(TextField).first, '0555 111 22 33');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Kod gönderin'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Devam edebilmek için bu onay gereklidir.'),
       findsOneWidget,
     );
+    expect(auth.sentCodes, isEmpty, reason: 'no code before consent');
+
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(1), 'Zeynep Kaya');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Kod gönderin'));
+    await tester.pumpAndSettle();
+
+    // However the number was typed, it reaches the provider in E.164.
+    expect(find.text('Numaranızı doğrulayın'), findsOneWidget);
+    expect(auth.sentCodes['+905551112233'], FakeAuthRepository.validCode);
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      FakeAuthRepository.validCode,
+    );
+    await tester.pumpAndSettle();
+
+    expect(auth.currentState.isAuthenticated, isTrue);
+    expect(
+      auth.currentState.user?.displayName,
+      'Zeynep Kaya',
+      reason: 'the name given on first sign-in should be the account name',
+    );
+  });
+
+  testWidgets('a landline is refused before any code is sent', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Telefon ile giriş yapın'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '0212 111 22 33');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Kod gönderin'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Cep telefonu numaranızı girin'), findsWidgets);
+    expect(auth.sentCodes, isEmpty);
+  });
+
+  testWidgets('Google says it is unavailable rather than failing silently', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Google ile giriş yapın'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('kullanılamıyor'), findsOneWidget);
+    expect(auth.currentState.isAuthenticated, isFalse);
+  });
+
+  testWidgets('a forgotten password can actually be changed: code, new '
+      'password, signed out everywhere', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Şifremi unuttum'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(AppButton, 'Sıfırlama kodu gönder'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(AppButton, 'Kodu girin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kodu girin'), findsWidgets);
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      FakeAuthRepository.validCode,
+    );
+    await tester.pumpAndSettle();
+
+    // The code alone must not let anyone into the app: it opens a window
+    // for setting a password and nothing else.
+    expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'YeniSifre2026');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Şifremi güncelleyin'));
+    await tester.pumpAndSettle();
+
+    // Ticked by default, so the other sessions are gone (§1.11) and this
+    // device is back at sign-in rather than inside on a session that was
+    // reached without a password.
+    expect(auth.signedOutEverywhere, isTrue);
+    expect(auth.currentState.isAuthenticated, isFalse);
+
+    // And the new password is the one that works now.
+    await auth.signInWithEmail(
+      email: 'ayse@example.com',
+      password: 'YeniSifre2026',
+    );
+    expect(auth.currentState.isAuthenticated, isTrue);
+  });
+
+  testWidgets('deleting the account removes it and leaves the app as a '
+      'guest', (tester) async {
+    await pumpApp(tester);
+    await auth.signInWithEmail(
+      email: 'ayse@example.com',
+      password: 'CokGuclu2026',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Hesabımı sil'));
+    await tester.pumpAndSettle();
+
+    // §4: the dialogue has to say what goes with the account, not just ask.
+    expect(find.textContaining('yorumlarınız'), findsOneWidget);
+    expect(find.textContaining('geri alınamaz'), findsOneWidget);
+
+    // The screen's own link and the dialogue's confirm button carry the
+    // same words; the dialogue's is the later one in the tree.
+    await tester.tap(find.widgetWithText(TextButton, 'Hesabımı sil').last);
+    await tester.pumpAndSettle();
+
+    expect(auth.accountCount, 0);
+    expect(auth.currentState.isAuthenticated, isFalse);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('signing up with an address that already has an account says '
+      'so and offers the way in', (tester) async {
+    await pumpApp(tester);
+    // The project as it is configured today: confirmation off, so the
+    // server answers a repeat sign-up with an error instead of silently
+    // re-sending.
+    auth.requiresEmailConfirmation = false;
+
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), 'Ayşe Yılmaz');
+    await tester.enterText(find.byType(TextField).at(1), 'ayse@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, 'Hesap oluşturun'));
+    await tester.pumpAndSettle();
+
+    // Not a support code. The message names the reason and the button
+    // beside it does the thing the reason implies.
+    expect(find.textContaining('hesap zaten var'), findsOneWidget);
+    expect(find.widgetWithText(AppButton, 'Giriş yapın'), findsOneWidget);
+    expect(auth.accountCount, 1, reason: 'no second account was created');
   });
 
   testWidgets('signing out moves the user off the guarded screen', (
@@ -310,11 +659,17 @@ void main() {
     // The wordmark is part of the logo artwork now rather than live
     // text, so the semantic label is what stands in for it.
     expect(find.bySemanticsLabel('CityMate, Şehir Rehberi'), findsOneWidget);
-    expect(find.byType(HomeScreen), findsNothing);
+    // Still on the splash — and the assertion is the splash's presence
+    // rather than the absence of HomeScreen, because the launch portal
+    // deliberately builds the screen it is about to open onto behind
+    // itself. Before it did, a returning user watched the portal reveal
+    // the first intro slide and then cut away from it.
+    expect(find.byType(SplashScreen), findsOneWidget);
 
     await auth.resolveStoredSession();
     await tester.pumpAndSettle();
 
+    expect(find.byType(SplashScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 

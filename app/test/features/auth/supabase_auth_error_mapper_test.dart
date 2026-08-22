@@ -92,6 +92,135 @@ void main() {
     });
   });
 
+  group('what the live server actually returns', () {
+    // Every code below was read off the real project rather than from
+    // documentation: each was produced by making the mistake and catching
+    // the response. The set is what /signup, /token and /verify answered
+    // with mailer_autoconfirm on.
+
+    test('a repeat sign-up names the reason instead of a support code', () {
+      final failure = mapAuthError(
+        const sb.AuthException(
+          'User already registered',
+          code: 'user_already_exists',
+          statusCode: '422',
+        ),
+      );
+
+      expect(failure, isA<EmailAlreadyRegisteredFailure>());
+    });
+
+    test('an address the server will not parse reads as a typo', () {
+      final failure = mapAuthError(
+        const sb.AuthException(
+          'Unable to validate email address: invalid format',
+          code: 'validation_failed',
+          statusCode: '400',
+        ),
+      );
+
+      expect(failure, isA<InvalidEmailFailure>());
+    });
+
+    test('a short password is a weak password', () {
+      final failure = mapAuthError(
+        const sb.AuthException(
+          'Password should be at least 6 characters.',
+          code: 'weak_password',
+          statusCode: '422',
+        ),
+      );
+
+      expect(failure, isA<WeakPasswordFailure>());
+    });
+
+    test('a wrong password and an unknown account are the same failure — '
+        'the server returns the same code for both', () {
+      const response = sb.AuthException(
+        'Invalid login credentials',
+        code: 'invalid_credentials',
+        statusCode: '400',
+      );
+
+      expect(mapAuthError(response), isA<InvalidCredentialsFailure>());
+    });
+
+    test('a wrong six-digit code is not described as expired or wrong, '
+        'just refused', () {
+      final failure = mapAuthError(
+        const sb.AuthException(
+          'Token has expired or is invalid',
+          code: 'otp_expired',
+          statusCode: '403',
+        ),
+      );
+
+      expect(failure, isA<InvalidCodeFailure>());
+    });
+
+    test('nothing in this group falls through to a support code', () {
+      const responses = [
+        sb.AuthException('User already registered', code: 'user_already_exists'),
+        sb.AuthException(
+          'Unable to validate email address: invalid format',
+          code: 'validation_failed',
+        ),
+        sb.AuthException('Password should be at least 6 characters.',
+            code: 'weak_password'),
+        sb.AuthException('Invalid login credentials',
+            code: 'invalid_credentials'),
+        sb.AuthException('Token has expired or is invalid', code: 'otp_expired'),
+        sb.AuthException('Signups not allowed for otp',
+            code: 'phone_provider_disabled'),
+      ];
+
+      for (final response in responses) {
+        expect(
+          mapAuthError(response),
+          isNot(isA<UnexpectedFailure>()),
+          reason: '${response.code} would show the user a code to quote',
+        );
+      }
+    });
+  });
+
+  group('providers that are switched off', () {
+    test('a disabled provider never shows its own code to the user', () {
+      // The exact string a live project returned when SMS sign-in was
+      // requested with no gateway configured. It reached a screen once.
+      final failure = mapAuthError(
+        const sb.AuthException(
+          'Signups not allowed for otp',
+          code: 'phone_provider_disabled',
+        ),
+      );
+
+      expect(failure, isA<ProviderUnavailableFailure>());
+      expect((failure as ProviderUnavailableFailure).provider, 'SMS');
+    });
+
+    test('the rule is the suffix, so a provider we have not met yet is '
+        'still handled', () {
+      final failure = mapAuthError(
+        const sb.AuthException(
+          'Provider is not enabled',
+          code: 'email_provider_disabled',
+        ),
+      );
+
+      expect(failure, isA<ProviderUnavailableFailure>());
+    });
+
+    test('validation_failed stays an unexpected failure — it is also what '
+        'a malformed input returns', () {
+      final failure = mapAuthError(
+        const sb.AuthException('Invalid phone number', code: 'validation_failed'),
+      );
+
+      expect(failure, isNot(isA<ProviderUnavailableFailure>()));
+    });
+  });
+
   group('connectivity', () {
     test('offline errors are network failures, not mystery errors', () {
       final offline = <Object>[

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:citymate/core/theme/app_palette_families.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -53,6 +55,9 @@ class OnboardingField extends StatelessWidget {
               ground: colors.background,
               dot: colors.textTertiary,
               dark: dark,
+              categories: dark
+                  ? const AppCategoryColors.dark()
+                  : const AppCategoryColors.light(),
             ),
             size: Size.infinite,
           ),
@@ -98,6 +103,7 @@ class _FieldPainter extends CustomPainter {
     required this.ground,
     required this.dot,
     required this.dark,
+    required this.categories,
   });
 
   final double page;
@@ -105,6 +111,10 @@ class _FieldPainter extends CustomPainter {
   final Color ground;
   final Color dot;
   final bool dark;
+
+  /// The pins standing beside the road are the product's own category
+  /// pins, in the product's own category colours (§10).
+  final AppCategoryColors categories;
 
   /// The brand's own range, walked from one end to the other across the
   /// flow. Not three unrelated colours: three points on one hue line, so
@@ -232,8 +242,35 @@ class _FieldPainter extends CustomPainter {
       }
     }
 
+    // **Places along the road, one to a page.** The route used to be a
+    // road with nothing on it, which is a road to nowhere: the flow is
+    // about a city full of businesses and the ground under it named none
+    // of them. One pin per page, alternating above and below so the road
+    // has two sides, drawn small enough to stay scenery — the slide's own
+    // artwork is the subject, this is what it is standing on.
     for (var i = 0; i < pageCount + 2; i++) {
       final at = _onRoute(size, shift, span, (i + 0.5) / (pageCount + 2));
+      // **Not on top of the waypoint.** The pin and the road's own marker
+      // used to sit at the same fraction along the route, which read as
+      // one confused symbol — a stop and a business claiming the same
+      // spot. The business stands a little way further down the road.
+      final beside = _onRoute(size, shift, span, (i + 0.16) / (pageCount + 2));
+      final (glyph, colour_) = _wayside[i % _wayside.length];
+      // Clear of the road itself — a pin sitting on the carriageway reads
+      // as a marker on the line rather than as somewhere beside it — and
+      // clamped, because the road wanders far enough that a pin on its low
+      // side could land on the page dots underneath.
+      // Right at the kerb: the pin's tip almost touches the road above it,
+      // and the one on the other side sits just under it. Further out and
+      // the pins stop reading as places *on* this road and start looking
+      // like unrelated marks floating near it.
+      final kerb = beside.translate(0, i.isEven ? -24 : 18);
+      _waysidePin(
+        canvas,
+        Offset(kerb.dx, kerb.dy.clamp(0.0, size.height * 0.83)),
+        colour_,
+        glyph,
+      );
       canvas
         ..drawCircle(
           at,
@@ -268,11 +305,75 @@ class _FieldPainter extends CustomPainter {
       );
   }
 
+  /// **Low, and flatter than it was.** The route used to run across the
+  /// middle of the screen at a third of the height in amplitude, which put
+  /// it exactly where every step's content sits: the slides' collage, the
+  /// theme cards, the permission previews. It was a road drawn mostly
+  /// behind cards. Down here it crosses the open band between whatever the
+  /// step is carrying and the controls under it, so the one line tying the
+  /// steps together is actually visible on all of them.
+  /// Who is on the road. Cycled, so a longer flow keeps getting places
+  /// rather than repeating the same one twice in a row.
+  List<(IconData, Color)> get _wayside => [
+    (AppIcons.categoryCafe, categories.cafe),
+    (AppIcons.categoryPharmacy, categories.pharmacy),
+    (AppIcons.categoryMarket, categories.market),
+    (AppIcons.categoryBarber, categories.barber),
+    (AppIcons.categoryRestaurant, categories.restaurant),
+    (AppIcons.categoryHospital, categories.hospital),
+  ];
+
+  /// The same teardrop the map draws, at scenery size.
+  void _waysidePin(Canvas canvas, Offset centre, Color colour, IconData glyph) {
+    const r = 10.0;
+    final path = Path.combine(
+      PathOperation.union,
+      Path()..addOval(Rect.fromCircle(center: centre, radius: r)),
+      Path()
+        ..moveTo(centre.dx - r * 0.62, centre.dy + r * 0.6)
+        ..lineTo(centre.dx, centre.dy + r * 2.05)
+        ..lineTo(centre.dx + r * 0.62, centre.dy + r * 0.6)
+        ..close(),
+    );
+
+    canvas
+      ..drawPath(
+        path,
+        Paint()
+          ..color = colour.withValues(alpha: dark ? 0.85 : 0.9)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.4),
+      )
+      ..drawPath(
+        path,
+        Paint()
+          ..color = ground
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5,
+      );
+
+    final glyphPainter = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(glyph.codePoint),
+        style: TextStyle(
+          fontSize: 10,
+          fontFamily: glyph.fontFamily,
+          package: glyph.fontPackage,
+          color: ground,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    glyphPainter.paint(
+      canvas,
+      centre - Offset(glyphPainter.width / 2, glyphPainter.height / 2),
+    );
+  }
+
   Offset _onRoute(Size size, double shift, double span, double f) => Offset(
     shift + span * f,
-    size.height * 0.56 +
-        math.sin(f * math.pi * 3.4) * size.height * 0.11 +
-        math.sin(f * math.pi * 8.1) * size.height * 0.03,
+    size.height * 0.78 +
+        math.sin(f * math.pi * 3.4) * size.height * 0.055 +
+        math.sin(f * math.pi * 8.1) * size.height * 0.018,
   );
 
   @override

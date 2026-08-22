@@ -131,6 +131,11 @@ class PremiumCrest extends StatelessWidget {
 /// The pharmacy-on-duty alert sits in the free column deliberately: §8
 /// keeps it outside the paywall because it can matter at three in the
 /// morning, and saying so here is worth more than the row it costs.
+///
+/// "Pusula asistanı" is named rather than described here. The table is a
+/// list of rows, not a place to explain a feature; what it is — an
+/// assistant that answers only from this app's own data — belongs to the
+/// slide that introduces it and to the assistant's own screen.
 class PremiumComparison extends StatelessWidget {
   const PremiumComparison({super.key});
 
@@ -140,6 +145,10 @@ class PremiumComparison extends StatelessWidget {
     ('Toplu taşıma ve duraklar', true),
     ('Yorum, puan ve randevu', true),
     ('Nöbetçi eczane uyarısı', true),
+    // First in the paid block, because it is the row nobody can guess the
+    // meaning of from the free tier — the rest of this list is "more of
+    // what you already have".
+    ('Pusula asistanı', false),
     ('Çevrimdışı şehir paketi', false),
     ('Reklamsız kullanım', false),
     ('Tüm harita temaları', false),

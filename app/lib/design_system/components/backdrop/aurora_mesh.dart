@@ -12,13 +12,14 @@ import 'package:flutter/material.dart';
 /// this is the one thing painting every frame while someone reads a form,
 /// so it has to cost about as much as a gradient fill, which it does.
 ///
-/// **Two palettes, not one recoloured.** The light mesh is pastel and
-/// high-key: the form floating on it is a light glass panel, and it needs
-/// a ground bright enough that the panel reads as *lighter still*. The
-/// dark mesh runs violet through magenta into indigo and cyan — saturated,
-/// but at a lightness where white text on a dark panel keeps its contrast.
-/// Tinting one palette toward the other would give a washed-out dark mode
-/// and a muddy light one.
+/// **Two palettes, not one recoloured.** The light mesh is high-key and
+/// held inside the mark's own cyan-to-indigo sweep: the form floating on
+/// it is a near-white glass panel, so the ground has to stay light enough
+/// for the panel to read as *lighter still*, and quiet enough that it is
+/// the panel being looked at. The dark mesh runs violet through magenta
+/// into indigo and cyan — saturated, but at a lightness where white text
+/// on a dark panel keeps its contrast. Tinting one palette toward the
+/// other would give a washed-out dark mode and a muddy light one.
 ///
 /// **The motion has to be visible or it is not worth painting.** The first
 /// version ran one orbit over ninety seconds, which works out at roughly a
@@ -115,49 +116,64 @@ class _Blob {
   final double opacity;
 }
 
-const _lightBase = Color(0xFFE8F0FF);
+const _lightBase = Color(0xFFEDF2FB);
 const _darkBase = Color(0xFF0A0716);
 
+/// **The light mesh is the brand's own hue range, not a pastel rainbow.**
+/// The first version ran cyan, candy pink, lilac and butter yellow at
+/// almost full strength: five hues spread right around the wheel, most of
+/// them warm, none of them CityMate's. Under a white glass panel it read
+/// as a phone wallpaper — the sign-in screen looked like it belonged to a
+/// different product than the blue-gradient mark sitting in the middle of
+/// it — and §10 is explicit that colour outside the brand and the map is
+/// not decoration.
+///
+/// So this stays inside the mark's own sweep (cyan → blue → indigo) with
+/// one soft teal for depth, and it sits at roughly half the strength it
+/// did. Half-strength is not timidity: the panel over it is near-white, so
+/// what the ground has to be is *quieter than the panel*, and a pastel at
+/// 0.9 is not quiet. The motion is unchanged and is still plainly visible
+/// — moving colour reads at far lower saturation than static colour does.
 const _lightBlobs = <_Blob>[
   _Blob(
-    color: Color(0xFF54D8F5),
+    color: Color(0xFF6FC6F2),
     origin: Offset(0.18, 0.16),
     radius: 0.78,
     speed: 11,
     sweep: Offset(0.34, 0.26),
-    opacity: 0.95,
+    opacity: 0.44,
   ),
   _Blob(
-    color: Color(0xFFFFA6D0),
+    color: Color(0xFF93B4F5),
     origin: Offset(0.86, 0.24),
     radius: 0.70,
     speed: 8.3,
     sweep: Offset(0.30, 0.30),
-    opacity: 0.92,
+    opacity: 0.40,
   ),
   _Blob(
-    color: Color(0xFFB7A7FF),
+    color: Color(0xFFAFAEEE),
     origin: Offset(0.24, 0.78),
     radius: 0.82,
     speed: 13.7,
     sweep: Offset(0.32, 0.24),
-    opacity: 0.90,
+    opacity: 0.36,
   ),
   _Blob(
-    color: Color(0xFFFFE29A),
+    color: Color(0xFF7FD6CE),
     origin: Offset(0.80, 0.86),
     radius: 0.66,
     speed: 9.4,
     sweep: Offset(0.28, 0.28),
-    opacity: 0.86,
+    opacity: 0.34,
   ),
   _Blob(
-    color: Color(0xFF7CB8FF),
+    color: Color(0xFF5C9CEE),
     origin: Offset(0.52, 0.50),
     radius: 0.60,
     speed: 6.1,
     sweep: Offset(0.38, 0.34),
-    opacity: 0.82,
+    opacity: 0.32,
   ),
 ];
 

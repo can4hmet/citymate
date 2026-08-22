@@ -474,6 +474,7 @@ CityMate'in **iki bağımsız gelir tarafı** vardır: son kullanıcıya yöneli
 | İşletme profili, menü, yorum okuma | ✅ | ✅ |
 | Yorum yazma, puanlama | ✅ | ✅ |
 | Randevu oluşturma | ✅ | ✅ |
+| **Pusula asistanı** | ❌ | ✅ **Uygulama verisinden cevap veren şehir asistanı** |
 | **Çevrimdışı erişim** | ❌ | ✅ **İndirilebilir şehir paketleri — internetsiz tam kullanım** |
 | **Reklamsız kullanım** | Reklamlı | ✅ **Tamamen reklamsız** |
 | **Harita temaları** | 1 tema (varsayılan koyu) | ✅ **Tüm temalar** |
@@ -485,6 +486,40 @@ CityMate'in **iki bağımsız gelir tarafı** vardır: son kullanıcıya yöneli
 | **Premium rozet** | ❌ | ✅ **Profilde ve yorumlarda rozet** |
 
 ### Premium Özelliklerin Tanımı
+
+**⓪ Pusula — şehri bilen asistan**
+
+Kullanıcının kendi diliyle soru sorup cevabını uygulamanın içinden aldığı
+bir asistan. "Bu civarda en iyi kahvaltı nerede", "Kadıköy'den havalimanına
+nasıl giderim", "şu an açık olan eczaneler" gibi soruları yanıtlar; cevabı
+metin olarak vermekle kalmaz, kullanıcıyı uygulamanın ilgili yerine
+götürür — bulduğu işletmenin profiline, filtrelenmiş harita görünümüne ya
+da hat detayına.
+
+**Kapsamı bilinçli olarak dardır ve bu bir kısıt değil, ürün kararıdır:**
+
+- Yalnızca **uygulamanın kendi verisinden** cevap verir: işletmeler,
+  menüler, çalışma saatleri, yorum özetleri, ulaşım hatları ve sefer
+  saatleri, nöbetçi eczane bilgisi.
+- Uygulama dışı hiçbir konuda konuşmaz. Genel sohbet, güncel haber, kod
+  yazma, kişisel tavsiye gibi istekler kibarca reddedilir ve asistanın ne
+  yapabileceği hatırlatılır. Bir şehir rehberinin içindeki asistanın genel
+  bir sohbet botuna dönüşmesi, hem ürünün konumlandırmasını (bkz.
+  [Ürün Tanımı](#2-ürün-tanımı-ve-konumlandırma)) hem de doğruluk
+  garantisini bozar.
+- Bilmediği şeyi uydurmaz: veri yoksa "bu bilgi yok" der. Bir rehberin en
+  kolay kaybedeceği şey güvendir.
+- Navigasyon yapmaz. Ulaşım sorularında yayınlanmış sefer tablosuna
+  dayanan öneriyi verir; adım adım canlı yönlendirme yine yoktur
+  (bkz. [Toplu Taşıma Katmanı](#5-toplu-taşıma-katmanı)).
+- Sorgular ve cevaplar sunucu tarafında üretilir; model anahtarı istemciye
+  gömülmez, hız sınırı ve kötüye kullanım koruması uygulanır (§1.8).
+- Konuşma geçmişi kullanıcıya aittir; silinebilir ve hesap silindiğinde
+  birlikte silinir.
+
+> Detaylı planlaması (mimari, veri erişim katmanı, maliyet ve hız sınırı
+> modeli, hangi sürümde açılacağı) ayrıca yapılacaktır. Bu bölüm özelliğin
+> **ne olduğunu ve sınırlarını** tanımlar.
 
 **① Çevrimdışı Şehir Paketleri — ana premium özelliği**
 Kullanıcı bir şehri indirir; internet olmadan haritayı gezebilir, işletme profillerini ve menüleri açabilir, toplu taşıma hatlarını ve sefer saatlerini görebilir, favorilerini görüntüleyebilir.
@@ -792,6 +827,12 @@ Toplu taşıma katmanı: hatlar, duraklar, hat detayı, işletmeye en yakın dur
 
 ### Sürüm 4 — Olgunlaşma
 Tanıtım akışı, sınırsız koleksiyonlar, fiyat ve menü takibi bildirimleri, yakınımdaki duraklar, yardım ve destek içeriği, İngilizce dil desteği, büyük şehirlerde parçalı çevrimdışı indirme.
+
+**Pusula asistanı** bu sürümde açılır. Bilerek en sona bırakıldı: asistan
+ancak arkasındaki veri tamamsa işe yarar — işletme profilleri, menüler,
+yorumlar ve ulaşım verisi yerine oturmadan sorulan her sorunun cevabı "bu
+bilgi yok" olur, ki bu bir asistanı tanıtmanın en kötü yoludur. Özelliğin
+tanımı ve sınırları için bkz. [Freemium Modeli](#8-freemium-modeli).
 
 ---
 

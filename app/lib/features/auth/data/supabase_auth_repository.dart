@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
+import 'package:citymate/core/config/env_config.dart';
 import 'package:citymate/features/auth/data/supabase_auth_error_mapper.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 /// The real identity provider.
@@ -78,15 +82,15 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUpWithEmail({
+  Future<SignUpOutcome> signUpWithEmail({
     required String email,
     required String password,
     required String displayName,
     required AccountType accountType,
     required ConsentDecisions consents,
   }) async {
-    await _guard(() async {
-      await _client.auth.signUp(
+    return _guard(() async {
+      final response = await _client.auth.signUp(
         email: email.trim(),
         password: password,
         // Read by the handle_new_user trigger, which writes both the
@@ -100,6 +104,13 @@ class SupabaseAuthRepository implements AuthRepository {
           ...consents.toMetadata(),
         },
       );
+
+      // A session here means the project has email confirmation switched
+      // off and the account is live already. No session means a code is on
+      // its way and the address cannot be used until it arrives.
+      return response.session == null
+          ? SignUpOutcome.verificationRequired
+          : SignUpOutcome.signedIn;
     });
   }
 
@@ -125,11 +136,208 @@ class SupabaseAuthRepository implements AuthRepository {
   );
 
   @override
+  Future<AppUser> verifyEmailCode({
+    required String email,
+    required String code,
+  }) => _guard(() async {
+    final response = await _client.auth.verifyOTP(
+      email: email.trim(),
+      token: code.trim(),
+      // `signup` rather than `email`: this is the code from the account
+      // confirmation, and using the wrong type is rejected by the server
+      // even when the digits are right.
+      type: sb.OtpType.signup,
+    );
+    final user = response.user;
+    if (user == null) throw const AuthFailure.invalidCode();
+    return _toAppUser(user);
+  });
+
+  @override
+  Future<void> startPhoneVerification({
+    required String phone,
+    String? displayName,
+  }) => _guard(() async {
+    await _client.auth.signInWithOtp(
+      phone: phone,
+      // Read by the handle_new_user trigger, and only when the account is
+      // actually created — an existing user's name is not overwritten by
+      // someone signing in again.
+      data: {
+        if (displayName != null && displayName.trim().isNotEmpty)
+          'display_name': displayName.trim(),
+      },
+    );
+  });
+
+  @override
+  Future<AppUser> verifyPhoneCode({
+    required String phone,
+    required String code,
+  }) => _guard(() async {
+    final response = await _client.auth.verifyOTP(
+      phone: phone,
+      token: code.trim(),
+      type: sb.OtpType.sms,
+    );
+    final user = response.user;
+    if (user == null) throw const AuthFailure.invalidCode();
+    return _toAppUser(user);
+  });
+
+  @override
+  Future<void> signInWithGoogle() => _guard(() async {
+    // **Asked before the browser opens, not after.** `signInWithOAuth`
+    // only hands an URL to the browser; if the provider is switched off
+    // the failure happens *there*, and the user is left staring at a
+    // browser tab containing
+    // `{"code":400,...,"msg":"Unsupported provider: provider is not
+    // enabled"}`. That is a real screen a real person saw. The settings
+    // endpoint answers the question in one request, before anything
+    // leaves the app.
+    if (!await _providerEnabled('google')) {
+      throw const AuthFailure.providerUnavailable('Google');
+    }
+
+    // Returns as soon as the browser is handed the authorisation URL; the
+    // session arrives later on the auth state stream, through the deep
+    // link registered in AndroidManifest.xml. So the caller must not treat
+    // this completing as "signed in" — the redirect does that.
+    await _client.auth.signInWithOAuth(
+      sb.OAuthProvider.google,
+      redirectTo: _oauthRedirect,
+      authScreenLaunchMode: sb.LaunchMode.externalApplication,
+    );
+  });
+
+  /// Whether the project has [provider] switched on.
+  ///
+  /// **Fails open.** A timeout or an unreadable response returns true, so
+  /// a flaky network never blocks a provider that does work — the worst
+  /// case is the old behaviour, and the common case is an honest message
+  /// instead of a browser full of JSON.
+  Future<bool> _providerEnabled(String provider) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
+    try {
+      final request = await client.getUrl(
+        Uri.parse('${EnvConfig.supabaseUrl}/auth/v1/settings'),
+      );
+      request.headers.set('apikey', EnvConfig.supabasePublishableKey);
+      final response = await request.close().timeout(
+        const Duration(seconds: 4),
+      );
+      if (response.statusCode != 200) return true;
+
+      final body = await response.transform(utf8.decoder).join();
+      final settings = jsonDecode(body);
+      if (settings is! Map) return true;
+      final external = settings['external'];
+      if (external is! Map) return true;
+      return external[provider] == true;
+    } on Object {
+      return true;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// The custom scheme this app registers for OAuth callbacks. Must match
+  /// the intent filter in AndroidManifest.xml and the redirect URL allowed
+  /// in the Supabase dashboard.
+  static const _oauthRedirect = 'io.citymate.app://login-callback/';
+
+  @override
+  Future<bool> isEmailRegistered(String email) => _guard(() async {
+    // See the email_lookup migration for why this endpoint exists at all
+    // and what keeps it as narrow as it can be.
+    final answer = await _client.rpc<bool>(
+      'email_registered',
+      params: {'candidate': email.trim()},
+    );
+    return answer;
+  });
+
+  @override
   Future<void> sendPasswordReset(String email) =>
       _guard(() => _client.auth.resetPasswordForEmail(email.trim()));
 
   @override
-  Future<void> signOut() => _guard(() => _client.auth.signOut());
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  }) => _guard(() async {
+    final response = await _client.auth.verifyOTP(
+      email: email.trim(),
+      token: code.trim(),
+      // `recovery`, not `signup`: same six digits, different endpoint, and
+      // the server rejects a correct code checked against the wrong one.
+      type: sb.OtpType.recovery,
+    );
+    if (response.session == null) throw const AuthFailure.invalidCode();
+  });
+
+  @override
+  Future<void> updatePassword(String newPassword) => _guard(() async {
+    if (_client.auth.currentSession == null) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    await _client.auth.updateUser(sb.UserAttributes(password: newPassword));
+  });
+
+  @override
+  Future<void> deleteAccount() => _guard(() async {
+    // The function checks auth.uid() itself and deletes only that row; the
+    // client cannot name a victim. See the account_deletion migration.
+    await _client.rpc<void>('delete_own_account');
+    await _client.auth.signOut(scope: sb.SignOutScope.global);
+  });
+
+  @override
+  Future<void> signOut({bool allDevices = false}) => _guard(
+    () => _client.auth.signOut(
+      scope: allDevices ? sb.SignOutScope.global : sb.SignOutScope.local,
+    ),
+  );
+
+  @override
+  Future<bool> marketingConsentGranted() => _guard(() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return false;
+
+    // The newest row wins: the table is a ledger, so "granted" is whatever
+    // the latest decision said. RLS already restricts this to the caller's
+    // own rows; the explicit user_id filter is what lets the query use the
+    // (user_id, consent_type, recorded_at desc) index instead of scanning.
+    final row = await _client
+        .from('user_consents')
+        .select('granted')
+        .eq('user_id', userId)
+        .eq('consent_type', 'marketing')
+        .order('recorded_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+
+    return (row?['granted'] as bool?) ?? false;
+  });
+
+  @override
+  Future<void> setMarketingConsent({
+    required bool granted,
+    required String documentVersion,
+  }) => _guard(() async {
+    final userId = _client.auth.currentUser?.id;
+    // Not an assertion: a session can expire between the screen opening
+    // and the switch being flipped, and the honest answer then is the same
+    // failure every other expired call produces.
+    if (userId == null) throw const AuthFailure.invalidCredentials();
+
+    await _client.from('user_consents').insert({
+      'user_id': userId,
+      'consent_type': 'marketing',
+      'granted': granted,
+      'document_version': documentVersion,
+    });
+  });
 
   @override
   Future<void> resolveStoredSession() async {

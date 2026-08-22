@@ -109,12 +109,21 @@ void main() {
     'sign-in': (location: AppRoutes.signIn, signedIn: false),
     'sign-up': (location: AppRoutes.signUp, signedIn: false),
     'forgot password': (location: AppRoutes.forgotPassword, signedIn: false),
-    'verify email': (
-      location: AppRoutes.verifyEmailPathFor(
-        'ayse.yilmaz@ornek-sirket.com.tr',
+    'verify email code': (
+      location: AppRoutes.verifyCodePath(
+        channel: 'eposta',
+        destination: 'ayse.yilmaz@ornek-sirket.com.tr',
       ),
       signedIn: false,
     ),
+    'verify phone code': (
+      location: AppRoutes.verifyCodePath(
+        channel: 'telefon',
+        destination: '+905551112233',
+      ),
+      signedIn: false,
+    ),
+    'phone sign-in': (location: AppRoutes.phoneSignIn, signedIn: false),
     'account': (location: AppRoutes.account, signedIn: true),
     'legal document': (
       location: AppRoutes.legalDocumentPath(LegalDocuments.kvkkId),

@@ -81,4 +81,14 @@ abstract final class AppIcons {
   static const IconData notification = LucideIcons.bell;
   static const IconData location = LucideIcons.locateFixed;
   static const IconData guest = LucideIcons.compass;
+
+  /// Pusula, the assistant.
+  ///
+  /// **The same glyph as [guest], on purpose.** A compass is the product's
+  /// own metaphor — orientation rather than turn-by-turn — and the
+  /// assistant is named after it. The two never share a screen, and a
+  /// sparkle or a wand here would say "there is a language model in this
+  /// app", which is not the promise: the promise is that it knows *this
+  /// city*.
+  static const IconData assistant = LucideIcons.compass;
 }

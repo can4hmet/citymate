@@ -1,0 +1,256 @@
+# Supabase Panel Kurulumu
+
+> Bu dosyadaki her adım **panelden** yapılır; koddan yapılamaz. Sağlayıcı
+> ayarları, e-posta şablonları ve SMTP sunucu tarafındadır — uygulama
+> yalnızca sonucu kullanır.
+>
+> Panel: <https://supabase.com/dashboard> → projeniz.
+
+Kod tarafı üçü için de hazır ve test edilmiş durumda. Aşağıdakiler
+açıldığı anda uygulamada hiçbir değişiklik gerekmez.
+
+---
+
+## 0. Şimdilik: e-posta doğrulamasını kapatmak
+
+Kendi gönderim sunucun bağlanana kadar posta "Supabase Auth" adından
+gidiyor ve içinde kod yok. O zamana kadar doğrulamayı kapatmak en temizi.
+
+**Authentication → Sign In / Providers → Email → Confirm email: kapalı**
+
+Uygulama bu ayarı **kendisi görür**: oturum kayıtla birlikte geldiğinde
+doğrudan ana ekrana geçer, kod ekranını hiç göstermez. Kod ekranı silinmedi
+— kodda duruyor, testleri de çalışıyor. Ayarı tekrar açtığın gün, uygulamada
+hiçbir değişiklik yapmadan kendiliğinden geri gelir.
+
+> Bu yüzden "şimdilik kaldır" işini bir bayrakla değil, sunucunun cevabını
+> okuyarak yaptık: bayrak unutulur ve ayarla çelişir; bu çelişemez.
+
+Aynı ekranda **Prevent use of leaked passwords** ayarını da açman iyi olur
+— güvenlik denetiminin verdiği tek uyarı bu (§1.8).
+
+---
+
+## 1. E-postalardan "Supabase" ismini kaldırmak
+
+Şu an gelen posta **Supabase Auth <noreply@mail.app.supabase.io>**
+adresinden geliyor ve içinde 6 haneli kod yok, yalnızca bağlantı var. İki
+ayrı ayar bunu düzeltir.
+
+### 1a. Gönderen adı ve adresi — kendi SMTP'niz
+
+Supabase'in kendi gönderim sunucusu kullanıldığı sürece gönderen adı
+**değiştirilemez**. Kendi alan adınızdan göndermek zorunlu.
+
+**Authentication → Emails → SMTP Settings → Enable Custom SMTP**
+
+| Alan | Ne yazılacak |
+|---|---|
+| Sender email | `merhaba@citymate.app` (kendi alan adınız) |
+| Sender name | `CityMate` |
+| Host / Port / User / Pass | Sağlayıcınızın verdiği değerler |
+
+Ücretsiz başlangıç için uygun sağlayıcılar: **Resend** (ayda 3.000 posta
+ücretsiz, kurulumu en kolayı), Brevo, Mailgun, Amazon SES. Alan adınızın
+DNS'ine sağlayıcının verdiği **SPF ve DKIM** kayıtlarını eklemeyi
+atlamayın; eklenmezse postalar spam'e düşer.
+
+> Supabase'in kendi sunucusunun saatte 3-4 postalık bir sınırı da vardır;
+> gerçek kullanıcıya çıkmadan önce custom SMTP zaten zorunlu.
+
+### 1b. 6 haneli kod — e-posta şablonu
+
+**Authentication → Emails → Templates → Confirm signup**
+
+Konu (Subject):
+
+```
+CityMate doğrulama kodunuz
+```
+
+Gövde (Message body) — bunu olduğu gibi yapıştırın:
+
+```html
+<h2 style="font-family:system-ui,sans-serif;color:#122136;margin:0 0 8px">
+  CityMate'e hoş geldiniz
+</h2>
+<p style="font-family:system-ui,sans-serif;color:#586679;margin:0 0 24px">
+  Hesabınızı etkinleştirmek için uygulamadaki ekrana bu kodu girin:
+</p>
+<p style="font-family:system-ui,sans-serif;font-size:32px;font-weight:800;
+          letter-spacing:8px;color:#122136;margin:0 0 24px">
+  {{ .Token }}
+</p>
+<p style="font-family:system-ui,sans-serif;color:#7C8797;font-size:13px;
+          margin:0 0 24px">
+  Kod 1 saat geçerlidir. Bu isteği siz yapmadıysanız bu postayı yok
+  sayabilirsiniz.
+</p>
+<p style="font-family:system-ui,sans-serif;color:#7C8797;font-size:13px;
+          margin:0">
+  Dilerseniz bu bağlantıya da tıklayabilirsiniz:
+  <a href="{{ .ConfirmationURL }}" style="color:#0074E8">E-postamı doğrula</a>
+</p>
+```
+
+**Kilit nokta `{{ .Token }}`.** Varsayılan şablonda yalnızca
+`{{ .ConfirmationURL }}` vardır; kod bu yüzden gelmiyor.
+
+Aynı işlemi şu şablonlar için de yapın (hepsinde `{{ .Token }}` kullanın):
+
+| Şablon | Konu önerisi |
+|---|---|
+| Confirm signup | `CityMate doğrulama kodunuz` |
+| Magic Link | `CityMate giriş kodunuz` |
+| Change Email Address | `CityMate e-posta değişikliği kodunuz` |
+| Reset Password | `CityMate şifre sıfırlama kodunuz` |
+
+> **Reset Password şablonu artık isteğe bağlı değil.** Şifre sıfırlama akışı
+> uygulamada koda dayanıyor: "Şifremi unuttum" kodu gönderiyor, kullanıcı
+> kodu giriyor, ardından yeni şifresini belirliyor. Şablonda `{{ .Token }}`
+> yoksa posta yalnızca bağlantı taşır ve girilecek kod olmaz.
+
+Uygulama e-posta kodunu `type: signup` ile doğrular; şablonu değiştirmek
+bu davranışı bozmaz, yalnızca kodu görünür kılar.
+
+---
+
+## 2. Google ile giriş
+
+İki tarafta iş var: Google Cloud ve Supabase.
+
+### 2a. Google Cloud Console
+
+> Konsol arayüzü değişti: eski "APIs & Services → OAuth consent screen"
+> artık **Google Auth Platform** altında. Aşağıdaki bağlantılar doğrudan
+> oraya gider.
+
+1. **Ayrı bir proje aç.** Sol üstteki proje seçici → *New project* → ad:
+   `CityMate`. Gemini API projesinin içine kurma; orası başka bir iş için
+   ve izin ekranı proje başına ayarlanır.
+
+2. <https://console.cloud.google.com/auth/overview> → **Get started**
+   - App name: `CityMate`
+   - User support email: kendi adresin
+   - Audience: **External**
+   - Contact information: kendi adresin → kabul et → **Create**
+
+3. <https://console.cloud.google.com/auth/clients> → **Create client**
+   - Application type: **Web application** (Android değil — akış
+     tarayıcıdan Supabase'e döner, uygulamaya değil)
+   - Name: `CityMate Supabase`
+   - **Authorized redirect URIs** → ADD URI → tam olarak şunu yapıştır:
+     ```
+     https://gvfbfkzlzkyveoxiqsgu.supabase.co/auth/v1/callback
+     ```
+   - **Create** → çıkan **Client ID** ve **Client secret**'ı kopyala.
+
+4. <https://console.cloud.google.com/auth/audience> → Publishing status
+   **Testing** ise, aşağıdaki **Test users** listesine kendi Gmail
+   adresini ekle.
+
+   > Bu adım atlanırsa Google giriş ekranı "Access blocked: CityMate has
+   > not completed the Google verification process" der ve hiçbir şey
+   > çalışmaz. Testing modunda yalnızca listedeki adresler girebilir.
+   > Herkese açmak için ileride *Publish app* gerekir; şimdilik gerek yok.
+
+### 2b. Supabase paneli
+
+**Authentication → Sign In / Providers → Google**
+
+- Enable Sign in with Google: **açık**
+- Client ID / Client Secret: 3. adımdakiler
+- Kaydet.
+
+**Authentication → URL Configuration → Redirect URLs** listesine ekle:
+
+```
+io.citymate.app://login-callback/
+```
+
+Bu şema uygulamanın `AndroidManifest.xml`'inde kayıtlı ve
+`SupabaseAuthRepository._oauthRedirect` ile birebir aynı olmalı.
+
+> Açılana kadar uygulama Google butonuna dokunulduğunda tarayıcı bile
+> açmaz; sağlayıcının kapalı olduğunu önceden sorup uygulama içinde
+> söyler.
+
+---
+
+## 3. Telefon (SMS) ile giriş
+
+**Authentication → Sign In / Providers → Phone**
+
+- Enable Phone provider: **açık**
+- SMS provider: Twilio, Twilio Verify, MessageBird, Vonage veya Textlocal
+- Sağlayıcının Account SID / Auth Token / gönderen numarasını girin.
+
+Bu **ücretli** bir servistir; Supabase SMS göndermez, yalnızca sizin
+hesabınızı kullanır. Türkiye'ye SMS için sağlayıcının Türkiye
+gönderimine izin verdiğinden ve gönderen adı (sender ID) kaydınızın
+olduğundan emin olun — Türkiye'de kayıtsız alfanumerik gönderen adları
+operatörler tarafından engellenir.
+
+**Message template** alanına:
+
+```
+CityMate doğrulama kodunuz: {{ .Code }}
+```
+
+Sağlayıcı bağlanana kadar uygulama "SMS ile giriş şu anda kullanılamıyor"
+der ve e-postaya yönlendirir.
+
+---
+
+## 3b. Oturum süresi (§1.11)
+
+"Uzun süre kullanılmayınca yeniden giriş istensin" kuralı da panelde
+tanımlanır, kodda değil:
+
+**Authentication → Sessions**
+
+- **Inactivity timeout** — bu süre boyunca kullanılmayan oturum düşer.
+- **Time-box user sessions** — oturum, ne kadar aktif olursa olsun bu
+  sürenin sonunda biter.
+
+Uygulama tarafı zaten hazır: oturum sunucuda geçersizleştiğinde istemci
+misafir durumuna düşüyor ve korumalı bir ekrandaysa giriş ekranına
+yönlendiriliyor. Süreyi seçmek bir ürün kararı — çok kısası, uygulamayı
+haftada bir açan birine her seferinde şifre sordurur.
+
+## 4. Kontrol listesi
+
+Emülatörde uçtan uca doğrulananlar (16.08.2026):
+
+- [x] E-posta ile kayıt → doğrudan ana ekran, kod ekranı yok
+- [x] Çıkış → aynı bilgilerle tekrar giriş
+- [x] Profil ve rıza satırları sunucuda oluşuyor (belge sürümüyle)
+- [x] Kampanya anahtarı deftere yeni satır yazıyor, silmiyor
+- [x] Google butonu → tarayıcı → hesap seçimi → uygulamaya dönüş, oturum
+      açık. Aynı adrese sahip mevcut hesaba **bağlandı**, ikinci hesap
+      açmadı (`providers: [email, google]`)
+
+Panelde SMTP/SMS yapıldıktan sonra kalanlar:
+
+- [ ] Gelen postanın **gönderen adı CityMate**
+- [ ] Postada **6 haneli kod** var, girilince ana ekrana düşüyor
+- [ ] Telefon numarasına SMS geliyor, kod girilince ana ekrana düşüyor
+
+Hiçbiri uygulama kodunda değişiklik gerektirmez.
+
+---
+
+## 5. Şu an ne çalışıyor
+
+| Akış | İstemci | Sunucu | Sonuç |
+|---|---|---|---|
+| E-posta ile kayıt | ✅ | ✅ | **Çalışıyor** — doğrudan içeri |
+| E-posta kodu doğrulama | ✅ | ⏸ kapalı | Confirm email açılınca kendiliğinden döner |
+| E-posta ile giriş | ✅ | ✅ | **Çalışıyor** |
+| Şifremi unuttum → kod → yeni şifre | ✅ | ⏳ şablon | Reset Password şablonuna `{{ .Token }}` eklenince |
+| Tüm cihazlardan çıkış | ✅ | ✅ | **Çalışıyor** |
+| Hesabı silme | ✅ | ✅ | **Çalışıyor** — profil ve rıza defteri birlikte siliniyor |
+| Şifremi unuttum | ✅ | ✅ | Çalışıyor |
+| Telefon + SMS kodu | ✅ | ❌ sağlayıcı | Sağlayıcı bağlanınca |
+| Google | ✅ | ✅ | **Çalışıyor** — aynı e-postalı hesaba bağlanıyor |
+| Apple | ⏳ | ❌ | Apple Developer hesabı gerekir |

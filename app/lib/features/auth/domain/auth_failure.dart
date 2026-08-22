@@ -22,6 +22,42 @@ sealed class AuthFailure implements Exception {
 
   const factory AuthFailure.weakPassword() = WeakPasswordFailure;
 
+  /// Sign-up refused because the address already has an account.
+  ///
+  /// **The server says this out loud, so the client cannot hide it.** With
+  /// email confirmation switched off, GoTrue answers a repeat sign-up with
+  /// `422 user_already_exists` rather than silently re-sending, so there is
+  /// no version of this app that keeps the fact secret. Given that, showing
+  /// a support code instead of the plain reason costs the user a working
+  /// path — signing in — and buys nothing.
+  const factory AuthFailure.emailAlreadyRegistered() =
+      EmailAlreadyRegisteredFailure;
+
+  /// The server would not accept the address as an address.
+  ///
+  /// The client validator is deliberately permissive (see
+  /// `validateEmail`), so the two disagree at the edges. When they do, the
+  /// user needs the ordinary sentence about a typo, not a code to quote at
+  /// support.
+  const factory AuthFailure.invalidEmail() = InvalidEmailFailure;
+
+  /// The six-digit code was wrong, already used, or has expired.
+  ///
+  /// One case for all three, and here — unlike
+  /// [InvalidCredentialsFailure] — that is for the user's sake rather than
+  /// for safety: someone staring at a
+  /// code they just typed cannot act differently on "wrong" than on
+  /// "expired", and the answer to both is the same button.
+  const factory AuthFailure.invalidCode() = InvalidCodeFailure;
+
+  /// A sign-in method the server has not been configured for.
+  ///
+  /// Its own case because it is the one failure that is **our** fault and
+  /// not the user's, and the only honest thing to say about it is that the
+  /// method is not available yet — never "try again".
+  const factory AuthFailure.providerUnavailable(String provider) =
+      ProviderUnavailableFailure;
+
   /// Too many attempts. [retryAfter] is null when the server does not say.
   const factory AuthFailure.rateLimited({Duration? retryAfter}) =
       RateLimitedFailure;
@@ -43,6 +79,26 @@ final class EmailNotConfirmedFailure extends AuthFailure {
 
 final class WeakPasswordFailure extends AuthFailure {
   const WeakPasswordFailure();
+}
+
+final class EmailAlreadyRegisteredFailure extends AuthFailure {
+  const EmailAlreadyRegisteredFailure();
+}
+
+final class InvalidEmailFailure extends AuthFailure {
+  const InvalidEmailFailure();
+}
+
+final class InvalidCodeFailure extends AuthFailure {
+  const InvalidCodeFailure();
+}
+
+final class ProviderUnavailableFailure extends AuthFailure {
+  const ProviderUnavailableFailure(this.provider);
+
+  /// Shown to the user, so it is the method's name as a person calls it —
+  /// "Google", "Apple", "SMS" — not an internal identifier.
+  final String provider;
 }
 
 final class RateLimitedFailure extends AuthFailure {

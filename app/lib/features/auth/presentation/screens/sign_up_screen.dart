@@ -1,20 +1,22 @@
 import 'package:citymate/core/routing/app_routes.dart';
-import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/inputs/app_text_field.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
-import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
+import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
+import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/auth/presentation/widgets/alternative_sign_in.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_header_band.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_notice.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_scaffold.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_switch_link.dart';
 import 'package:citymate/features/auth/presentation/widgets/consent_section.dart';
 import 'package:citymate/features/auth/presentation/widgets/password_strength_meter.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
@@ -24,19 +26,29 @@ import 'package:go_router/go_router.dart';
 
 /// Account creation.
 ///
-/// Sign-up does not sign anyone in: the project requires a confirmed
-/// address, so a successful submit moves to the verify-email step rather
-/// than to the app. Anything else would leave a user apparently signed in
-/// with an account that cannot actually be used.
+/// **Where a successful submit lands is the server's call.** If the project
+/// confirms addresses, sign-up returns no session and this screen hands over
+/// to the code step — dropping an unconfirmed user into the app would leave
+/// them apparently signed in with an account that cannot be used. If
+/// confirmation is switched off, the session arrives with the account and
+/// the code step would be a screen waiting for a message nobody is sending.
+/// See [SignUpOutcome].
 ///
 /// **There is no account-type choice here any more.** Every account starts
 /// as a personal one. A business account is not a different signup — it is
 /// a *claim over a real business* that §6 requires be verified by phone,
-/// document or posted code before it means anything, so putting it in
-/// front of every new user was asking a question almost none of them have
-/// a reason to answer, at the worst possible moment. Business owners apply
+/// document or posted code before it means anything, so putting it in front
+/// of every new user was asking a question almost none of them have a
+/// reason to answer, at the worst possible moment. Business owners apply
 /// from Hesabım after they have an account, which is also where the
 /// verification steps belong.
+///
+/// This is the longest form in the product — three fields, a live strength
+/// meter and a consent block — and it is the one that decides whether the
+/// flow fits a screen. It gets there by having nothing on it that is not
+/// load-bearing: no repeated brand mark, no separate row for anything the
+/// form already says, and the encryption note as a single line at the very
+/// bottom rather than a block of reassurance.
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
@@ -52,7 +64,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   final _passwordFocus = FocusNode();
 
   bool _acceptedRequired = false;
-  bool _acceptedMarketing = false;
   bool _triedToSubmit = false;
   bool _isSubmitting = false;
   AuthFailure? _failure;
@@ -73,6 +84,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       PasswordPolicy.isAcceptable(_password.text) &&
       _acceptedRequired;
 
+  void _goToSignIn() =>
+      context.canPop() ? context.pop() : context.go(AppRoutes.signIn);
+
   Future<void> _submit() async {
     setState(() => _triedToSubmit = true);
     if (!_isFormValid || _isSubmitting) return;
@@ -84,7 +98,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     });
 
     try {
-      await ref
+      final outcome = await ref
           .read(authRepositoryProvider)
           .signUpWithEmail(
             email: _email.text,
@@ -92,16 +106,33 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             displayName: _name.text,
             // Always personal. See the class doc for why the choice moved.
             accountType: AccountType.user,
-            consents: ConsentDecisions(
+            consents: const ConsentDecisions(
               documentVersion: LegalDocuments.currentVersion,
-              marketing: _acceptedMarketing,
+              // Never given here. The optional marketing consent is not
+              // asked for on this form — see ConsentSection for why — so a
+              // new account starts with it refused, and Ayarlar →
+              // Bildirimler is the only place it can be turned on.
+              marketing: false,
             ),
           );
       if (!mounted) return;
-      // Replaces rather than pushes: coming "back" to a filled-in sign-up
-      // form after the account already exists only invites a second,
-      // pointless attempt.
-      context.pushReplacement(AppRoutes.verifyEmailPathFor(_email.text.trim()));
+      switch (outcome) {
+        // Confirmation is off on this project: the account is live and the
+        // session already exists, so sending them to a code screen would be
+        // asking for a code nobody will send.
+        case SignUpOutcome.signedIn:
+          context.go(AppRoutes.home);
+        // Replaces rather than pushes: coming "back" to a filled-in sign-up
+        // form after the account already exists only invites a second,
+        // pointless attempt.
+        case SignUpOutcome.verificationRequired:
+          context.pushReplacement(
+            AppRoutes.verifyCodePath(
+              channel: VerificationChannel.email.wireValue,
+              destination: _email.text.trim(),
+            ),
+          );
+      }
     } on AuthFailure catch (failure) {
       if (!mounted) return;
       setState(() => _failure = failure);
@@ -112,36 +143,44 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final failure = _failure;
 
     return AuthScaffold(
-      title: 'Hesap oluşturun',
-      subtitle: 'Yorumlarınız ve favorileriniz hesabınıza bağlı kalır.',
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Flexible(
-            child: Text(
-              'Zaten hesabınız var mı?',
-              style: AppTextStyles.body.copyWith(color: colors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: _isSubmitting
-                ? null
-                : () => context.canPop()
-                      ? context.pop()
-                      : context.go(AppRoutes.signIn),
-            child: const Text('Giriş yapın'),
-          ),
-        ],
+      // Two settled lines and a third being laid down beside them. The
+      // network is gaining something, which is what this screen does.
+      scene: AuthBandScene.newRoute,
+      title: 'Hesabınızı oluşturun',
+      subtitle:
+          'Yorumlarınız, favorileriniz ve randevularınız hesabınıza bağlı '
+          'kalır.',
+      onBack: _goToSignIn,
+      // The same three methods sign-in offers, in the same place on the
+      // screen. Someone who would rather not invent another password wants
+      // that option at the moment they are being asked to invent one, not
+      // only afterwards.
+      secondary: AlternativeSignIn(enabled: !_isSubmitting),
+      footer: AuthSwitchLink(
+        question: 'Zaten hesabınız var mı?',
+        action: 'Giriş yapın',
+        onPressed: _isSubmitting ? null : _goToSignIn,
       ),
+      // The one screen that carries it: §1.8 promises encrypted storage and
+      // this is the moment somebody first hands over something to store.
+      footnote: const SecurityNote(),
       children: [
         if (failure != null) ...[
           AuthNotice(message: authFailureMessage(failure)),
+          // The one failure with a working way out: the account exists, so
+          // offer the door rather than leaving the message to be read and
+          // acted on by hand.
+          if (failure is EmailAlreadyRegisteredFailure) ...[
+            const SizedBox(height: AppSpacing.space1 + AppSpacing.half),
+            AppButton(
+              label: 'Giriş yapın',
+              variant: AppButtonVariant.secondary,
+              onPressed: _goToSignIn,
+            ),
+          ],
           const SizedBox(height: AppSpacing.space3),
         ],
         AppTextField(
@@ -156,7 +195,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _emailFocus.requestFocus(),
         ),
-        const SizedBox(height: AppSpacing.space1 + 4),
+        const SizedBox(height: AppSpacing.space1 + AppSpacing.half),
         AppTextField(
           label: 'E-posta',
           hint: 'ornek@site.com',
@@ -170,7 +209,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => _passwordFocus.requestFocus(),
         ),
-        const SizedBox(height: AppSpacing.space1 + 4),
+        const SizedBox(height: AppSpacing.space1 + AppSpacing.half),
         AppTextField(
           label: 'Şifre',
           leadingIcon: AppIcons.password,
@@ -187,11 +226,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         const SizedBox(height: AppSpacing.space2),
         ConsentSection(
           acceptedRequired: _acceptedRequired,
-          acceptedMarketing: _acceptedMarketing,
           enabled: !_isSubmitting,
           showRequiredError: _triedToSubmit,
           onRequiredChanged: (v) => setState(() => _acceptedRequired = v),
-          onMarketingChanged: (v) => setState(() => _acceptedMarketing = v),
         ),
         const SizedBox(height: AppSpacing.space2),
         AppButton(
@@ -204,11 +241,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           // every unmet rule at once.
           onPressed: _isSubmitting ? null : _submit,
         ),
-        const SizedBox(height: AppSpacing.space3),
-        // The same three methods sign-in offers. Someone who would rather
-        // not invent another password wants that option at the moment they
-        // are being asked to invent one, not only afterwards.
-        AlternativeSignIn(enabled: !_isSubmitting),
       ],
     );
   }

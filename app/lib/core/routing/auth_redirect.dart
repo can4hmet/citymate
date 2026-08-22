@@ -61,7 +61,8 @@ const Set<String> _authScreens = {
   AppRoutes.signIn,
   AppRoutes.signUp,
   AppRoutes.forgotPassword,
-  AppRoutes.verifyEmail,
+  AppRoutes.phoneSignIn,
+  AppRoutes.verifyCode,
 };
 
 String _returnTarget(String location) => safeReturnTarget(

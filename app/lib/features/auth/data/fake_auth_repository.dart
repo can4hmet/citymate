@@ -6,6 +6,7 @@ import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
+import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 
 /// An in-memory identity provider that behaves like the real one.
 ///
@@ -42,6 +43,16 @@ class FakeAuthRepository implements AuthRepository {
   /// database trigger; keeping it here lets a test assert that the screen
   /// actually passed the decisions down instead of dropping them.
   final recordedConsents = <String, ConsentDecisions>{};
+
+  /// The latest marketing decision per account, as the newest ledger row
+  /// would be on the server. Absent means "never changed since sign-up".
+  final _marketingLedger = <String, bool>{};
+
+  /// Which document version each later decision was made against. Kept so
+  /// a test can assert the screen passes a real version rather than a
+  /// placeholder — §12 treats the version as part of the consent.
+  final recordedConsentVersions = <String, String>{};
+
   final _controller = StreamController<AuthState>.broadcast();
 
   AuthState _state = const AuthState.unknown();
@@ -89,8 +100,15 @@ class FakeAuthRepository implements AuthRepository {
   /// real provider would never expose this.
   int get accountCount => _accounts.length;
 
+  /// Mirrors the project's *Confirm email* setting.
+  ///
+  /// True is the safer default for tests — it is the shape with more steps
+  /// in it. A test that wants the other arrangement (confirmation off, the
+  /// account live immediately) flips this.
+  bool requiresEmailConfirmation = true;
+
   @override
-  Future<void> signUpWithEmail({
+  Future<SignUpOutcome> signUpWithEmail({
     required String email,
     required String password,
     required String displayName,
@@ -102,9 +120,17 @@ class FakeAuthRepository implements AuthRepository {
     }
 
     final key = email.toLowerCase();
-    // A repeat sign-up must be indistinguishable from a first one. The
-    // real service silently re-sends a confirmation instead of saying the
-    // address is taken, and so does this.
+
+    // **What a repeat sign-up does depends on the confirmation setting,
+    // because that is what the real server does.** With confirmation on,
+    // GoTrue silently re-sends rather than admitting the address is taken
+    // — the enumeration-safe behaviour §1.11 wants. With it off there is
+    // no email to re-send, so it answers `422 user_already_exists` and the
+    // fact is public whether the app likes it or not.
+    if (_accounts.containsKey(key) && !requiresEmailConfirmation) {
+      throw const AuthFailure.emailAlreadyRegistered();
+    }
+
     if (!_accounts.containsKey(key)) {
       _accounts[key] = _Account(
         id: 'fake-${_accounts.length + 1}',
@@ -116,8 +142,22 @@ class FakeAuthRepository implements AuthRepository {
       );
       recordedConsents[key] = consents;
     }
+    final account = _accounts[key]!;
+    if (!requiresEmailConfirmation) {
+      // Confirmation switched off: the server hands back a session with
+      // the account, so there is nothing to verify and nothing to send.
+      account.isConfirmed = true;
+      _emit(AuthState.authenticated(account.toAppUser()));
+      return SignUpOutcome.signedIn;
+    }
+
+    // The confirmation goes out on every attempt, including a repeat: the
+    // real service re-sends rather than saying the address is taken, and
+    // the code screen after this has to have something to check against.
+    sentCodes[key] = validCode;
     // Deliberately no state change: the address is unconfirmed, so there
     // is nothing to sign in to yet.
+    return SignUpOutcome.verificationRequired;
   }
 
   @override
@@ -152,17 +192,210 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> resendConfirmationEmail(String email) async {
     // Succeeds whether or not the address exists, for the usual reason.
+    if (_accounts.containsKey(email.toLowerCase())) {
+      sentCodes[email.toLowerCase()] = validCode;
+    }
   }
+
+  /// The code every fake account is sent.
+  ///
+  /// Fixed rather than random so a test can type it, and public so no test
+  /// has to hard-code six digits that might later change.
+  static const String validCode = '123456';
+
+  /// Where a code has been sent, keyed by address or phone number. A test
+  /// asserts on this to prove the screen actually asked for one instead of
+  /// jumping to the code entry on its own.
+  final sentCodes = <String, String>{};
+
+  /// Wrong codes per destination, for the lockout.
+  final _codeAttempts = <String, int>{};
+
+  /// Flipped by a test to make Google behave like a project that has not
+  /// enabled the provider — which is what every real project does until
+  /// someone switches it on, and therefore the case worth covering.
+  bool googleEnabled = false;
+
+  @override
+  Future<AppUser> verifyEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    final key = email.toLowerCase();
+    final account = _accounts[key];
+    if (account == null) throw const AuthFailure.invalidCode();
+    _checkCode(key, code);
+
+    account.isConfirmed = true;
+    final user = account.toAppUser();
+    _emit(AuthState.authenticated(user));
+    return user;
+  }
+
+  @override
+  Future<void> startPhoneVerification({
+    required String phone,
+    String? displayName,
+  }) async {
+    // Phone sign-in creates the account on first use, exactly as the real
+    // provider does — there is no separate "sign up by phone".
+    _accounts.putIfAbsent(
+      phone,
+      () => _Account(
+        id: 'fake-${_accounts.length + 1}',
+        email: null,
+        phone: phone,
+        password: null,
+        displayName: displayName?.trim().isNotEmpty ?? false
+            ? displayName!.trim()
+            : 'Kullanıcı',
+        accountType: AccountType.user,
+        // Nothing to confirm separately: verifying the code *is* the
+        // confirmation.
+        isConfirmed: true,
+      ),
+    );
+    sentCodes[phone] = validCode;
+  }
+
+  @override
+  Future<AppUser> verifyPhoneCode({
+    required String phone,
+    required String code,
+  }) async {
+    final account = _accounts[phone];
+    if (account == null) throw const AuthFailure.invalidCode();
+    _checkCode(phone, code);
+
+    final user = account.toAppUser();
+    _emit(AuthState.authenticated(user));
+    return user;
+  }
+
+  @override
+  Future<void> signInWithGoogle() async {
+    if (!googleEnabled) {
+      throw const AuthFailure.providerUnavailable('Google');
+    }
+    const email = 'google-user@example.com';
+    final account = _accounts.putIfAbsent(
+      email,
+      () => _Account(
+        id: 'fake-google',
+        email: email,
+        password: null,
+        displayName: 'Google Kullanıcısı',
+        accountType: AccountType.user,
+        isConfirmed: true,
+      ),
+    );
+    _emit(AuthState.authenticated(account.toAppUser()));
+  }
+
+  /// Shared by both code paths: counts wrong answers per destination and
+  /// locks out at the same threshold a password does, because a six-digit
+  /// code is a far easier thing to guess than a password.
+  void _checkCode(String key, String code) {
+    if ((_codeAttempts[key] ?? 0) >= maxAttempts) {
+      throw const AuthFailure.rateLimited(retryAfter: Duration(minutes: 15));
+    }
+    if (sentCodes[key] != code.trim()) {
+      _codeAttempts[key] = (_codeAttempts[key] ?? 0) + 1;
+      throw const AuthFailure.invalidCode();
+    }
+    _codeAttempts.remove(key);
+    // A code is single-use. Verifying twice with the same digits is what
+    // an intercepted code looks like.
+    sentCodes.remove(key);
+  }
+
+  @override
+  Future<bool> isEmailRegistered(String email) async =>
+      _accounts.containsKey(email.trim().toLowerCase());
 
   @override
   Future<void> sendPasswordReset(String email) async {
-    // Same: an honest "no such account" here is an enumeration endpoint.
+    // Succeeds whether or not the address exists — an honest "no such
+    // account" here is an enumeration endpoint. The code is only actually
+    // created for a real account, so a stranger's address gets a cheerful
+    // answer and nothing else, exactly as the server does.
+    final key = email.toLowerCase();
+    if (_accounts.containsKey(key)) sentCodes[key] = validCode;
   }
 
   @override
-  Future<void> signOut() async {
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  }) async {
+    final key = email.toLowerCase();
+    final account = _accounts[key];
+    if (account == null) throw const AuthFailure.invalidCode();
+    _checkCode(key, code);
+
+    // A recovery session: signed in, but reached without a password.
+    account.isConfirmed = true;
+    _emit(AuthState.authenticated(account.toAppUser()));
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    if (!PasswordPolicy.isAcceptable(newPassword)) {
+      throw const AuthFailure.weakPassword();
+    }
+    final email = _emailOfCurrentUser();
+    final account = email == null ? null : _accounts[email];
+    if (account == null) throw const AuthFailure.invalidCredentials();
+    account.password = newPassword;
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final email = _emailOfCurrentUser();
+    if (email == null) throw const AuthFailure.invalidCredentials();
+    _accounts.remove(email);
+    recordedConsents.remove(email);
+    _marketingLedger.remove(email);
     _emit(const AuthState.guest());
   }
+
+  /// Set by a global sign-out, so a test can assert the difference between
+  /// leaving this phone and revoking every session the account has.
+  bool signedOutEverywhere = false;
+
+  @override
+  Future<void> signOut({bool allDevices = false}) async {
+    if (allDevices) signedOutEverywhere = true;
+    _emit(const AuthState.guest());
+  }
+
+  @override
+  Future<bool> marketingConsentGranted() async {
+    final email = _emailOfCurrentUser();
+    if (email == null) return false;
+    // Newest decision wins, exactly as the newest ledger row does on the
+    // server. Falls back to what sign-up recorded, which is what the real
+    // trigger writes for an account nobody has changed since.
+    return _marketingLedger[email] ?? recordedConsents[email]?.marketing ??
+        false;
+  }
+
+  @override
+  Future<void> setMarketingConsent({
+    required bool granted,
+    required String documentVersion,
+  }) async {
+    final email = _emailOfCurrentUser();
+    if (email == null) throw const AuthFailure.invalidCredentials();
+    _marketingLedger[email] = granted;
+    recordedConsentVersions[email] = documentVersion;
+  }
+
+  String? _emailOfCurrentUser() => switch (_state) {
+    AuthAuthenticated(:final authenticatedUser) =>
+      authenticatedUser.email?.toLowerCase(),
+    _ => null,
+  };
 
   @override
   Future<void> dispose() => _controller.close();
@@ -194,11 +427,21 @@ class _Account {
     required this.displayName,
     required this.accountType,
     required this.isConfirmed,
+    this.phone,
   });
 
   final String id;
-  final String email;
-  final String password;
+
+  /// Null for an account created by phone, which is a real state: §1.11
+  /// allows signing up with a number and never giving an address.
+  final String? email;
+
+  final String? phone;
+
+  /// Null when there is no password to check — phone and Google accounts.
+  /// Not final: a password reset replaces it.
+  String? password;
+
   final String displayName;
   final AccountType accountType;
   bool isConfirmed;

@@ -19,9 +19,17 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Fails now, with a message that says how to fix it, rather than later
-  // as a confusing authentication error.
-  EnvConfig.assertConfigured();
+  // **A build without its configuration says so on screen.** Throwing here
+  // is right — nothing below can work — but an unhandled exception before
+  // the first frame kills the app with no window at all: the launcher icon
+  // is tapped and nothing happens, and the reason is only visible to
+  // someone reading logcat. That is what a run started without
+  // --dart-define-from-file looked like, and it looked like a broken app
+  // rather than a mis-started one.
+  if (!EnvConfig.isConfigured) {
+    runApp(const _MisconfiguredApp());
+    return;
+  }
 
   final prefs = await SharedPreferences.getInstance();
 
@@ -46,4 +54,43 @@ Future<void> bootstrap() async {
       child: const CityMateApp(),
     ),
   );
+}
+
+/// The screen a build with no Supabase configuration shows instead of
+/// dying.
+///
+/// Deliberately built from nothing but `flutter/widgets` — no theme, no
+/// provider scope, no design system — because the whole point is that it
+/// renders when the app's own start-up has not run. It is a developer
+/// screen: a release build is produced by a script that passes the
+/// defines, so nobody who is not building this app can reach it.
+class _MisconfiguredApp extends StatelessWidget {
+  const _MisconfiguredApp();
+
+  @override
+  Widget build(BuildContext context) {
+    // Const all the way down: the message is a const String, so the whole
+    // screen is built once and never rebuilt.
+    return const Directionality(
+      textDirection: TextDirection.ltr,
+      child: ColoredBox(
+        color: Color(0xFF09111D),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(32),
+            child: Text(
+              'Yapılandırma eksik\n\n'
+              '${EnvConfig.missingConfigurationMessage}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color(0xFFF2F5FB),
+                fontSize: 15,
+                height: 1.6,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

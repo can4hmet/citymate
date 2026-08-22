@@ -7,16 +7,16 @@ import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/surfaces/glass_surface.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
 import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
-import 'package:citymate/features/onboarding/presentation/widgets/city_canvas.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/onboarding_field.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/permission_preview.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
-import 'package:citymate/features/onboarding/presentation/widgets/slide_collage.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/slide_artwork.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/theme_preview_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,10 +46,10 @@ import 'package:permission_handler/permission_handler.dart';
 /// menu prices and a list of category names put the product's smallest
 /// details on its first screen. Both were removed rather than restyled.
 ///
-/// What each intro slide carries now is one [CityCanvas] — the same city,
-/// drawing itself, doing whatever that slide is about. It is the hero, it
-/// takes all the space that is left, and it is the reason none of these
-/// pages ends in a block of empty screen.
+/// What each intro slide carries now is one [SlideArtwork] — a full-bleed
+/// drawing, a different one per slide, of the thing that slide is about.
+/// It is the hero, it takes all the space that is left, and it is the
+/// reason none of these pages ends in a block of empty screen.
 ///
 /// Shown exactly once per install ([OnboardingController] persists that),
 /// and never to a returning signed-in user; the router checks auth state
@@ -102,6 +102,7 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
     CityStory.discover,
     CityStory.transit,
     CityStory.offline,
+    CityStory.assistant,
   ];
 
   /// Runs while the last slide settles, before its button appears.
@@ -220,6 +221,29 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
           // through, when the slides' ribbon stopped and the steps after
           // them sat on a bare mesh.
           OnboardingField(page: _offset, pageCount: _steps.length),
+          // The last two steps are the ones whose bottom half is *text*
+          // rather than buttons — a handwritten note, three legal links
+          // and two price captions on the paywall; a plain-text way out on
+          // the page after it — and that is exactly where the ground draws
+          // its skyline. Line art running through small type is the one
+          // place this field stops being scenery and starts being noise.
+          //
+          // So the ground sinks under them instead of the text being moved
+          // off it: a gradient of the page colour, transparent where the
+          // comparison table still wants a background and solid by the
+          // time it reaches the terms. Nothing is boxed, nothing moves —
+          // the city simply fades out under the part you have to read.
+          IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: switch (_steps[_page]) {
+                _StepKind.premium || _StepKind.choice => 1,
+                _ => 0,
+              },
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOut,
+              child: const _GroundScrim(),
+            ),
+          ),
           SafeArea(
             child: Column(
               children: [
@@ -467,6 +491,51 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   }
 }
 
+/// The bottom of the flow's ground, faded out in the page's own colour.
+///
+/// Used by the paywall, where small print sits over the skyline. A scrim
+/// rather than a panel: a solid sheet would put a hard edge across a
+/// background whose whole point is that it has none, and would hide the
+/// city on the one step that keeps scrolling behind it.
+class _GroundScrim extends StatelessWidget {
+  const _GroundScrim();
+
+  @override
+  Widget build(BuildContext context) {
+    final ground = context.colors.background;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: FractionallySizedBox(
+        // Just over half the screen: the ramp has to start above the price
+        // cards, and the cards begin around a third of the way up.
+        heightFactor: 0.56,
+        // Both factors, so the box below is given a *tight* size. With the
+        // width left to the incoming constraints the align above hands it
+        // a loose box, and a DecoratedBox with no child takes the smallest
+        // size it is allowed — which is zero, and paints nothing at all.
+        widthFactor: 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                ground.withValues(alpha: 0),
+                ground.withValues(alpha: 0.88),
+                ground,
+              ],
+              // Most of the fade is spent in the first half, so the part
+              // carrying text is already solid rather than nearly so.
+              stops: const [0, 0.46, 0.72],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Which slide you are on, and a nudge that there is another one.
 ///
 /// **The nudge had to become visible to be a nudge.** The first version
@@ -523,7 +592,23 @@ class _PageDotsState extends State<_PageDots>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final onLast = widget.page == widget.pageCount - 1;
+
+    // **The dots are not chrome on a flat page — they sit on the flow's
+    // own ground**, which at that height is the skyline, the road and the
+    // dot grid all at once. A hairline-coloured dot on that is invisible
+    // in both themes, and it was: the row said which slide you were on to
+    // nobody. So the idle dots are drawn in the theme's own ink (white on
+    // the dark ground) at a fixed alpha rather than in a hairline colour,
+    // the current one takes the strongest value each theme has, and both
+    // carry a halo in the *ground's* colour so a white dot never lands on
+    // a white skyline edge and disappear into it.
+    final ink = dark ? AppColors.lightSurface : colors.textPrimary;
+    final current = dark ? AppColors.lightSurface : colors.brand;
+    final idle = ink.withValues(alpha: dark ? 0.45 : 0.30);
+    final halo = (dark ? AppColors.darkVoid : AppColors.lightSurface)
+        .withValues(alpha: 0.55);
 
     return Semantics(
       label: '${widget.pageCount} slayttan ${widget.page + 1}.',
@@ -542,8 +627,11 @@ class _PageDotsState extends State<_PageDots>
               width: i == widget.page ? 22 : 7,
               height: 7,
               decoration: BoxDecoration(
-                color: i == widget.page ? colors.brand : colors.hairline,
+                color: i == widget.page ? current : idle,
                 borderRadius: BorderRadius.circular(4),
+                boxShadow: [
+                  BoxShadow(color: halo, blurRadius: 6, spreadRadius: 0.5),
+                ],
               ),
             ),
           ],
@@ -571,7 +659,7 @@ class _PageDotsState extends State<_PageDots>
                           child: Icon(
                             AppIcons.forward,
                             size: 15,
-                            color: colors.textTertiary,
+                            color: ink.withValues(alpha: 0.7),
                           ),
                         ),
                       );
@@ -606,20 +694,15 @@ class _IntroPage extends StatelessWidget {
         // difference between a short phone and a tall one, so no screen
         // ends in a band of empty page.
         Expanded(
-          // Full-bleed, escaping the page's own side padding. The city is
-          // meant to run off both edges of the screen, and inside the
-          // padding it stopped 24px short of each one, which put a hard
-          // vertical line down both sides of a drawing whose whole point
-          // is that it has no edges.
-          // **No map photograph on any slide.** All three used to be one
-          // crop of one plan with a different layer on top, which read as
-          // a single screen whose contents changed, and which showed a
-          // picture rather than the product. Each slide is now a collage
-          // of the app's own interface: the pieces on screen are the
-          // pieces you meet inside.
+          // **One drawing per slide, and no two built the same way** — a
+          // map plane, a line schematic, a download ring. Two earlier
+          // versions shared one shape across all three (first a photograph
+          // of a plan, then a stack of the app's own cards) and both made
+          // the three slides read as one screen whose contents changed.
+          // See SlideArtwork.
           child: Padding(
             padding: const EdgeInsets.only(top: AppSpacing.space2),
-            child: SlideCollage(story: story, active: active),
+            child: SlideArtwork(story: story, active: active),
           ),
         ),
       ],
@@ -838,13 +921,13 @@ class _ChoicePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const _StepBody(
-      payloadAlignment: MainAxisAlignment.end,
-      // The only page in the flow that carries the logo. This is where
-      // someone decides whether to hand over an email address, so it is
-      // the one moment worth saying whose app this is — and the mark is
-      // legible here because the page ground is light, which is the
-      // condition it needs (see SplashScreen).
-      leading: _BrandLockup(),
+      // **Spread, not stacked at the bottom.** End-aligning this page's
+      // payload collected every spare pixel into one band under the
+      // heading — on a tall phone, six hundred of them, which is the void
+      // §1.2 calls out. Spreading gives the mark the middle of the page
+      // and leaves air on both sides of the list instead of all of it in
+      // one place.
+      payloadAlignment: MainAxisAlignment.spaceEvenly,
       title: 'Hazırsınız',
       // Names the two ways out in the order the buttons offer them, so
       // the page and its controls say the same thing. "Başlayalım" was
@@ -853,7 +936,7 @@ class _ChoicePage extends StatelessWidget {
       body:
           'Hesabınızla her cihazda aynı yerden devam edin ya da '
           'doğrudan keşfe başlayın.',
-      children: [_AccountBenefits()],
+      children: [_BrandSignature(), _AccountBenefits()],
     );
   }
 }
@@ -917,27 +1000,50 @@ class _AccountBenefits extends StatelessWidget {
   }
 }
 
-/// The logo as drawn, sized to introduce the page rather than dominate it.
-class _BrandLockup extends StatelessWidget {
-  const _BrandLockup();
+/// The mark alone, holding the middle of the page.
+///
+/// **The full lockup used to sit above the title and it was in the way.**
+/// A wordmark over a display heading is two names for the same thing in
+/// the same corner, and it pushed the one sentence this page has down into
+/// the middle of the screen. The mark now *is* what occupies the middle,
+/// which is both a better place for it and the answer to the empty band
+/// that sat there.
+///
+/// No wordmark: the heading is doing the talking, and the mark is
+/// recognisable on its own.
+///
+/// Which file depends on the ground (§10). The pin in the full-colour mark
+/// is negative space, so on the dark theme's ground the hole fills in and
+/// the pin vanishes; there the silhouette is used and painted in the
+/// page's own text colour, which brings the hole back.
+class _BrandSignature extends StatelessWidget {
+  const _BrandSignature();
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.only(bottom: AppSpacing.space1),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: SizedBox(
-          // Larger than it was: this is the one screen that introduces
-          // the product by name, and at 96 the lockup read as a footnote
-          // above the heading rather than as the thing signing it.
-          width: 132,
-          child: Image(
-            image: AssetImage('assets/brand/logo_full.png'),
-            semanticLabel: 'CityMate, Şehir Rehberi',
-          ),
-        ),
-      ),
+    final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    const mark = Image(
+      image: AssetImage('assets/brand/mark.png'),
+      height: 76,
+      semanticLabel: 'CityMate',
+    );
+
+    return Center(
+      child: dark
+          ? ColorFiltered(
+              colorFilter: ColorFilter.mode(
+                colors.textPrimary,
+                BlendMode.srcIn,
+              ),
+              child: const Image(
+                image: AssetImage('assets/brand/mark_mono.png'),
+                height: 76,
+                semanticLabel: 'CityMate',
+              ),
+            )
+          : mark,
     );
   }
 }
@@ -949,7 +1055,6 @@ class _StepBody extends StatelessWidget {
     required this.title,
     required this.body,
     required this.children,
-    this.leading,
     this.payloadAlignment = MainAxisAlignment.center,
   });
 
@@ -959,9 +1064,6 @@ class _StepBody extends StatelessWidget {
   /// The page's payload, centred in whatever space is left over. Primary
   /// controls never go here — they live in the flow's shared bottom slot.
   final List<Widget> children;
-
-  /// Optional block above the heading. Only the final page uses one.
-  final Widget? leading;
 
   /// Where the payload sits in the space the heading leaves behind.
   ///
@@ -1009,8 +1111,6 @@ class _StepBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (leading != null)
-                      Align(alignment: Alignment.centerLeft, child: leading),
                     Text(
                       title,
                       style: AppTextStyles.display.copyWith(

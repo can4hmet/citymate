@@ -33,6 +33,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Where an OAuth provider hands the session back. The browser
+                 opens for Google sign-in and returns to this scheme; without
+                 the filter the callback lands nowhere and the user is left
+                 looking at a browser tab.
+
+                 The scheme must match SupabaseAuthRepository._oauthRedirect
+                 and the redirect URL allowed in the Supabase dashboard
+                 (Authentication → URL Configuration). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="io.citymate.app"
+                    android:host="login-callback"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

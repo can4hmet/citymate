@@ -40,9 +40,20 @@ class AppTextField extends StatefulWidget {
     this.autofocus = false,
     this.inputFormatters,
     this.leadingIcon,
+    this.labelAction,
   });
 
   final String label;
+
+  /// A control sharing the label's line, pushed to the right edge.
+  ///
+  /// Exists for one case and it is worth the parameter: "Şifremi unuttum".
+  /// As its own right-aligned row under the password field it cost a full
+  /// 44px line of the screen and floated between two controls it belonged
+  /// to neither of. On the label's line it is unmistakably *this field's*
+  /// escape hatch, and the row it used to occupy is what lets sign-in fit
+  /// a phone without scrolling.
+  final Widget? labelAction;
 
   /// Optional glyph inside the box, before the text.
   ///
@@ -117,15 +128,18 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          widget.label,
-          style: AppTextStyles.bodySmall
-              .weighted(FontWeight.w700)
-              .copyWith(
-                color: widget.enabled
-                    ? colors.textSecondary
-                    : colors.textTertiary,
-              ),
+        _LabelRow(
+          label: Text(
+            widget.label,
+            style: AppTextStyles.bodySmall
+                .weighted(FontWeight.w700)
+                .copyWith(
+                  color: widget.enabled
+                      ? colors.textSecondary
+                      : colors.textTertiary,
+                ),
+          ),
+          action: widget.labelAction,
         ),
         const SizedBox(height: AppSpacing.half),
         TextField(
@@ -187,6 +201,45 @@ class _AppTextFieldState extends State<AppTextField> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The label line, with an optional control sharing it.
+///
+/// A [Wrap] rather than a [Row], because the two do not always fit on one
+/// line and the failure modes of the alternatives are both worse than
+/// wrapping. A Row overflows outright: "Şifre" beside "Şifremi unuttum" at
+/// the third notch of the Android font slider needs 297 logical pixels of a
+/// 272-pixel column. Letting the action ellipsise instead turns a link into
+/// "Şifremi unu…", which is not a control anybody can read.
+///
+/// So when they fit, `spaceBetween` puts the label against the left edge
+/// and the action against the right. When they do not, the action takes the
+/// line below — still under its own field, still one tap, and the layout
+/// costs a row only on the screens that genuinely need one.
+class _LabelRow extends StatelessWidget {
+  const _LabelRow({required this.label, this.action});
+
+  final Widget label;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    if (action == null) return label;
+
+    // Stretched to the column's full width first. A Wrap sizes itself to
+    // its children under loose constraints, and `spaceBetween` with no
+    // leftover space to hand out puts the action flush against the label —
+    // "Şifre Şifremi unuttum" as one run-on phrase, which is what shipped
+    // to the emulator before this line existed.
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [label, action!],
+      ),
     );
   }
 }

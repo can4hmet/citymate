@@ -5,12 +5,16 @@ import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/application/splash_gate.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/verification_channel.dart';
+import 'package:citymate/features/auth/domain/verification_purpose.dart';
 import 'package:citymate/features/auth/presentation/screens/account_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/forgot_password_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/new_password_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/phone_sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
-import 'package:citymate/features/auth/presentation/screens/verify_email_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/verify_code_screen.dart';
 import 'package:citymate/features/home/presentation/screens/home_screen.dart';
 import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
@@ -69,11 +73,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         // No transition: the splash is never navigated *to* by a person,
         // only passed through, and animating into it would make start-up
         // look slower than it is.
-        builder: (context, state) => const SplashScreen(
-          // The portal opens onto the first-run flow, which is where
-          // every launch that reaches this screen is heading.
-          behind: FirstRunFlowScreen(),
-        ),
+        builder: (context, state) {
+          // **The portal has to open onto wherever this launch is going.**
+          // It used to open onto the first-run flow unconditionally, which
+          // is right exactly once per install: every later launch showed
+          // the returning user the first intro slide through the portal
+          // for a few frames, and then cut to the app. A launch screen
+          // that shows you a screen you are not going to is worse than no
+          // launch screen.
+          //
+          // Read, not watched: this builds once per launch and the answer
+          // cannot change while the splash is on screen — completing
+          // onboarding is what leaves it.
+          final onboarded = ref.read(onboardingControllerProvider);
+          final signedIn = ref.read(authControllerProvider).isAuthenticated;
+          return SplashScreen(
+            behind: onboarded || signedIn
+                ? const HomeScreen()
+                : const FirstRunFlowScreen(),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.onboarding,
@@ -123,13 +142,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.verifyEmail,
+        path: AppRoutes.phoneSignIn,
         pageBuilder: (context, state) => buildAppTransitionPage(
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
-          child: VerifyEmailScreen(
-            email: state.uri.queryParameters[AppRoutes.emailParam] ?? '',
+          child: PhoneSignInScreen(
+            returnTo: state.uri.queryParameters[AppRoutes.returnToParam],
           ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.verifyCode,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: VerifyCodeScreen(
+            channel: VerificationChannel.fromWire(
+              state.uri.queryParameters[AppRoutes.channelParam],
+            ),
+            destination:
+                state.uri.queryParameters[AppRoutes.destinationParam] ?? '',
+            purpose: VerificationPurpose.fromWire(
+              state.uri.queryParameters[AppRoutes.purposeParam],
+            ),
+            returnTo: state.uri.queryParameters[AppRoutes.returnToParam],
+          ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.newPassword,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const NewPasswordScreen(),
         ),
       ),
       GoRoute(

@@ -39,4 +39,15 @@ const onboardingSlides = <OnboardingSlide>[
         'Şehri indirin; bağlantı yokken de harita, işletmeler ve '
         'ulaşım elinizin altında kalsın.',
   ),
+  // **Says what it does, not how it is wired.** An earlier draft explained
+  // that the assistant only answers from this app's own data — true, and
+  // an implementation detail nobody asked about on their first day. The
+  // scope limit is a product rule (§8) enforced in code; the slide's job
+  // is to make someone want to ask it something.
+  OnboardingSlide(
+    title: 'Sorun,\nPusula bulsun',
+    body:
+        'Nerede kahvaltı edilir, oraya hangi hatla gidilir, bu gece hangi '
+        'eczane açık — sorun, sizi doğrudan götürsün.',
+  ),
 ];

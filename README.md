@@ -8,22 +8,46 @@ Tam ürün spesifikasyonu için [CLAUDE.md](CLAUDE.md) dosyasına bakın.
 
 ```
 app/          Flutter uygulaması (iOS + Android)
-supabase/     Backend (Postgres + Auth + Storage + Realtime + RLS) — increment 2'de doldurulacak
+supabase/     Backend — Postgres şeması, RLS politikaları ve tetikleyiciler
+docs/         Tasarım kararlarının kaydı
 ```
 
 ## Geliştirme Durumu
 
-**Artım 1 — Proje İskeleti + Tasarım Sistemi** (bkz. spec bölüm 1.14, "Aşamalı Uygulama")
+Spec §1.14 ("Aşamalı Uygulama") sırasıyla ilerliyor. Tamamlananlar:
 
-Bu artım auth, harita, gerçek veri veya canlı Supabase bağlantısı içermez — sadece çalışan bir Flutter app kabuğu ve spesifikasyondaki tasarım sistemini (bölüm 10) uçtan uca kanıtlayan bir bileşen vitrini.
+1. **Proje iskeleti + tasarım sistemi** — palet, tipografi, bileşen vitrini.
+2. **Kimlik doğrulama akışı** — kayıt, e-posta doğrulama, giriş, şifremi
+   unuttum, oturum yönetimi, hesap ekranı; sunucu tarafında `profiles` +
+   eklemeli rıza defteri ve RLS.
+3. **İlk açılış akışı** — dört tanıtım slaydı, tema seçimi, bildirim ve
+   konum ön izni, paywall, hesap seçimi.
+
+Sırada: şehir seçimi ve tek şehir haritası.
 
 ## Çalıştırma
+
+Uygulama Supabase bağlantı bilgilerini derleme zamanında okur, koda gömmez
+(§1.8). İlk kurulumda bir kez:
+
+```bash
+cp .env.example .env      # SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY doldurun
+tools/make_dart_define.sh # .env'den dart_define.json üretir
+```
+
+Sonra her çalıştırmada:
 
 ```bash
 cd app
 flutter pub get
-flutter run
+flutter run --dart-define-from-file=../dart_define.json
 ```
+
+`--dart-define-from-file` olmadan uygulama açılışta bilerek durur:
+`SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY tanımlı değil`. Sessizce yanlış
+bir sunucuya bağlanmaktansa açıkça durmak tercih edildi.
+
+`.env` ve `dart_define.json` ikisi de git dışıdır.
 
 ## Test
 
@@ -32,3 +56,8 @@ cd app
 flutter analyze
 flutter test
 ```
+
+## Backend
+
+Şema, politikalar ve migration'ların nasıl uygulanacağı için
+[supabase/README.md](supabase/README.md).

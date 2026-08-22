@@ -1,6 +1,7 @@
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 
 /// What the app needs from an identity provider, and nothing more.
 ///
@@ -24,15 +25,16 @@ abstract interface class AuthRepository {
   /// The state right now, without waiting for the stream.
   AuthState get currentState;
 
-  /// Creates an account and sends the confirmation email.
+  /// Creates an account.
   ///
-  /// Does **not** sign the user in: the project requires a confirmed
-  /// address, so the caller lands on the "check your email" step.
+  /// Whether the caller ends up signed in or on the code screen is the
+  /// server's decision, reported back as [SignUpOutcome] — see that type
+  /// for why the app must not assume either.
   ///
   /// Throws `WeakPasswordFailure` if the password is rejected. Does not
   /// distinguish an address that is already registered — surfacing that
   /// would let anyone test which addresses have accounts.
-  Future<void> signUpWithEmail({
+  Future<SignUpOutcome> signUpWithEmail({
     required String email,
     required String password,
     required String displayName,
@@ -50,15 +52,135 @@ abstract interface class AuthRepository {
   /// Sends a fresh confirmation email. Rate-limited by the server.
   Future<void> resendConfirmationEmail(String email);
 
+  /// Verifies the six-digit code emailed at sign-up, and signs the user in.
+  ///
+  /// The link in the same email does the same thing; this exists because a
+  /// code can be typed into the app that is already open, while a link
+  /// hands the person to a browser and hopes they come back.
+  ///
+  /// Throws `InvalidCodeFailure` for a wrong, used or expired code.
+  Future<AppUser> verifyEmailCode({
+    required String email,
+    required String code,
+  });
+
+  /// Sends a six-digit code by SMS, **creating the account if there is
+  /// none**.
+  ///
+  /// Phone sign-in and phone sign-up are the same act: there is no password
+  /// to set and nothing to confirm afterwards, so asking someone to choose
+  /// between two buttons that do the same thing would be asking about our
+  /// data model. [displayName] is used only if an account is created.
+  ///
+  /// [phone] must be E.164 (`+905551112233`) — see `normalisePhone`.
+  Future<void> startPhoneVerification({
+    required String phone,
+    String? displayName,
+  });
+
+  /// Verifies an SMS code and signs the user in.
+  ///
+  /// Throws `InvalidCodeFailure` for a wrong, used or expired code.
+  Future<AppUser> verifyPhoneCode({
+    required String phone,
+    required String code,
+  });
+
+  /// Signs in with Google.
+  ///
+  /// Throws `ProviderUnavailableFailure` when the provider is not
+  /// configured on the server — which is a deployment state, not a user
+  /// error, and is why it is not folded into `unexpected`.
+  Future<void> signInWithGoogle();
+
+  /// Whether an account exists at [email].
+  ///
+  /// **The one place this app answers that question, and it is a
+  /// deliberate exception.** Everywhere else — sign-in, sign-up, the
+  /// failure messages — is written so that a registered address and an
+  /// unknown one are indistinguishable (§1.11), because a form that tells
+  /// them apart is a tool for discovering who has an account.
+  ///
+  /// The password-reset screen was exempted on purpose: someone who
+  /// mistypes their address there is otherwise told a code is on its way,
+  /// waits, and never learns that nothing was sent. Nothing else may call
+  /// this — using it on sign-in would undo the enumeration safety of every
+  /// other screen at once.
+  Future<bool> isEmailRegistered(String email);
+
   /// Starts a password reset.
   ///
   /// Completes without error even when no such account exists, for the
   /// same reason sign-in is vague: a reset form that reports "no such
-  /// user" is an account-enumeration endpoint.
+  /// user" is an account-enumeration endpoint. **Nothing is sent to an
+  /// unregistered address** — the server accepts the request and does
+  /// nothing, which is what makes the two cases indistinguishable without
+  /// mailing strangers.
   Future<void> sendPasswordReset(String email);
 
+  /// Verifies the six-digit code from a password-reset email.
+  ///
+  /// On success the user holds a session — that is what makes
+  /// [updatePassword] possible — but it is a session they reached without
+  /// typing a password, so the only thing the app offers next is setting
+  /// one.
+  ///
+  /// Throws `InvalidCodeFailure` for a wrong, used or expired code.
+  Future<void> verifyPasswordResetCode({
+    required String email,
+    required String code,
+  });
+
+  /// Sets a new password for the signed-in user.
+  ///
+  /// Throws `WeakPasswordFailure` if the server rejects it, and
+  /// `InvalidCredentialsFailure` if the session has expired in the
+  /// meantime — a recovery window is short on purpose.
+  Future<void> updatePassword(String newPassword);
+
   /// Ends the session and clears it from secure storage.
-  Future<void> signOut();
+  ///
+  /// [allDevices] revokes every refresh token the account has, not just
+  /// this one. §1.11 requires it on the password-reset path: someone
+  /// resetting a password they think was stolen has to be able to throw
+  /// the thief out, and signing out of the phone in their hand does not
+  /// do that.
+  Future<void> signOut({bool allDevices = false});
+
+  /// Deletes the account and everything that cascades from it.
+  ///
+  /// §1.11 lists this among the ends that must actually work, and §12
+  /// makes it a right rather than a courtesy. It cannot be done from the
+  /// client SDK — a user has no permission to delete their own auth row —
+  /// so it goes through a `security definer` function that deletes
+  /// exactly the caller and nothing else.
+  ///
+  /// Signs out afterwards: there is no session left to hold.
+  Future<void> deleteAccount();
+
+  /// Whether the signed-in user currently allows marketing messages.
+  ///
+  /// Read rather than cached: §12 makes the consent ledger the record of
+  /// truth, and it can be written from another device. Returns false when
+  /// nobody is signed in, which is also the answer for an account that has
+  /// never been asked.
+  Future<bool> marketingConsentGranted();
+
+  /// Records a new decision about marketing messages.
+  ///
+  /// **Appends, never edits.** The ledger behind this is append-only by
+  /// grant (see the auth_foundation migration): withdrawing consent writes
+  /// a row saying so rather than deleting the row that gave it, because
+  /// "did this person agree, and when, and to which version" has to stay
+  /// answerable after the answer changes.
+  ///
+  /// [documentVersion] is the version of the consent text the user was
+  /// shown. The caller passes it because the data layer has no business
+  /// knowing where legal copy lives.
+  Future<void> setMarketingConsent({
+    required bool granted,
+    required String documentVersion,
+  });
 
   /// Reads any stored session and moves off [AuthUnknown].
   ///

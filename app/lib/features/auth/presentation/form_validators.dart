@@ -34,6 +34,46 @@ String? validateEmail(String? value) {
   return null;
 }
 
+/// Turkish mobile numbers, however they were typed.
+///
+/// People write their number six different ways — `0555 111 22 33`,
+/// `+90 555 111 22 33`, `5551112233`, with dashes, with brackets — and all
+/// six are the same number. Everything that is not a digit is dropped, the
+/// leading `0` or `90` is peeled off, and what has to be left is ten digits
+/// starting with `5`.
+///
+/// Returns the number in E.164 (`+905551112233`), which is the only form
+/// the SMS provider accepts, or null when it is not a valid mobile number.
+/// **Never guesses**: a landline or a nine-digit typo comes back null
+/// rather than being padded into something plausible.
+String? normalisePhone(String? value) {
+  final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+  if (digits.isEmpty) return null;
+
+  var local = digits;
+  if (local.startsWith('90') && local.length > 10) {
+    local = local.substring(2);
+  }
+  if (local.startsWith('0')) local = local.substring(1);
+
+  // Turkish mobile numbers are ten digits and every operator's prefix
+  // starts with 5. A landline (2xx, 3xx, 4xx) cannot receive an SMS, so
+  // accepting one would send a code into a void.
+  if (local.length != 10 || !local.startsWith('5')) return null;
+  return '+90$local';
+}
+
+/// The message for a number [normalisePhone] rejected, or null when it is
+/// fine.
+String? validatePhone(String? value) {
+  final raw = value?.trim() ?? '';
+  if (raw.isEmpty) return 'Telefon numaranızı girin.';
+  if (normalisePhone(raw) == null) {
+    return 'Cep telefonu numaranızı girin (örnek: 0555 111 22 33).';
+  }
+  return null;
+}
+
 /// The name shown on reviews and to businesses when a booking is made, so
 /// it has to be a name a person would recognise — but not so strict that
 /// it argues with someone about their own name.
