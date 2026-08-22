@@ -8,7 +8,6 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/widgets/brand_marks.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,13 +59,18 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
             for (final method in _offeredMethods) ...[
               if (method != _offeredMethods.first)
                 const SizedBox(width: AppSpacing.space2),
-              ProviderTile(
-                label: method.label,
-                semanticLabel: '${method.label} ile giriş yapın',
-                enabled: enabled,
-                isBusy: _busyWith == method,
-                onPressed: () => _start(method),
-                child: _markFor(context, method),
+              // Expanded, so three tiles share whatever the card has rather
+              // than each insisting on 62px and the row running off the
+              // edge. Each one caps itself at 62 and centres in its share.
+              Expanded(
+                child: ProviderTile(
+                  label: method.label,
+                  semanticLabel: '${method.label} ile giriş yapın',
+                  enabled: enabled,
+                  isBusy: _busyWith == method,
+                  onPressed: () => _start(method),
+                  child: _markFor(context, method),
+                ),
               ),
             ],
           ],
@@ -87,22 +91,24 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
     ),
   };
 
-  /// **Apple appears on Apple platforms and nowhere else.**
+  /// Phone first, then Google, then Apple.
   ///
-  /// It used to be offered everywhere and it could not work anywhere: the
-  /// provider needs a paid Apple developer account, so on Android it was a
-  /// button whose entire behaviour was a snackbar explaining that it does
-  /// nothing. §1.6 does not allow a control that cannot do its job, and
-  /// Apple's own rule is narrower than the button implied — "Sign in with
-  /// Apple" is required alongside other social logins *on Apple platforms*,
-  /// not on Android. Hiding it there removes a dead control and breaks no
-  /// guideline; the case stays for when iOS ships.
-  static final List<_Method> _offeredMethods = [
-    _Method.google,
-    if (defaultTargetPlatform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.macOS)
-      _Method.apple,
+  /// **Phone leads because it is the one that works everywhere and the one
+  /// this audience has.** §1.11 requires it, §3 describes users who signed
+  /// up for most things with a phone number, and it is the only method here
+  /// that needs no third-party account at all.
+  ///
+  /// **Apple is shown on every platform, and on Android it cannot complete.**
+  /// It needs a paid Apple developer account before there is anything to
+  /// call, so pressing it says so rather than silently failing. That is a
+  /// deliberate exception to §1.6's rule against controls that cannot do
+  /// their job — the compromise is that the control is honest about it
+  /// instead of pretending, and the case disappears the day the provider is
+  /// switched on.
+  static const List<_Method> _offeredMethods = [
     _Method.phone,
+    _Method.google,
+    _Method.apple,
   ];
 
   Future<void> _start(_Method method) async {

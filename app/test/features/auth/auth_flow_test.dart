@@ -122,6 +122,36 @@ void main() {
     );
   });
 
+  testWidgets('sign-in shows a back control only when there is somewhere '
+      'back to go', (tester) async {
+    await pumpApp(tester);
+
+    // Landed straight on sign-in with nothing behind it, carrying the
+    // returnTo the first-run flow sets. An arrow here would point at
+    // nothing, and the copy must not claim they were stopped mid-action.
+    final router = tester.state<NavigatorState>(find.byType(Navigator));
+    router.context.go(AppRoutes.signInPathReturningTo(AppRoutes.home));
+    await tester.pumpAndSettle();
+    expect(find.text('Tekrar hoş geldiniz'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Geri'),
+      findsNothing,
+      reason: 'nothing to pop and no guard sent them: the way out is Misafir',
+    );
+    expect(
+      find.text('Misafir'),
+      findsOneWidget,
+      reason: 'and that way out has to actually be on the screen',
+    );
+
+    // Reached from inside the app, so back means back.
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Geri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tekrar hoş geldiniz'), findsOneWidget);
+  });
+
   testWidgets('signing in returns the user to what they were doing', (
     tester,
   ) async {

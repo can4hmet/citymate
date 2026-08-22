@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:citymate/core/theme/app_color_scheme.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
@@ -101,6 +103,27 @@ class _ProviderTileState extends State<ProviderTile>
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    // **Sized from what it is given, capped at [_size].** Three tiles at a
+    // fixed 62 plus their gaps need 218px; the narrowest screen in the
+    // target range leaves this row 236 at the default text scale and less
+    // once the captions grow. A fixed square answers that by overflowing,
+    // which §1.6 item 5 rules out.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = constraints.maxWidth.isFinite
+            ? math.min(_size, constraints.maxWidth)
+            : _size;
+        return _build(context, colors, isDark, side);
+      },
+    );
+  }
+
+  Widget _build(
+    BuildContext context,
+    AppColorScheme colors,
+    bool isDark,
+    double side,
+  ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -135,8 +158,8 @@ class _ProviderTileState extends State<ProviderTile>
                 return Transform.scale(
                   scale: 1 - 0.05 * held,
                   child: SizedBox(
-                    width: _size,
-                    height: _size,
+                    width: side,
+                    height: side,
                     child: CustomPaint(
                       painter: _TilePainter(
                         held: held,
@@ -171,6 +194,9 @@ class _ProviderTileState extends State<ProviderTile>
         ExcludeSemantics(
           child: Text(
             widget.label,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.labelSmall.copyWith(
               color: _isEnabled ? colors.textTertiary : colors.hairline,
             ),

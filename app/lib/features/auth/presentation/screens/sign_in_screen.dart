@@ -125,7 +125,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final failure = _failure;
-    final cameFromGuard = widget.returnTo != null;
+    // **A returnTo does not by itself mean a guard sent them.**
+    //
+    // The first-run flow's "Zaten hesabım var" also arrives with one, set to
+    // home, because the same screen has to know where to go afterwards. Read
+    // as a guard it produced three wrong answers at once: the copy said they
+    // had been stopped mid-action, the guest door was hidden on the grounds
+    // that they had already chosen something needing an account, and the
+    // back arrow pointed at a stack that does not exist.
+    //
+    // A guard always returns them to the *specific* screen they were
+    // refused, so a returnTo of home is the one value that cannot have come
+    // from one.
+    final cameFromGuard =
+        widget.returnTo != null && widget.returnTo != AppRoutes.home;
 
     return AuthShell(
       eyebrow: 'Hesabınız',
@@ -134,8 +147,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ? 'Giriş yaptıktan sonra bıraktığınız yere dönersiniz.'
           : 'Favorileriniz, yorumlarınız ve randevularınız hesabınızda '
                 'sizi bekliyor.',
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go(AppRoutes.home),
+      // **No back arrow when there is nowhere back to.**
+      //
+      // Three ways to arrive, three answers. Pushed from inside the app —
+      // the account screen, the sign-up form — and back means pop. Sent by a
+      // guard, which replaces the stack rather than pushing: nothing to pop
+      // and no guest door either (see `trailing`), so back has to be an
+      // explicit route home or the screen has no exit at all. Walked in from
+      // the end of the first-run flow: nothing to pop, nothing behind it,
+      // and "Misafir" already in the opposite corner — so no arrow, because
+      // one pointing at nothing is worse than none.
+      onBack: context.canPop()
+          ? context.pop
+          : cameFromGuard
+          ? () => context.go(AppRoutes.home)
+          : null,
       // Only offered when the user arrived on their own. Someone sent here
       // by a guard already chose the action that needs an account, so "keep
       // looking around" would just return them to a wall.

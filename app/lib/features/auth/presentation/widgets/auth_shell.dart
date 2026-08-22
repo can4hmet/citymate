@@ -82,9 +82,16 @@ class AuthShell extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// Null means "use the normal back behaviour". Screens that need to
-  /// leave the flow entirely — a code screen opened from a deep link with
-  /// nothing to pop — pass their own.
+  /// Null means **there is no back control on this screen**, not "use the
+  /// default".
+  ///
+  /// It used to mean the latter, and the default was `maybePop`, which on a
+  /// screen with nothing to pop is a button that does nothing — §1.6 rules
+  /// that out. Every screen now states its own answer, and sign-in is the
+  /// one that sometimes answers null: arriving from the first-run flow there
+  /// is no "back" that means anything, and the guest door in the opposite
+  /// corner is already the way out. Arriving from inside the app there is,
+  /// and it appears.
   final VoidCallback? onBack;
 
   /// The other ways in — the rule and the provider tiles — held at the
@@ -111,7 +118,6 @@ class AuthShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final onBackPressed = onBack ?? () => Navigator.of(context).maybePop();
 
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final viewportHeight = MediaQuery.sizeOf(context).height;
@@ -148,7 +154,7 @@ class AuthShell extends StatelessWidget {
               subtitle: subtitle,
               compact: compact,
               keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
-              onBack: onBackPressed,
+              onBack: onBack,
               secondary: secondary,
               footer: footer,
               footnote: footnote,
@@ -182,7 +188,7 @@ class _Body extends StatelessWidget {
   final String subtitle;
   final bool compact;
   final double keyboardInset;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
   final Widget? secondary;
   final Widget? footer;
   final Widget? footnote;
@@ -220,11 +226,13 @@ class _Body extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _CardHeader(
-                              onBack: onBack,
-                              trailing: trailing,
-                            ),
-                            const SizedBox(height: 14),
+                            if (onBack != null || trailing != null) ...[
+                              _CardHeader(
+                                onBack: onBack,
+                                trailing: trailing,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
                             _Heading(
                               eyebrow: eyebrow,
                               title: title,
@@ -352,18 +360,25 @@ class _BrandLockup extends StatelessWidget {
 class _CardHeader extends StatelessWidget {
   const _CardHeader({required this.onBack, required this.trailing});
 
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
+    final back = onBack;
     return Row(
       children: [
-        CardIconButton(
-          icon: AppIcons.back,
-          semanticLabel: 'Geri',
-          onPressed: onBack,
-        ),
+        if (back != null)
+          CardIconButton(
+            icon: AppIcons.back,
+            semanticLabel: 'Geri',
+            onPressed: back,
+          )
+        else
+          // Holds the row at the height it would have had, so a screen
+          // without a back control does not sit its title 42px higher than
+          // every other screen in the flow.
+          const SizedBox(height: 42),
         const Spacer(),
         ?trailing,
       ],

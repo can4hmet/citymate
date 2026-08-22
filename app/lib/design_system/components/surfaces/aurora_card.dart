@@ -178,18 +178,29 @@ class _AuroraCardState extends State<AuroraCard> with TickerProviderStateMixin {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                // The sheen: brighter where the light falls, settling to the
-                // plain surface across the diagonal. This is what makes the
-                // panel read as tilted into the light rather than as a flat
-                // rectangle of paint.
+                // The sheen: brighter where the light falls, settling across
+                // the diagonal. This is what makes the panel read as tilted
+                // into the light rather than as a flat rectangle of paint.
+                //
+                // **Both stops are pulled off the surface colour and held
+                // under full opacity.** A card at the surface colour and 86%
+                // is a white slab with a rounded corner; what says glass is
+                // that the panel is a *shade* — a pale grey lifted off its
+                // ground — and that the ground is faintly legible through
+                // it. 0.62 → 0.72 is where the pool of light behind it is
+                // visible without the text on top of it having to compete.
                 Color.lerp(
                   colors.surface,
-                  Colors.white,
-                  isDark ? 0.10 : 0.85,
-                )!.withValues(alpha: isDark ? 0.80 : 0.86),
-                colors.surface.withValues(alpha: isDark ? 0.62 : 0.70),
+                  isDark ? Colors.white : const Color(0xFFDDE4EE),
+                  isDark ? 0.12 : 0.55,
+                )!.withValues(alpha: isDark ? 0.72 : 0.72),
+                Color.lerp(
+                  colors.surface,
+                  isDark ? Colors.white : const Color(0xFFC9D3E2),
+                  isDark ? 0.02 : 0.5,
+                )!.withValues(alpha: isDark ? 0.58 : 0.62),
               ],
-              stops: const [0, 0.62],
+              stops: const [0, 0.7],
             ),
             boxShadow: [
               // §10 separates a card from its ground with a soft shadow in
