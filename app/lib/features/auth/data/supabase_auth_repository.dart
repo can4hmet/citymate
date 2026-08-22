@@ -288,8 +288,31 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> deleteAccount() => _guard(() async {
     // The function checks auth.uid() itself and deletes only that row; the
     // client cannot name a victim. See the account_deletion migration.
+    //
+    // Provider-agnostic by construction: it deletes from auth.users, which
+    // is where every account lives whatever it signed in with, and GoTrue's
+    // own foreign keys cascade the identities, sessions and refresh tokens
+    // away with it. There is nothing here for a Google account to miss.
     await _client.rpc<void>('delete_own_account');
-    await _client.auth.signOut(scope: sb.SignOutScope.global);
+
+    // **Everything past this line is tidying up, and tidying up may not
+    // fail the operation.** The account is gone the moment the call above
+    // returns; letting a later error propagate would report a completed,
+    // irreversible deletion as a failure, leave the user on the account
+    // screen looking at their own name, and invite them to press the button
+    // again. That is the worst possible thing to be wrong about.
+    //
+    // Local scope, not global: the sessions were cascaded away server-side
+    // by the delete itself, so a global revocation has nothing left to
+    // revoke — it is one more request that can fail for no benefit. gotrue
+    // drops the local session before it makes any request at all, so the
+    // app is signed out even if this throws.
+    try {
+      await _client.auth.signOut();
+    } on Object {
+      // Deliberately swallowed. See above: nothing here can bring the
+      // account back, so nothing here is worth telling the user about.
+    }
   });
 
   @override

@@ -61,6 +61,8 @@ class AuthShell extends StatelessWidget {
     super.key,
     this.eyebrow,
     this.onBack,
+    this.backLabel,
+    this.outerBack,
     this.secondary,
     this.footer,
     this.footnote,
@@ -82,7 +84,14 @@ class AuthShell extends StatelessWidget {
 
   final List<Widget> children;
 
-  /// Null means **there is no back control on this screen**, not "use the
+  /// The card's own leading control: a left arrow inside the panel.
+  ///
+  /// **This is a flow control, not a stack control.** It answers "where does
+  /// this screen sit in the sequence" — sign-up's arrow goes to sign-in
+  /// whether or not sign-in is on the navigation stack. For "undo the last
+  /// push" see [outerBack]; a screen can carry both, and sign-up does.
+  ///
+  /// Null means **there is no such control on this screen**, not "use the
   /// default".
   ///
   /// It used to mean the latter, and the default was `maybePop`, which on a
@@ -93,6 +102,22 @@ class AuthShell extends StatelessWidget {
   /// corner is already the way out. Arriving from inside the app there is,
   /// and it appears.
   final VoidCallback? onBack;
+
+  /// A word beside the card's arrow, when the arrow leads somewhere with a
+  /// name. Sign-up's says "Giriş yapın", because an arrow alone does not
+  /// say *which* screen is behind it and that is the whole information.
+  final String? backLabel;
+
+  /// The plain back arrow that floats above the card, at the top-left of
+  /// the screen.
+  ///
+  /// **Exactly one meaning: undo the push that brought you here.** So it is
+  /// present only when there is something on the stack to pop — arriving
+  /// from the first-run flow there is not, and an arrow pointing at nothing
+  /// is worse than no arrow. It sits outside the panel deliberately: it
+  /// belongs to the app's navigation rather than to this form, and the
+  /// control that belongs to the form is already inside.
+  final VoidCallback? outerBack;
 
   /// The other ways in — the rule and the provider tiles — held at the
   /// bottom of the card, under the form rather than beside it.
@@ -148,18 +173,36 @@ class AuthShell extends StatelessWidget {
         resizeToAvoidBottomInset: false,
         body: AuthBackdrop(
           child: SafeArea(
-            child: _Body(
-              eyebrow: eyebrow,
-              title: title,
-              subtitle: subtitle,
-              compact: compact,
-              keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
-              onBack: onBack,
-              secondary: secondary,
-              footer: footer,
-              footnote: footnote,
-              trailing: trailing,
-              children: children,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: _Body(
+                    eyebrow: eyebrow,
+                    title: title,
+                    subtitle: subtitle,
+                    compact: compact,
+                    keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
+                    onBack: onBack,
+                    backLabel: backLabel,
+                    hasOuterBack: outerBack != null,
+                    secondary: secondary,
+                    footer: footer,
+                    footnote: footnote,
+                    trailing: trailing,
+                    children: children,
+                  ),
+                ),
+                if (outerBack != null)
+                  Positioned(
+                    left: 10,
+                    top: 6,
+                    child: CardIconButton(
+                      icon: AppIcons.back,
+                      semanticLabel: 'Geri',
+                      onPressed: outerBack,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -176,6 +219,8 @@ class _Body extends StatelessWidget {
     required this.compact,
     required this.keyboardInset,
     required this.onBack,
+    required this.backLabel,
+    required this.hasOuterBack,
     required this.secondary,
     required this.footer,
     required this.footnote,
@@ -189,6 +234,13 @@ class _Body extends StatelessWidget {
   final bool compact;
   final double keyboardInset;
   final VoidCallback? onBack;
+  final String? backLabel;
+
+  /// Whether a floating arrow is sitting over the top-left corner. The
+  /// column pads itself clear of it so the brand mark never renders behind
+  /// the control.
+  final bool hasOuterBack;
+
   final Widget? secondary;
   final Widget? footer;
   final Widget? footnote;
@@ -216,7 +268,12 @@ class _Body extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    hasOuterBack ? 58 : 20,
+                    20,
+                    16,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,6 +286,7 @@ class _Body extends StatelessWidget {
                             if (onBack != null || trailing != null) ...[
                               _CardHeader(
                                 onBack: onBack,
+                                backLabel: backLabel,
                                 trailing: trailing,
                               ),
                               const SizedBox(height: 14),
@@ -358,17 +416,39 @@ class _BrandLockup extends StatelessWidget {
 /// Back on the left, the optional escape on the right, on the card's first
 /// line — rather than floating over the backdrop above it.
 class _CardHeader extends StatelessWidget {
-  const _CardHeader({required this.onBack, required this.trailing});
+  const _CardHeader({
+    required this.onBack,
+    required this.backLabel,
+    required this.trailing,
+  });
 
   final VoidCallback? onBack;
+  final String? backLabel;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final back = onBack;
+    final label = backLabel;
     return Row(
       children: [
-        if (back != null)
+        if (back != null && label != null)
+          // Pulled left by the control's own tap padding, so the arrow
+          // starts on the same vertical as the eyebrow, the title and every
+          // field label under it. Inset by 12 it read as a nested item
+          // rather than as the first line of the card.
+          Flexible(
+            child: Transform.translate(
+              offset: const Offset(-12, 0),
+              child: CardTextAction(
+                label: label,
+                icon: AppIcons.back,
+                iconLeads: true,
+                onPressed: back,
+              ),
+            ),
+          )
+        else if (back != null)
           CardIconButton(
             icon: AppIcons.back,
             semanticLabel: 'Geri',
@@ -563,11 +643,18 @@ class CardTextAction extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     super.key,
+    this.iconLeads = false,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
+
+  /// Puts the glyph before the word rather than after it. True for a
+  /// backward action, where the arrow is what the eye reads first and the
+  /// word only names the destination; false for a forward one, where the
+  /// word is the subject and the arrow is the push.
+  final bool iconLeads;
 
   @override
   Widget build(BuildContext context) {
@@ -588,14 +675,24 @@ class CardTextAction extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: AppTextStyles.bodySmall
-                    .weighted(FontWeight.w700)
-                    .copyWith(color: color),
+              if (iconLeads) ...[
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 7),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall
+                      .weighted(FontWeight.w700)
+                      .copyWith(color: color),
+                ),
               ),
-              const SizedBox(width: 5),
-              Icon(icon, size: 15, color: color),
+              if (!iconLeads) ...[
+                const SizedBox(width: 5),
+                Icon(icon, size: 15, color: color),
+              ],
             ],
           ),
         ),

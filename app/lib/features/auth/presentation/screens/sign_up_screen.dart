@@ -150,7 +150,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       subtitle:
           'Yorumlarınız, favorileriniz ve randevularınız hesabınıza bağlı '
           'kalır.',
+      // **Both controls, and they are not the same control.** The card's
+      // says where this screen sits in the sequence — behind it is sign-in,
+      // and the word is there because an arrow alone does not name the
+      // destination. The floating one undoes the push that got here, and
+      // appears only when there was one.
+      outerBack: context.canPop() ? context.pop : null,
       onBack: _goToSignIn,
+      backLabel: 'Giriş yapın',
       // The same three methods sign-in offers, in the same place on the
       // screen. Someone who would rather not invent another password wants
       // that option at the moment they are being asked to invent one, not

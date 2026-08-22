@@ -147,19 +147,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ? 'Giriş yaptıktan sonra bıraktığınız yere dönersiniz.'
           : 'Favorileriniz, yorumlarınız ve randevularınız hesabınızda '
                 'sizi bekliyor.',
-      // **No back arrow when there is nowhere back to.**
+      // **Two different arrows, and at most one of them appears.**
       //
-      // Three ways to arrive, three answers. Pushed from inside the app —
-      // the account screen, the sign-up form — and back means pop. Sent by a
-      // guard, which replaces the stack rather than pushing: nothing to pop
-      // and no guest door either (see `trailing`), so back has to be an
-      // explicit route home or the screen has no exit at all. Walked in from
-      // the end of the first-run flow: nothing to pop, nothing behind it,
-      // and "Misafir" already in the opposite corner — so no arrow, because
-      // one pointing at nothing is worse than none.
-      onBack: context.canPop()
-          ? context.pop
-          : cameFromGuard
+      // The floating one undoes a push, so it is present exactly when there
+      // is something to pop — reached from the account screen or the sign-up
+      // form. The card's own arrow is not a stack control: it is the only
+      // exit a guard-redirected user has, because a guard replaces the stack
+      // rather than pushing and also takes the guest door away (they already
+      // chose an action that needs an account, so "keep looking around"
+      // returns them to a wall).
+      //
+      // Walked in from the end of the first-run flow, neither applies:
+      // nothing to pop, nothing behind it, and "Misafir" already in the
+      // opposite corner. An arrow pointing at nothing is worse than none.
+      outerBack: context.canPop() ? context.pop : null,
+      onBack: !context.canPop() && cameFromGuard
           ? () => context.go(AppRoutes.home)
           : null,
       // Only offered when the user arrived on their own. Someone sent here

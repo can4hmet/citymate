@@ -287,12 +287,21 @@ class _EdgeLightPainter extends CustomPainter {
     final sweep = SweepGradient(
       transform: GradientRotation(angle),
       colors: [
-        AppColors.gradientTop.withValues(alpha: 0.85),
-        Color.lerp(AppColors.gradientTop, Colors.white, 0.55)!,
-        AppColors.gradientMid.withValues(alpha: 0.45),
+        AppColors.gradientTop.withValues(alpha: isDark ? 0.85 : 0.95),
+        // **The core goes the opposite way in each theme.** On a dark card
+        // it brightens toward white, which is what a light does against
+        // black. On a pale one white *is* the card, so the same rule made
+        // the core invisible — there it deepens toward the gradient's own
+        // far end instead. Both read as a hot spot; only the direction of
+        // "hot" changes with what it is sitting on.
+        if (isDark)
+          Color.lerp(AppColors.gradientTop, Colors.white, 0.55)!
+        else
+          AppColors.gradientBottom,
+        AppColors.gradientMid.withValues(alpha: isDark ? 0.45 : 0.6),
         AppColors.gradientBottom.withValues(alpha: 0),
         AppColors.gradientBottom.withValues(alpha: 0),
-        AppColors.gradientTop.withValues(alpha: 0.85),
+        AppColors.gradientTop.withValues(alpha: isDark ? 0.85 : 0.95),
       ],
       stops: [0, corePosition, 0.30, 0.42, 0.88, 1],
     ).createShader(rect);

@@ -645,6 +645,29 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
+  testWidgets('an account created through Google deletes like any other', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // No password is ever set on this account, which is the whole point:
+    // deletion must not be reachable only through the email path.
+    auth.googleEnabled = true;
+    await auth.signInWithGoogle();
+    await tester.pumpAndSettle();
+    final before = auth.accountCount;
+
+    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hesabımı sil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Hesabımı sil').last);
+    await tester.pumpAndSettle();
+
+    expect(auth.accountCount, before - 1);
+    expect(auth.currentState.isAuthenticated, isFalse);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
   testWidgets('signing up with an address that already has an account says '
       'so and offers the way in', (tester) async {
     await pumpApp(tester);
