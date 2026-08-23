@@ -641,12 +641,21 @@ Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
 ### Harita Temaları
 
+**Varsayılan tema haritayı uygulamanın temasıyla birlikte çevirir:** açık temada açık harita, koyu temada koyu harita. Ayrı bir "harita teması" ayarı yapmadan bunu istemek zorunda kalmak, kullanıcının zaten verdiği bir kararı ikinci kez sormaktır — ve gece koyu bir uygulamanın ortasında beyaz bir haritanın açılması, §10'un başındaki tersinme kuralının haritada uygulanmaması demektir. Premium temalar bu tersinmenin dışındadır: onlar bir açık/koyu tercihi değil, **seçilmiş bir kimliktir**; "Neon Mor"u seçen kişi neon moru istemiştir.
+
 | Tema | Kara | Su | Anayol | Erişim |
 |---|---|---|---|---|
-| Varsayılan Koyu | `#0D1015` | `#1A2029` | `#414B5A` | Herkes |
+| Varsayılan — açık | `#ECF0F7` | `#B8D5EF` | `#FFFFFF` | Herkes |
+| Varsayılan — koyu | `#0D1015` | `#1A2029` | `#414B5A` | Herkes |
 | Mürekkep Mavisi | `#0A1426` | `#13406B` | `#3B66A8` | Premium |
 | Neon Mor | `#120B22` | `#2E1C5E` | `#6A4ACF` | Premium |
 | Petrol Yeşili | `#0A1511` | `#0F4038` | `#2F6A55` | Premium |
+
+Üç değer üç **rol**dür, üç düz dolgu değil:
+
+- **Kara**, şehrin üstünde durduğu zemindir ve her zaman kendi temasının *boşluk* renginden bir adım **daha aydınlıktır** — böylece şehir, iki temada da ekrandaki tek "yanan" şeydir. §2'nin ada metaforu rengin kendisinden değil bu farktan doğar.
+- **Anayol**, yolun *yüzeyidir* ve iki temada da karadan daha aydınlıktır: yol ağı şehrin ışığıdır.
+- Geri kalan her katman (ikincil yol, yapı, demiryolu, sınır, etiket ve yolun kontur çizgisi) yalnızca **kara ile anayol arasındaki mesafeden** hesaplanır; stil dosyasında elle yazılmış tek bir renk yoktur. Kontur çizgisi bu yüzden koşulludur: koyu haritada yol zaten zeminden yeterince ayrıldığı için ayrı bir kontur çizilmez, açık haritada yol ile zemin birbirine yakın olduğundan yolun şeklini çizen daha koyu bir çizgi belirir.
 
 > Bu tablo yalnızca **Sokak görünümünün** renk temalarıdır. **Uydu** ayrı ve bağımsız bir görünüm eksenidir, renk teması almaz.
 

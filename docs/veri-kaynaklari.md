@@ -76,6 +76,71 @@ Betiğin neyi neden yaptığı kendi başlığında yazılı; özeti:
 - Boyut bütçeleri betiğin içinde sabittir ve aşılırsa **derleme durur**;
   uygulama boyutu sürpriz değil karardır.
 
+---
+
+## Harita altlığı
+
+`app/assets/map/openfreemap_base.json` ve çalışma anında çekilen karolar
+
+| | |
+|---|---|
+| **Ne** | Vektör harita karoları, yazı tipleri (glyph) ve sprite'lar |
+| **Nereden** | [OpenFreeMap](https://openfreemap.org) — `tiles.openfreemap.org` |
+| **Stil iskeleti** | OpenFreeMap "dark" stilinden üretildi; sabitlenen kopya depoda |
+| **İndirme tarihi** | 23 Ağustos 2026 |
+| **Verinin kaynağı** | OpenStreetMap katkıcıları |
+| **Verinin lisansı** | ODbL 1.0 |
+| **Yazılım/stil lisansı** | MIT |
+
+### Neden OpenFreeMap
+
+**API anahtarı yok.** CLAUDE.md §1.8 istemciye sır gömülmesini yasaklıyor;
+anahtar isteyen her harita sağlayıcısı bu kuralla ya çelişir ya da araya bir
+sunucu koymayı gerektirir. Kota da yok, ücret de. Aynı stil ileride kendi
+sunucumuzdan servis edilebilir — §9'un çevrimdışı şehir paketlerinin
+yürüyeceği yol bu.
+
+### ODbL ne gerektiriyor, ne gerektirmiyor
+
+ODbL bir **veritabanı** lisansıdır ve share-alike koşulu, türetilmiş bir
+*veritabanı* dağıtıldığında işler. Harita görüntüsünü uygulamada göstermek
+"produced work" üretmektir; bu, CityMate'in kendi işletme veritabanını
+açmayı gerektirmez. Gerektirdiği tek şey **görünür atıf**tır. Uygulamada
+haritanın üzerindeki atıf düğmesi bu yüzden kapatılmaz
+(`city_map_view.dart` içinde gerekçesiyle not edilmiştir).
+
+### Atıf (ürün içinde gösterilecek)
+
+> Harita verisi: © OpenStreetMap katkıcıları — ODbL. Karolar: OpenFreeMap.
+
+### Stil iskeleti nasıl üretiliyor
+
+```
+python tools/map/pin_basemap_style.py
+```
+
+Betik OpenFreeMap'in "dark" stilini indirir ve ondan **renksiz bir iskelet**
+üretir: her katmanın hangi rolde boyanacağı `metadata.citymate:roles`
+altında yazar, tek bir renk değeri dosyada kalmaz. Renkler uygulama
+tarafında `AppColors`'tan gelir (`features/map/data/map_style.dart`), çünkü
+§10 bir harita temasını üç token olarak tanımlıyor ve stil dosyasının kendi
+hex değerlerini taşıması, ilk düzenlemede sessizce ikiye ayrılacak bir
+ikinci palet demek olurdu.
+
+"dark" stilinin seçilme sebebi rengi değil **yapısı**: OpenFreeMap'in dört
+stili içinde POI katmanı hiç bulunmayan tek stil odur — altlıkta hiçbir
+dükkân, restoran veya marka adı yoktur. §2 haritadaki her noktanın
+CityMate'in kendi verisi olmasını istiyor; bunun en temiz yolu, hiç
+başkasının verisi olmamış bir stille başlamaktır. Ayrıca çıkarılanlar:
+
+- ülke ve eyalet etiketleri (şehir ölçeğinde gürültü, ülke ölçeğinde
+  bizim kendi il etiketlerimizle çakışır),
+- tek yön okları (navigasyon işareti; CityMate navigasyon yapmaz, §2),
+- hiçbir katmanın kullanmadığı Natural Earth raster kaynağı.
+
+Yeni bir katman bu listede de rol tablosunda da yoksa betik **durur**;
+renksiz bir katmanın sessizce yayına çıkması mümkün değildir.
+
 ### Bu veriyle ne söylemiyoruz
 
 Sınırlar idarî referanstır; resmî işlem, kadastro veya hukukî delil değildir.

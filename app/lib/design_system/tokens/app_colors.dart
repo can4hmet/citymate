@@ -124,6 +124,22 @@ abstract final class AppColors {
   static const Color transitTramLight = Color(0xFF774882);
 
   // ── Map themes — land / water / main-road, street view only (§10) ─────
+  //
+  // The three tokens are roles, not literal fills. Land is the ground the
+  // city sits on, and it is always a step brighter than that theme's void
+  // (§2's removed outside), so the city reads as the one lit thing on the
+  // screen in either theme. Main-road is the road *surface*; everything
+  // else — side streets, buildings, rails, borders, the casing line — is
+  // derived from the distance between these two. See map_style.dart.
+  //
+  // The default theme has both faces because the map follows the app's
+  // theme. The three premium themes are chosen identities rather than a
+  // light/dark preference, so they stay as the one colour they are named
+  // after.
+  static const Color mapDefaultLightLand = Color(0xFFECF0F7);
+  static const Color mapDefaultLightWater = Color(0xFFB8D5EF);
+  static const Color mapDefaultLightMainRoad = Color(0xFFFFFFFF);
+
   static const Color mapDefaultDarkLand = Color(0xFF0D1015);
   static const Color mapDefaultDarkWater = Color(0xFF1A2029);
   static const Color mapDefaultDarkMainRoad = Color(0xFF414B5A);

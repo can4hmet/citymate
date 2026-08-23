@@ -74,6 +74,11 @@ flutter:
     # Provenance and licence: docs/veri-kaynaklari.md.
     - assets/geo/provinces.geojson
     - assets/geo/mersin.geojson
+    # The basemap's shape with none of its colour — every layer names a
+    # role instead, and features/map/data/map_style.dart paints them from
+    # AppColors. Pinned by tools/map/pin_basemap_style.py rather than
+    # fetched, so a style change upstream cannot silently restyle the app.
+    - assets/map/openfreemap_base.json
 
   fonts:
     - family: BalooTwo
