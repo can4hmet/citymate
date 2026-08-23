@@ -4,7 +4,7 @@ import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/controls/mark_checkbox.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
-import 'package:citymate/design_system/components/surfaces/aurora_card.dart';
+import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
@@ -24,10 +24,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// action returns the user to where they were, and no failure message
 /// distinguishes a registered address from an unknown one.
 void main() {
-  // The card's parked edge-light keeps a core moving inside it for
-  // ever, which is what pumpAndSettle cannot settle. Held still for
-  // the suite; see AuroraCard.debugStaticCore.
-  AuroraCard.debugStaticCore = true;
+  // The auth screens carry two endless ambient animations — the core
+  // inside the card's parked edge light, and the point travelling
+  // around each control's ring — and pumpAndSettle cannot settle
+  // either. Held still for the suite; see AmbientMotion.debugStill.
+  AmbientMotion.debugStill = true;
 
   // Holds the code field's caret solid for the whole suite. It is the flag
   // Flutter's own text cursor checks for exactly this reason: a blink is an
@@ -109,7 +110,7 @@ void main() {
     await tester.tap(find.byTooltip('Hesabım'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Giriş yapın'), findsWidgets);
+    expect(find.text('Giriş yap'), findsWidgets);
     expect(
       find.textContaining('bıraktığınız yere dönersiniz'),
       findsOneWidget,
@@ -182,7 +183,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
     await tester.pumpAndSettle();
 
     // Back on the guarded screen, not dumped on the home screen.
@@ -201,7 +202,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, email);
       await tester.enterText(find.byType(TextField).last, password);
       await tester.pump();
-      await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
+      await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
       await tester.pumpAndSettle();
 
       return tester.widgetList<Text>(find.textContaining('hatalı')).first.data!;
@@ -498,7 +499,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
     await tester.pumpAndSettle();
 
     expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
@@ -774,7 +775,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);

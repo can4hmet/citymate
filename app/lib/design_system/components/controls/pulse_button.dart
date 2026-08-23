@@ -174,7 +174,16 @@ class _PulseButtonState extends State<PulseButton>
                     isDark: isDark,
                     radius: _radius,
                   ),
+                  // **widthFactor: 1**, so the button can be sized to its
+                  // label when a caller wants that. A bare Center expands to
+                  // whatever width it is offered, which under the loose
+                  // constraints of an Align meant "as wide as the card" —
+                  // the wrapping Align had no effect at all. Under the tight
+                  // constraints of a stretched Column the factor is ignored
+                  // and the button still fills the row, which is what every
+                  // other caller wants.
                   child: Center(
+                    widthFactor: 1,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: widget.isLoading

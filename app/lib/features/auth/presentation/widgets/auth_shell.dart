@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/backdrop/auth_backdrop.dart';
+import 'package:citymate/design_system/components/controls/brand_ring.dart';
 import 'package:citymate/design_system/components/surfaces/aurora_card.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
@@ -188,7 +189,6 @@ class AuthShell extends StatelessWidget {
                     keyboardInset: MediaQuery.viewInsetsOf(context).bottom,
                     onBack: onBack,
                     backLabel: backLabel,
-                    hasOuterBack: outerBack != null,
                     secondary: secondary,
                     footer: footer,
                     footnote: footnote,
@@ -224,7 +224,6 @@ class _Body extends StatelessWidget {
     required this.keyboardInset,
     required this.onBack,
     required this.backLabel,
-    required this.hasOuterBack,
     required this.secondary,
     required this.footer,
     required this.footnote,
@@ -239,12 +238,6 @@ class _Body extends StatelessWidget {
   final double keyboardInset;
   final VoidCallback? onBack;
   final String? backLabel;
-
-  /// Whether a floating arrow is sitting over the top-left corner. The
-  /// column pads itself clear of it so the brand mark never renders behind
-  /// the control.
-  final bool hasOuterBack;
-
   final Widget? secondary;
   final Widget? footer;
   final Widget? footnote;
@@ -272,12 +265,14 @@ class _Body extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    hasOuterBack ? 56 : 18,
-                    20,
-                    16,
-                  ),
+                  // **The same top on both screens, arrow or no arrow.**
+                  // Padding the column clear of the floating control pushed
+                  // the mark 38px down whenever one was present, so the two
+                  // screens a person moves between most did not agree on
+                  // where the brand sat. The arrow is centred in the left
+                  // margin and the lockup is centred in the page, so they
+                  // share the row without ever meeting.
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
                   // **Top-aligned, not centred.** Centring puts a tall card
                   // higher up the screen than a short one, so sign-in and
                   // sign-up — the two screens a person moves between most —
@@ -548,18 +543,6 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// The brand's light blue, at the strength each theme needs to see it.
-///
-/// [AppColors.gradientTop] is the top stop of the gradient every primary
-/// surface in the product carries, so it is *the* bright blue here rather
-/// than a new accent. On a pale card it is too light to read as an edge on
-/// its own, so light mode takes the middle stop instead — the same colour a
-/// step further down the same sweep.
-Color brandEdge(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? AppColors.gradientTop
-    : AppColors.gradientMid;
-
 /// The card's own top-left control.
 ///
 /// **Not glass, and it used to be.** It floated on the backdrop with a
@@ -605,20 +588,23 @@ class _CardIconButtonState extends State<CardIconButton>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final enabled = widget.onPressed != null;
 
-    final surface = DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: colors.surfaceMuted.withValues(alpha: isDark ? 0.7 : 0.9),
-        // The fill stays what it was; only the edge changes. A brand ring
-        // around a quiet fill says "this is a control" without the control
-        // becoming a second primary action next to the gradient button.
-        border: Border.all(color: brandEdge(context), width: 1.4),
-      ),
-      child: Center(
-        child: Icon(
-          widget.icon,
-          size: 19,
-          color: enabled ? colors.textPrimary : colors.textTertiary,
+    // The fill stays what it was; only the edge changes. A brand ring around
+    // a quiet fill says "this is a control" without the control becoming a
+    // second primary action beside the gradient button.
+    final surface = BrandRing(
+      shape: BoxShape.circle,
+      enabled: enabled,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: colors.surfaceMuted.withValues(alpha: isDark ? 0.7 : 0.9),
+        ),
+        child: Center(
+          child: Icon(
+            widget.icon,
+            size: 19,
+            color: enabled ? colors.textPrimary : colors.textTertiary,
+          ),
         ),
       ),
     );
@@ -700,36 +686,36 @@ class CardTextAction extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 13),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: brandEdge(context), width: 1.4),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (iconLeads) ...[
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 7),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall
-                      .weighted(FontWeight.w700)
-                      .copyWith(color: color),
+        child: BrandRing(
+          borderRadius: BorderRadius.circular(999),
+          enabled: enabled,
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (iconLeads) ...[
+                  Icon(icon, size: 16, color: color),
+                  const SizedBox(width: 7),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall
+                        .weighted(FontWeight.w700)
+                        .copyWith(color: color),
+                  ),
                 ),
-              ),
-              if (!iconLeads) ...[
-                const SizedBox(width: 5),
-                Icon(icon, size: 15, color: color),
+                if (!iconLeads) ...[
+                  const SizedBox(width: 5),
+                  Icon(icon, size: 15, color: color),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -2,7 +2,7 @@ import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
-import 'package:citymate/design_system/components/surfaces/aurora_card.dart';
+import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
@@ -18,10 +18,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// continue as guest) has to actually get the user where they chose to go
 /// — and mark the flag, so the flow does not reappear.
 void main() {
-  // The card's parked edge-light keeps a core moving inside it for
-  // ever, which is what pumpAndSettle cannot settle. Held still for
-  // the suite; see AuroraCard.debugStaticCore.
-  AuroraCard.debugStaticCore = true;
+  // The auth screens carry two endless ambient animations — the core
+  // inside the card's parked edge light, and the point travelling
+  // around each control's ring — and pumpAndSettle cannot settle
+  // either. Held still for the suite; see AmbientMotion.debugStill.
+  AmbientMotion.debugStill = true;
 
   Future<SharedPreferences> pumpFreshInstall(WidgetTester tester) async {
     tester.view.physicalSize = const Size(390, 844);

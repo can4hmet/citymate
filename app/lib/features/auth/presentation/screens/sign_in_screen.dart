@@ -242,11 +242,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.space2),
-        PulseButton(
-          label: 'Giriş yapın',
-          trailingIcon: AppIcons.proceed,
-          isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+        // **Sized to its label rather than to the card.** Full-bleed, a
+        // two-word button under two fields is the largest object on the
+        // screen and reads as a banner. Centred and wrapped to its content
+        // it is still unmistakably the primary action — it is the only
+        // filled thing here — without being the loudest.
+        //
+        // "Giriş yap", not "Giriş yapın": the polite imperative is right in
+        // a sentence addressed to the user, and on the control itself the
+        // short form is what every Turkish app uses, because a button label
+        // names the action rather than asking for it.
+        Align(
+          child: PulseButton(
+            label: 'Giriş yap',
+            trailingIcon: AppIcons.proceed,
+            isLoading: _isSubmitting,
+            onPressed: _isSubmitting ? null : _submit,
+          ),
         ),
       ],
     );

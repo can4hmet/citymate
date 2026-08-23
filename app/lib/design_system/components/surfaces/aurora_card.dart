@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
+import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:flutter/material.dart';
 
@@ -47,18 +48,6 @@ class AuroraCard extends StatefulWidget {
     super.key,
     this.padding = const EdgeInsets.fromLTRB(22, 16, 22, 22),
   });
-
-  /// Holds the parked arc's core still, for tests.
-  ///
-  /// The core is the one deliberately endless animation in the product, and
-  /// an endless animation is exactly what `pumpAndSettle` cannot settle: any
-  /// test that pumps an auth screen waits for it until it times out. This is
-  /// the same escape hatch Flutter gives its own text cursor
-  /// ([EditableText.debugDeterministicCursor]) for the same reason, named
-  /// after what it does rather than after the test that needed it.
-  ///
-  /// Off in the product. Set once in a test file's `main`.
-  static bool debugStaticCore = false;
 
   final Widget child;
   final EdgeInsets padding;
@@ -106,7 +95,7 @@ class _AuroraCardState extends State<AuroraCard> with TickerProviderStateMixin {
     if (_started) return;
     _started = true;
 
-    if (context.reducedMotion || AuroraCard.debugStaticCore) {
+    if (context.reducedMotion || AmbientMotion.debugStill) {
       // Straight to the parked frame, core held mid-arc. The edge is still
       // lit and still asymmetric — what is removed is movement, not the
       // decoration.
