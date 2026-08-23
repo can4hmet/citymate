@@ -686,12 +686,18 @@ class CardTextAction extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        // **Small, because it is not the action.** At 38px tall with
-        // body-sized text this sat in the card's first line at nearly the
-        // weight of the submit button at the foot of it, which inverts the
-        // screen: the way *out* of a form must not compete with the way
-        // through it. The 44px touch floor §1.6 asks for is met by the row
-        // the ring sits in, not by the ring.
+        // **The ring hugs the label; the tap target does not.** What was
+        // oversized here was never the type — it was the frame, which
+        // carried 13px of padding on each side plus a 38px height, so a
+        // two-word control took the width of a button and sat in the card's
+        // first line at nearly the weight of the submit button at the foot
+        // of it. That inverts the screen: the way *out* of a form must not
+        // compete with the way through it.
+        //
+        // So the type is what it always was and the box around it is close
+        // to it. The 44px touch floor §1.6 asks for is met by the row the
+        // ring sits in rather than by the ring, which is what lets the ring
+        // be this tight without the control becoming hard to hit.
         child: SizedBox(
           height: 44,
           child: Center(
@@ -699,34 +705,40 @@ class CardTextAction extends StatelessWidget {
             child: BrandRing(
               borderRadius: BorderRadius.circular(999),
               enabled: enabled,
-              width: 1,
-              child: Container(
-                height: 30,
-                padding: const EdgeInsets.symmetric(horizontal: 11),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (iconLeads) ...[
-                      Icon(icon, size: 14, color: color),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: color,
-                          letterSpacing: 0.2,
+              // **No `alignment` on this Container.** Setting one wraps the
+              // child in an Align, and an Align given loose constraints
+              // expands to fill them — so the ring stretched to the width of
+              // the whole header row and left the label marooned in the
+              // middle of it, which is what looked like enormous padding.
+              // The Row below is already min-size and already centres its
+              // children vertically against the fixed height.
+              child: SizedBox(
+                height: 34,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (iconLeads) ...[
+                        Icon(icon, size: 16, color: color),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySmall
+                              .weighted(FontWeight.w700)
+                              .copyWith(color: color),
                         ),
                       ),
-                    ),
-                    if (!iconLeads) ...[
-                      const SizedBox(width: 5),
-                      Icon(icon, size: 13, color: color),
+                      if (!iconLeads) ...[
+                        const SizedBox(width: 5),
+                        Icon(icon, size: 15, color: color),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
