@@ -14,9 +14,14 @@ android {
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
+    // Java 21 rather than the 17 Flutter scaffolds: maplibre_gl compiles its own
+    // Android sources at JVM 21, and Kotlin refuses to link classes built for a
+    // newer target into a 17-target app ("Inconsistent JVM-target compatibility").
+    // Every published maplibre_gl back to 0.24.1 pins 21, so there is no older
+    // version to retreat to. Requires JDK 21, which the bundled Studio JBR is.
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     defaultConfig {
@@ -46,7 +51,7 @@ android {
 // spelling the next time Kotlin moves.
 kotlin {
     compilerOptions {
-        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21
     }
 }
 
