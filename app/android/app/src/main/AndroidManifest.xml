@@ -8,6 +8,12 @@
          businesses" and the app never asks for background location. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Flutter scaffolds this into the debug manifest only, which hides the
+         fact that a release build has no network at all: Supabase sign-in and
+         the map's tiles would both fail silently on a store build while every
+         debug build worked. No plugin declares it for us, so it is declared
+         here. Not a runtime permission — no prompt, granted at install. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="citymate"
         android:name="${applicationName}"

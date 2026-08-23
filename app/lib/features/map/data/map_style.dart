@@ -17,10 +17,14 @@ import 'package:flutter/painting.dart';
 ///
 /// The derivation has one governing idea. **The road network is the lit part
 /// of the city**: `mainRoad` is brighter than `land` in every theme, and
-/// everything between them — side streets, buildings, rails, borders — is a
-/// position on that one axis. A layer's colour is therefore a single number,
-/// how far along from ground to road it sits, and the themes cannot drift
-/// out of agreement with each other because they all read the same ruler.
+/// everything that is part of that network — side streets, rails, borders —
+/// is a position on the one axis between the two.
+///
+/// Things that are *area* rather than line do not ride that axis, because it
+/// is five times wider in a dark theme than in the light one and the same
+/// fraction of it lands as a clear step in one and nothing in the other.
+/// They take an absolute step away from the ground instead, in whichever
+/// direction the ground has room to move. See [MapPalette._areaTint].
 ///
 /// The one conditional is the road casing, and it is conditional because
 /// cartography is. A casing is the darker line that draws a road's shape
@@ -126,23 +130,44 @@ class MapPalette {
   double get _roadGap =>
       HSLColor.fromColor(mainRoad).lightness - HSLColor.fromColor(land).lightness;
 
-  /// A position on the ground-to-road axis. Values above 1 carry on past
-  /// the road, which is how labels get brighter than anything they sit on.
+  /// A position on the ground-to-road axis, for things that are part of the
+  /// road network and therefore belong on it.
   Color _step(double t) => Color.lerp(land, mainRoad, t)!;
 
-  /// Woods, parks, residential blocks: the ground, barely lifted. They are
-  /// area, and area shouts louder than line at the same distance.
-  Color get landRaised => _step(0.10);
+  /// A tint of the ground itself, for things that are *area* rather than
+  /// line — a park, a wood, a block of housing.
+  ///
+  /// These cannot ride the ground-to-road axis. That axis is 0.24 wide in
+  /// the dark themes and 0.05 in the light one, so the same fraction of it
+  /// is a clear step in one and invisible in the other — measured on a
+  /// device, which is where the light map turned out to be a wash of
+  /// near-whites. An area tint is an absolute step instead, and it moves in
+  /// whichever direction the ground has room to move: up from a near-black
+  /// ground, down from a near-white one. Both give the same visible weight,
+  /// and both match what maps of each polarity actually do — parks read
+  /// lighter than a dark ground, built-up blocks read darker than a light
+  /// one.
+  Color _areaTint(double amount) {
+    final ground = HSLColor.fromColor(land);
+    final headroomUp = 1 - ground.lightness;
+    final direction = headroomUp >= ground.lightness ? 1 : -1;
+    return ground
+        .withLightness((ground.lightness + direction * amount).clamp(0.0, 1.0))
+        .toColor();
+  }
+
+  /// Woods, parks, residential blocks: the ground with something on it.
+  Color get landRaised => _areaTint(0.035);
 
   /// Building footprints, and the hairline between two that touch.
-  Color get building => _step(0.07);
-  Color get buildingOutline => _step(0.18);
+  Color get building => _areaTint(0.022);
+  Color get buildingOutline => _areaTint(0.055);
 
   /// Main roads and motorways.
   Color get roadBody => mainRoad;
 
   /// Side streets, service roads and footpaths — the same network, quieter.
-  Color get roadMinor => _step(0.55);
+  Color get roadMinor => _step(0.45);
 
   /// The line that draws a road's shape, needed only when the road cannot
   /// draw its own. See the class docs above for why this is a measurement
@@ -162,14 +187,14 @@ class MapPalette {
 
   /// Rail and metro lines drawn by the basemap. Quieter than a road,
   /// because a rail line runs unbroken across the whole city.
-  Color get rail => _step(0.42);
+  Color get rail => _step(0.32);
 
   /// The gap in a dashed rail line: the ground showing through.
   Color get railDash => land;
 
   /// Administrative borders from the basemap. Not the city boundary — that
   /// one is CityMate's own geometry and is drawn over the top.
-  Color get boundary => _step(0.72);
+  Color get boundary => _step(0.60);
 
   /// Street and place names. Type is not part of the ground-to-road ramp:
   /// on a light map both ends of that ramp are near white and any label

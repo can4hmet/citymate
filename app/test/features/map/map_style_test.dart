@@ -152,6 +152,28 @@ void main() {
           expect(lightnessOf(minor), lessThan(lightnessOf(road)));
         });
 
+        test('separates built-up area from bare ground either way', () {
+          // Riding the ground-to-road axis put this step at 0.05 of the
+          // light theme's lightness range, and on a device the light map
+          // came out a wash of near-whites with no blocks in it. An area
+          // tint is an absolute step now, taken in whichever direction the
+          // ground has room, so it lands with the same weight in a theme
+          // whose axis is five times wider.
+          final style = styleFor(theme);
+          final land = paintOf(style, 'background', 'background-color');
+          final raised = paintOf(style, 'landuse_residential', 'fill-color');
+          final gap = (lightnessOf(raised) - lightnessOf(land)).abs();
+          expect(gap, greaterThan(0.025), reason: 'built-up area vanishes');
+
+          final headroomUp = 1 - lightnessOf(land);
+          final expectedLighter = headroomUp >= lightnessOf(land);
+          expect(
+            lightnessOf(raised) > lightnessOf(land),
+            expectedLighter,
+            reason: 'the area tint moved into the side with no room',
+          );
+        });
+
         test('keeps its labels readable over the ground', () {
           final style = styleFor(theme);
           final land = paintOf(style, 'background', 'background-color');
