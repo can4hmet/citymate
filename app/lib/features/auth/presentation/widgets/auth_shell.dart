@@ -686,35 +686,49 @@ class CardTextAction extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
-        child: BrandRing(
-          borderRadius: BorderRadius.circular(999),
-          enabled: enabled,
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 13),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (iconLeads) ...[
-                  Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 7),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall
-                        .weighted(FontWeight.w700)
-                        .copyWith(color: color),
-                  ),
+        // **Small, because it is not the action.** At 38px tall with
+        // body-sized text this sat in the card's first line at nearly the
+        // weight of the submit button at the foot of it, which inverts the
+        // screen: the way *out* of a form must not compete with the way
+        // through it. The 44px touch floor §1.6 asks for is met by the row
+        // the ring sits in, not by the ring.
+        child: SizedBox(
+          height: 44,
+          child: Center(
+            widthFactor: 1,
+            child: BrandRing(
+              borderRadius: BorderRadius.circular(999),
+              enabled: enabled,
+              width: 1,
+              child: Container(
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (iconLeads) ...[
+                      Icon(icon, size: 14, color: color),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: color,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                    if (!iconLeads) ...[
+                      const SizedBox(width: 5),
+                      Icon(icon, size: 13, color: color),
+                    ],
+                  ],
                 ),
-                if (!iconLeads) ...[
-                  const SizedBox(width: 5),
-                  Icon(icon, size: 15, color: color),
-                ],
-              ],
+              ),
             ),
           ),
         ),

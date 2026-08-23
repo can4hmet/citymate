@@ -158,7 +158,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       // screen both pointed backwards and went to different places.
       outerBack: context.canPop() ? () => context.go(AppRoutes.home) : null,
       onBack: _goToSignIn,
-      backLabel: 'Giriş yapın',
+      // The short form on the control, the polite one in prose. A button
+      // label names an action; it does not ask for it.
+      backLabel: 'Giriş yap',
       // The same three methods sign-in offers, in the same place on the
       // screen. Someone who would rather not invent another password wants
       // that option at the moment they are being asked to invent one, not

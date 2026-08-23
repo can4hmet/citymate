@@ -110,7 +110,7 @@ void main() {
     await tester.tap(find.byTooltip('Hesabım'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Giriş yap'), findsWidgets);
+    expect(find.text('Giriş yapın'), findsWidgets);
     expect(
       find.textContaining('bıraktığınız yere dönersiniz'),
       findsOneWidget,
@@ -153,7 +153,7 @@ void main() {
     expect(find.text('Hesabınızı oluşturun'), findsOneWidget);
     expect(find.bySemanticsLabel('Geri'), findsOneWidget);
 
-    await tester.tap(find.text('Giriş yapın'));
+    await tester.tap(find.text('Giriş yap'));
     await tester.pumpAndSettle();
     expect(
       find.text('Tekrar hoş geldiniz'),
@@ -183,7 +183,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     // Back on the guarded screen, not dumped on the home screen.
@@ -202,7 +202,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, email);
       await tester.enterText(find.byType(TextField).last, password);
       await tester.pump();
-      await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
+      await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
       await tester.pumpAndSettle();
 
       return tester.widgetList<Text>(find.textContaining('hatalı')).first.data!;
@@ -499,7 +499,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'mehmet@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
@@ -775,7 +775,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
     await tester.enterText(find.byType(TextField).last, 'CokGuclu2026');
     await tester.pump();
-    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yap'));
+    await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);

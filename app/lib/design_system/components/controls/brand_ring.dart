@@ -17,11 +17,17 @@ import 'package:flutter/material.dart';
 /// a hand-drawn rectangle — thicker along the bottom, thinner across the
 /// top. One stroked path at a single width has no seams to disagree about.
 ///
-/// The travelling point is measured along that same path with
+/// The travelling light is measured along that same path with
 /// `PathMetrics`, so it follows the corners exactly instead of being
-/// approximated by a rotating sweep gradient. A short tail is extracted
-/// behind it and stroked with a fading gradient — the point is what the eye
-/// catches, the tail is what tells it which way round it is going.
+/// approximated by a rotating sweep gradient.
+///
+/// **A beam, not a dot.** The first version drew a bright core with a glow
+/// around it and it read as a bead sliding along a wire — a hard object on
+/// the ring rather than light in it, and loud enough to pull the eye off the
+/// form. What is here now has no endpoints at all: the segment is stroked in
+/// pieces whose opacity rises and falls across its length, so it fades up
+/// out of the ring and back down into it. Flutter cannot run a gradient
+/// along a curved path, and this is what it has instead.
 ///
 /// Endless by design; §1.5 wants a lit edge to stay lit rather than run once
 /// and stop. Stilled by reduced motion and by [AmbientMotion.debugStill].
@@ -43,7 +49,7 @@ class BrandRing extends StatefulWidget {
   final BoxShape shape;
   final double width;
 
-  /// A disabled control keeps the ring and loses the point: the edge still
+  /// A disabled control keeps the ring and loses the beam: the edge still
   /// says "this is a control", the movement no longer says "press me".
   final bool enabled;
 
@@ -68,8 +74,8 @@ class _BrandRingState extends State<BrandRing>
     if (_started) return;
     _started = true;
     if (context.reducedMotion || AmbientMotion.debugStill) {
-      // Parked a third of the way round: on the top edge, off-centre, so a
-      // still ring still looks lit rather than merely outlined.
+      // Parked a third of the way round: across the top edge, off-centre, so
+      // a still ring still looks lit rather than merely outlined.
       _controller.value = 0.32;
       return;
     }
@@ -95,7 +101,7 @@ class _BrandRingState extends State<BrandRing>
             width: widget.width,
             radius: widget.borderRadius,
             isCircle: widget.shape == BoxShape.circle,
-            showPoint: widget.enabled,
+            showBeam: widget.enabled,
             isDark: isDark,
           ),
           child: child,
@@ -112,7 +118,7 @@ class _RingPainter extends CustomPainter {
     required this.width,
     required this.radius,
     required this.isCircle,
-    required this.showPoint,
+    required this.showBeam,
     required this.isDark,
   });
 
@@ -120,7 +126,7 @@ class _RingPainter extends CustomPainter {
   final double width;
   final BorderRadius? radius;
   final bool isCircle;
-  final bool showPoint;
+  final bool showBeam;
   final bool isDark;
 
   /// The brand's light blue at the strength each theme needs.
@@ -146,10 +152,10 @@ class _RingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = width
-        ..color = _edge.withValues(alpha: showPoint ? 0.85 : 0.35),
+        ..color = _edge.withValues(alpha: showBeam ? 0.8 : 0.32),
     );
 
-    if (!showPoint) return;
+    if (!showBeam) return;
 
     final metrics = path.computeMetrics().toList();
     if (metrics.isEmpty) return;
@@ -158,50 +164,64 @@ class _RingPainter extends CustomPainter {
     if (length <= 0) return;
 
     final head = length * progress;
-    // A tail of a fixed *fraction* rather than a fixed length, so the point
+    // A fraction of the perimeter rather than a fixed length, so the beam
     // reads the same on a 42px circle and a 160px pill.
-    final tailLength = length * 0.16;
+    final beamLength = length * 0.26;
 
-    // extractPath does not wrap, so a tail crossing the seam is drawn as two
-    // pieces. Ignoring that leaves the point briefly bald once per lap.
-    void strokeTail(double start, double end) {
-      final segment = metric.extractPath(start, end);
+    // Enough pieces that the ramp between them is below a pixel at these
+    // sizes, few enough to stay one cheap pass. Butt caps: a round cap on an
+    // interior piece is a bulge, and bulges are what made the first version
+    // look like a bead.
+    const pieces = 18;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width * 1.4
+      ..strokeCap = StrokeCap.butt;
+
+    for (var i = 0; i < pieces; i++) {
+      final from = i / pieces;
+      final to = (i + 1) / pieces;
+
+      // Brightest around four fifths along, so the beam leans forward: most
+      // of it trails the leading edge, which is what makes a moving light
+      // read as moving rather than as a symmetric smear.
+      final t = (from + to) / 2;
+      final fade = t < 0.8 ? t / 0.8 : (1 - t) / 0.2;
+      final alpha = _peak * Curves.easeInOut.transform(fade.clamp(0.0, 1.0));
+      if (alpha <= 0.01) continue;
+
+      var start = head - beamLength * (1 - from);
+      var end = head - beamLength * (1 - to);
+      // extractPath does not wrap, so a piece crossing the seam is drawn
+      // where it belongs rather than skipped — otherwise the beam goes
+      // briefly bald once per lap.
+      if (start < 0) start += length;
+      if (end <= 0) end += length;
+      if (end < start) {
+        canvas
+          ..drawPath(
+            metric.extractPath(start, length),
+            paint..color = _edge.withValues(alpha: alpha),
+          )
+          ..drawPath(
+            metric.extractPath(0, end),
+            paint..color = _edge.withValues(alpha: alpha),
+          );
+        continue;
+      }
       canvas.drawPath(
-        segment,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = width * 1.6
-          ..strokeCap = StrokeCap.round
-          ..color = _edge.withValues(alpha: 0.55),
+        metric.extractPath(start, end),
+        paint..color = _edge.withValues(alpha: alpha),
       );
     }
-
-    final tailStart = head - tailLength;
-    if (tailStart < 0) {
-      strokeTail(length + tailStart, length);
-      strokeTail(0, head);
-    } else {
-      strokeTail(tailStart, head);
-    }
-
-    final tangent = metric.getTangentForOffset(head);
-    if (tangent == null) return;
-    final centre = tangent.position;
-
-    final core = isDark
-        ? Color.lerp(AppColors.gradientTop, Colors.white, 0.7)!
-        : AppColors.gradientBottom;
-
-    canvas
-      ..drawCircle(
-        centre,
-        width * 3.2,
-        Paint()
-          ..color = _edge.withValues(alpha: 0.5)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, width * 2.4),
-      )
-      ..drawCircle(centre, width * 1.35, Paint()..color = core);
   }
+
+  /// How bright the beam gets at its brightest.
+  ///
+  /// Deliberately under half. These rings sit on the two smallest controls
+  /// on the screen and the form is what the person is here for; a highlight
+  /// that competes with the submit button is a highlight in the wrong place.
+  static const double _peak = 0.45;
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>
@@ -209,6 +229,6 @@ class _RingPainter extends CustomPainter {
       oldDelegate.width != width ||
       oldDelegate.radius != radius ||
       oldDelegate.isCircle != isCircle ||
-      oldDelegate.showPoint != showPoint ||
+      oldDelegate.showBeam != showBeam ||
       oldDelegate.isDark != isDark;
 }
