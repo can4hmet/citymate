@@ -1,0 +1,47 @@
+{
+  // VS Code reads the launch file at the *workspace root*, and the workspace
+  // root here is the repo, not app/. The configurations VS Code scaffolds for
+  // a Flutter project it finds in a subfolder carry the cwd and nothing else,
+  // so pressing F5 installed an APK with no Supabase credentials compiled in
+  // and it died on the first frame with "SUPABASE_URL ve
+  // SUPABASE_PUBLISHABLE_KEY tanımlı değil". app/.vscode/launch.json has the
+  // right flags but is only read when app/ is opened as its own workspace,
+  // which is not how anyone opens this repo.
+  //
+  // The app reads its Supabase URL and key at *build* time, so every launch
+  // has to carry --dart-define-from-file. dart_define.json sits at the repo
+  // root and is generated from .env by tools/make_dart_define.sh; it is
+  // git-ignored, this file is not.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CityMate (debug)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "toolArgs": ["--dart-define-from-file", "../dart_define.json"]
+    },
+    {
+      // Profile mode is how §1.9's performance rules are actually checked:
+      // debug-mode frame times mean nothing, and the map is the first screen
+      // in this app where that stops being a formality.
+      "name": "CityMate (profile)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "flutterMode": "profile",
+      "toolArgs": ["--dart-define-from-file", "../dart_define.json"]
+    },
+    {
+      "name": "CityMate (release)",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "app",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
+      "toolArgs": ["--dart-define-from-file", "../dart_define.json"]
+    }
+  ]
+}

@@ -9,7 +9,12 @@ Thumbs.db
 
 # Editors
 .idea/
-.vscode/
+.vscode/*
+# ...except the run configurations. Which flags a launch needs is a property
+# of the project, not of whoever is sitting in front of it: without
+# --dart-define-from-file the app builds fine and dies on its first frame,
+# and that is not something to leave to everyone remembering.
+!.vscode/launch.json
 
 # Supabase local state
 supabase/.branches/
