@@ -108,15 +108,19 @@ class AuthShell extends StatelessWidget {
   /// say *which* screen is behind it and that is the whole information.
   final String? backLabel;
 
-  /// The plain back arrow that floats above the card, at the top-left of
-  /// the screen.
+  /// The arrow that floats above the card, at the top-left of the screen.
   ///
-  /// **Exactly one meaning: undo the push that brought you here.** So it is
-  /// present only when there is something on the stack to pop — arriving
-  /// from the first-run flow there is not, and an arrow pointing at nothing
-  /// is worse than no arrow. It sits outside the panel deliberately: it
-  /// belongs to the app's navigation rather than to this form, and the
-  /// control that belongs to the form is already inside.
+  /// **Exactly one meaning: leave the auth flow and go back into the app.**
+  /// Not "pop one route" — on sign-up that stepped back to sign-in, which
+  /// is a move within the flow and is what the card's own control is for.
+  /// Two arrows that both point backwards but land in different places is
+  /// the kind of thing nobody can predict without trying it.
+  ///
+  /// Present only when there is an app to go back to. Arriving from the
+  /// first-run flow there is not, and an arrow pointing at nothing is worse
+  /// than no arrow. It sits outside the panel because it belongs to the
+  /// app's navigation rather than to this form; the control that belongs to
+  /// the form is already inside.
   final VoidCallback? outerBack;
 
   /// The other ways in — the rule and the provider tiles — held at the
@@ -270,12 +274,20 @@ class _Body extends StatelessWidget {
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(
                     20,
-                    hasOuterBack ? 58 : 20,
+                    hasOuterBack ? 56 : 18,
                     20,
                     16,
                   ),
+                  // **Top-aligned, not centred.** Centring puts a tall card
+                  // higher up the screen than a short one, so sign-in and
+                  // sign-up — the two screens a person moves between most —
+                  // did not line up with each other and the whole page
+                  // appeared to jump. Anchored to the top they share a
+                  // baseline, and the slack collects at the bottom where
+                  // nobody is reading. It is also what stops sign-in
+                  // scrolling: centring reserved space above the card that
+                  // the card then had to be scrolled to reach.
                   child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _BrandLockup(collapsed: compact),
@@ -536,6 +548,18 @@ class _Heading extends StatelessWidget {
   }
 }
 
+/// The brand's light blue, at the strength each theme needs to see it.
+///
+/// [AppColors.gradientTop] is the top stop of the gradient every primary
+/// surface in the product carries, so it is *the* bright blue here rather
+/// than a new accent. On a pale card it is too light to read as an edge on
+/// its own, so light mode takes the middle stop instead — the same colour a
+/// step further down the same sweep.
+Color brandEdge(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? AppColors.gradientTop
+    : AppColors.gradientMid;
+
 /// The card's own top-left control.
 ///
 /// **Not glass, and it used to be.** It floated on the backdrop with a
@@ -585,9 +609,10 @@ class _CardIconButtonState extends State<CardIconButton>
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: colors.surfaceMuted.withValues(alpha: isDark ? 0.7 : 0.9),
-        border: Border.all(
-          color: colors.border.withValues(alpha: isDark ? 0.55 : 0.7),
-        ),
+        // The fill stays what it was; only the edge changes. A brand ring
+        // around a quiet fill says "this is a control" without the control
+        // becoming a second primary action next to the gradient button.
+        border: Border.all(color: brandEdge(context), width: 1.4),
       ),
       child: Center(
         child: Icon(
@@ -631,12 +656,18 @@ class _CardIconButtonState extends State<CardIconButton>
   }
 }
 
-/// The right-hand end of the card's header row.
+/// A word-and-glyph control on the card's header row.
 ///
 /// Not a [CardIconButton] with a label bolted on: an escape hatch that
 /// reads as a word ("Misafir") is understood at a glance and an unfamiliar
 /// glyph is not, and this is the one control on the screen whose meaning
 /// nobody should have to work out.
+///
+/// **Bordered, and only bordered.** Set as bare text these read as captions
+/// rather than as things to press — the same problem a link has in the
+/// middle of a paragraph. A ring in the brand's light blue makes them
+/// controls; a fill would make them buttons, and there is already exactly
+/// one button on each of these screens.
 class CardTextAction extends StatelessWidget {
   const CardTextAction({
     required this.label,
@@ -660,18 +691,23 @@ class CardTextAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final enabled = onPressed != null;
-    final color = enabled ? colors.textSecondary : colors.textTertiary;
+    final color = enabled ? colors.textPrimary : colors.textTertiary;
 
     return Semantics(
       button: true,
       enabled: enabled,
+      container: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
         child: Container(
-          height: 44,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: brandEdge(context), width: 1.4),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

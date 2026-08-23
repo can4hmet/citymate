@@ -153,9 +153,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       // **Both controls, and they are not the same control.** The card's
       // says where this screen sits in the sequence — behind it is sign-in,
       // and the word is there because an arrow alone does not name the
-      // destination. The floating one undoes the push that got here, and
-      // appears only when there was one.
-      outerBack: context.canPop() ? context.pop : null,
+      // destination. The floating one leaves the flow altogether: it used to
+      // pop, which from here landed on sign-in, so the two arrows on this
+      // screen both pointed backwards and went to different places.
+      outerBack: context.canPop() ? () => context.go(AppRoutes.home) : null,
       onBack: _goToSignIn,
       backLabel: 'Giriş yapın',
       // The same three methods sign-in offers, in the same place on the

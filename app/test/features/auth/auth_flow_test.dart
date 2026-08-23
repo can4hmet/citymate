@@ -144,12 +144,31 @@ void main() {
       reason: 'and that way out has to actually be on the screen',
     );
 
-    // Reached from inside the app, so back means back.
+    // Pushing sign-up gives both controls something to do, and they do
+    // different things: the card's names the screen behind it in the flow,
+    // the floating one leaves the flow altogether.
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hesabınızı oluşturun'), findsOneWidget);
+    expect(find.bySemanticsLabel('Geri'), findsOneWidget);
+
+    await tester.tap(find.text('Giriş yapın'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Tekrar hoş geldiniz'),
+      findsOneWidget,
+      reason: "the card's control moves within the flow",
+    );
+
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Geri'));
     await tester.pumpAndSettle();
-    expect(find.text('Tekrar hoş geldiniz'), findsOneWidget);
+    expect(
+      find.byType(HomeScreen),
+      findsOneWidget,
+      reason: 'the floating arrow goes back into the app, not to sign-in',
+    );
   });
 
   testWidgets('signing in returns the user to what they were doing', (

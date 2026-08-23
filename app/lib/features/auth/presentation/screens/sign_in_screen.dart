@@ -160,7 +160,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       // Walked in from the end of the first-run flow, neither applies:
       // nothing to pop, nothing behind it, and "Misafir" already in the
       // opposite corner. An arrow pointing at nothing is worse than none.
-      outerBack: context.canPop() ? context.pop : null,
+      // Home rather than the returnTo: that destination is guarded, which
+      // is why they are standing here, so sending a guest to it would only
+      // bounce them straight back to this screen.
+      outerBack: context.canPop() ? () => context.go(AppRoutes.home) : null,
       onBack: !context.canPop() && cameFromGuard
           ? () => context.go(AppRoutes.home)
           : null,

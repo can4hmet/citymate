@@ -45,7 +45,7 @@ class AuroraCard extends StatefulWidget {
   const AuroraCard({
     required this.child,
     super.key,
-    this.padding = const EdgeInsets.fromLTRB(22, 24, 22, 22),
+    this.padding = const EdgeInsets.fromLTRB(22, 16, 22, 22),
   });
 
   /// Holds the parked arc's core still, for tests.
