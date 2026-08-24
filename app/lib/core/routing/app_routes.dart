@@ -16,6 +16,20 @@ abstract final class AppRoutes {
   static const String home = '/';
   static const String showcaseDetail = '/showcase/:category';
 
+  /// Pick the city the app is going to be about. Where `/` sends anyone who
+  /// has not chosen one yet.
+  static const String citySelect = '/sehir-sec';
+
+  /// One city's map. The slug is a province slug — `mersin`, `adana` —
+  /// which makes the address readable and shareable, and means a deep link
+  /// carries the whole state this screen needs.
+  static const String city = '/sehir/:il';
+
+  static String cityPath(String slug) => '/sehir/$slug';
+
+  /// The path parameter [city] is keyed by.
+  static const String citySlugParam = 'il';
+
   static const String signIn = '/giris';
   static const String signUp = '/kayit';
   static const String forgotPassword = '/sifremi-unuttum';

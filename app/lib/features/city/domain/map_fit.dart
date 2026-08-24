@@ -1,0 +1,113 @@
+/// The camera arithmetic for putting a bounding box on a screen.
+///
+/// MapLibre can fit bounds itself, but only *after* the map exists and only
+/// as an animation — `initialCameraPosition` takes a target and a zoom, so
+/// something has to work out the zoom before the first frame. Doing it here
+/// rather than fitting on the ready callback is the difference between a
+/// country that is already on screen and one that visibly jumps into place
+/// a beat after the screen opens.
+///
+/// Everything below is Web Mercator, which is the projection the map draws
+/// in: longitude is linear, latitude is not.
+library;
+
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
+
+/// Tile size the zoom scale is defined against. MapLibre's vector tiles are
+/// 512 px, not the 256 of the older raster convention — get this wrong and
+/// every fit is out by exactly one zoom level.
+const double _tileSize = 512;
+
+/// Latitude beyond which Mercator runs away to infinity. Nothing in Turkey
+/// comes near it; the clamp is here so a bad bounds cannot produce a NaN
+/// zoom and a black screen.
+const double _mercatorLimit = 85.05112878;
+
+/// Where [latitude] falls on the projected world, as 0 (north) to 1 (south).
+double _mercatorY(double latitude) {
+  final clamped = latitude.clamp(-_mercatorLimit, _mercatorLimit);
+  final radians = clamped * math.pi / 180;
+  return 0.5 - math.log(math.tan(math.pi / 4 + radians / 2)) / (2 * math.pi);
+}
+
+/// The zoom at which [bounds] just fits inside [size].
+///
+/// [padding] is the fraction of the screen left as breathing room on each
+/// axis — 0.08 keeps a province's edge off the glass, which matters here
+/// because the edge *is* the subject.
+///
+/// Returns the smaller of the two axes' zooms, so the box fits in both
+/// directions rather than one of them overflowing.
+double zoomToFit(
+  LatLngBounds bounds,
+  Size size, {
+  double padding = 0.08,
+}) {
+  if (size.width <= 0 || size.height <= 0) return 0;
+
+  final usable = 1 - padding * 2;
+  final longitudeSpan =
+      (bounds.northeast.longitude - bounds.southwest.longitude).abs();
+  final latitudeSpan =
+      (_mercatorY(bounds.southwest.latitude) -
+              _mercatorY(bounds.northeast.latitude))
+          .abs();
+
+  final zooms = <double>[
+    if (longitudeSpan > 0)
+      _log2(size.width * usable / (_tileSize * longitudeSpan / 360)),
+    if (latitudeSpan > 0) _log2(size.height * usable / (_tileSize * latitudeSpan)),
+  ];
+  if (zooms.isEmpty) return 0;
+  return zooms.reduce(math.min);
+}
+
+double _log2(double value) => math.log(value) / math.ln2;
+
+/// The middle of [bounds], in the projection rather than in raw degrees.
+///
+/// Averaging the two latitudes would put the centre south of where it
+/// looks: Mercator stretches the north, so the visual middle of a tall box
+/// is not the arithmetic middle of its edges. Turkey is 6° tall and the
+/// error is small, but it is free to be right.
+LatLng centreOf(LatLngBounds bounds) {
+  final middleY =
+      (_mercatorY(bounds.southwest.latitude) +
+          _mercatorY(bounds.northeast.latitude)) /
+      2;
+  final radians = 2 * math.atan(math.exp((0.5 - middleY) * 2 * math.pi)) -
+      math.pi / 2;
+  return LatLng(
+    radians * 180 / math.pi,
+    (bounds.southwest.longitude + bounds.northeast.longitude) / 2,
+  );
+}
+
+/// The smallest box containing all of [boxes].
+///
+/// Used to find the country's own extent from the provinces themselves,
+/// rather than from four numbers typed into this file that would be wrong
+/// the moment the boundary source is refreshed.
+LatLngBounds unionOf(Iterable<LatLngBounds> boxes) {
+  final list = boxes.toList(growable: false);
+  if (list.isEmpty) {
+    throw ArgumentError('cannot take the union of no boxes');
+  }
+  var south = list.first.southwest.latitude;
+  var west = list.first.southwest.longitude;
+  var north = list.first.northeast.latitude;
+  var east = list.first.northeast.longitude;
+  for (final box in list.skip(1)) {
+    south = math.min(south, box.southwest.latitude);
+    west = math.min(west, box.southwest.longitude);
+    north = math.max(north, box.northeast.latitude);
+    east = math.max(east, box.northeast.longitude);
+  }
+  return LatLngBounds(
+    southwest: LatLng(south, west),
+    northeast: LatLng(north, east),
+  );
+}

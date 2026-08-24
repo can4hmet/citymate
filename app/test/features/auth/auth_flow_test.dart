@@ -10,7 +10,7 @@ import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
-import 'package:citymate/features/home/presentation/screens/home_screen.dart';
+import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,12 +18,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_map_surface.dart';
+import '../../support/geo_fixtures.dart';
+
 /// End-to-end tests over the real router, the real screens and the fake
 /// identity provider. They cover the promises §1.11 makes that are easy to
 /// break by accident: a guest is never blocked from exploring, a guarded
 /// action returns the user to where they were, and no failure message
 /// distinguishes a registered address from an unknown one.
 void main() {
+  setUpAll(loadGeoFixtures);
+
   // The auth screens carry two endless ambient animations — the core
   // inside the card's parked edge light, and the point travelling
   // around each control's ring — and pumpAndSettle cannot settle
@@ -69,6 +74,8 @@ void main() {
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
           authRepositoryProvider.overrideWithValue(auth),
+          fakeMapSurface,
+          ...geoOverrides,
         ],
         child: Consumer(
           builder: (context, ref, _) => MaterialApp.router(
@@ -99,7 +106,7 @@ void main() {
     // heading: home offers "Giriş yapın" as an inline choice, so once the
     // sign-in screen's own title became the same words, a text finder
     // could no longer tell the two apart.
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
     expect(find.byType(SignInScreen), findsNothing);
   });
 
@@ -166,7 +173,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Geri'));
     await tester.pumpAndSettle();
     expect(
-      find.byType(HomeScreen),
+      find.byType(CityCanvasScreen),
       findsOneWidget,
       reason: 'the floating arrow goes back into the app, not to sign-in',
     );
@@ -422,7 +429,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '000000');
     await tester.pumpAndSettle();
     expect(find.textContaining('Kod hatalı'), findsOneWidget);
-    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(CityCanvasScreen), findsNothing);
 
     await tester.enterText(
       find.byType(TextField).first,
@@ -432,7 +439,7 @@ void main() {
 
     // Verified *and* signed in: the code is the confirmation, so there is
     // nothing left to do on a sign-in form.
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
     expect(auth.currentState.isAuthenticated, isTrue);
   });
 
@@ -458,7 +465,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('E-postanızı doğrulayın'), findsNothing);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
     expect(auth.currentState.isAuthenticated, isTrue);
     expect(
       auth.sentCodes,
@@ -616,7 +623,7 @@ void main() {
     // The code alone must not let anyone into the app: it opens a window
     // for setting a password and nothing else.
     expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
-    expect(find.byType(HomeScreen), findsNothing);
+    expect(find.byType(CityCanvasScreen), findsNothing);
 
     await tester.enterText(find.byType(TextField).first, 'YeniSifre2026');
     await tester.pumpAndSettle();
@@ -662,7 +669,7 @@ void main() {
 
     expect(auth.accountCount, 0);
     expect(auth.currentState.isAuthenticated, isFalse);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
   });
 
   testWidgets('an account created through Google deletes like any other', (
@@ -685,7 +692,7 @@ void main() {
 
     expect(auth.accountCount, before - 1);
     expect(auth.currentState.isAuthenticated, isFalse);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
   });
 
   testWidgets('signing up with an address that already has an account says '
@@ -747,7 +754,7 @@ void main() {
     // text, so the semantic label is what stands in for it.
     expect(find.bySemanticsLabel('CityMate, Şehir Rehberi'), findsOneWidget);
     // Still on the splash — and the assertion is the splash's presence
-    // rather than the absence of HomeScreen, because the launch portal
+    // rather than the absence of CityCanvasScreen, because the launch portal
     // deliberately builds the screen it is about to open onto behind
     // itself. Before it did, a returning user watched the portal reveal
     // the first intro slide and then cut away from it.
@@ -757,14 +764,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SplashScreen), findsNothing);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
   });
 
   testWidgets('a guarded deep link cannot smuggle an off-site return target', (
     tester,
   ) async {
     await pumpApp(tester);
-    final context = tester.element(find.byType(HomeScreen));
+    final context = tester.element(find.byType(CityCanvasScreen));
 
     // Sign in with a hostile ?from=, then confirm the user lands at home.
     GoRouter.of(context).go(
@@ -778,7 +785,7 @@ void main() {
     await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
   });
 
   test('AppUser.toString keeps personal data out of logs', () {

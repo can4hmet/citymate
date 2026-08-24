@@ -15,7 +15,9 @@ import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart'
 import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/verify_code_screen.dart';
-import 'package:citymate/features/home/presentation/screens/home_screen.dart';
+import 'package:citymate/features/city/application/selected_city_controller.dart';
+import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
+import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
 import 'package:citymate/features/onboarding/presentation/screens/first_run_flow_screen.dart';
@@ -49,6 +51,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     )
     ..onDispose(onboardingChanged.dispose);
 
+  final cityChanged = ValueNotifier<String?>(
+    ref.read(selectedCityControllerProvider),
+  );
+  ref
+    ..listen<String?>(
+      selectedCityControllerProvider,
+      (_, next) => cityChanged.value = next,
+    )
+    ..onDispose(cityChanged.dispose);
+
   final splashChanged = ValueNotifier<bool>(ref.read(splashGateProvider));
   ref
     ..listen<bool>(splashGateProvider, (_, next) => splashChanged.value = next)
@@ -59,12 +71,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: Listenable.merge([
       authChanged,
       onboardingChanged,
+      cityChanged,
       splashChanged,
     ]),
     redirect: (context, state) => resolveAuthRedirect(
       state: ref.read(authControllerProvider),
       location: state.uri.toString(),
       onboardingCompleted: ref.read(onboardingControllerProvider),
+      selectedCitySlug: ref.read(selectedCityControllerProvider),
       splashSequenceDone: ref.read(splashGateProvider),
     ),
     routes: [
@@ -87,9 +101,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // onboarding is what leaves it.
           final onboarded = ref.read(onboardingControllerProvider);
           final signedIn = ref.read(authControllerProvider).isAuthenticated;
+          final city = ref.read(selectedCityControllerProvider);
           return SplashScreen(
             behind: onboarded || signedIn
-                ? const HomeScreen()
+                // Building the map behind the portal is not waste: it puts
+                // the style parse and the first tiles inside the launch
+                // animation instead of after it.
+                ? (city == null
+                      ? const CityCanvasScreen()
+                      : CityScreen(slug: city))
                 : const FirstRunFlowScreen(),
           );
         },
@@ -107,11 +127,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.home,
+        path: AppRoutes.citySelect,
         pageBuilder: (context, state) => buildAppTransitionPage(
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
-          child: const HomeScreen(),
+          child: const CityCanvasScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.city,
+        // No transition. The picker and the city are the same map at two
+        // camera positions (§4), and a page animation between them would
+        // draw one over the other for a few frames — the exact cut the
+        // spec says this moment must not be.
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: CityScreen(
+            slug: state.pathParameters[AppRoutes.citySlugParam]!,
+          ),
         ),
       ),
       if (kDebugMode)

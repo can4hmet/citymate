@@ -288,7 +288,7 @@ String buildMapStyle(String baseStyle, MapPalette palette) {
       if (colour == null) {
         throw UnknownMapRole(entry.value as String, layer['id'] as String);
       }
-      paint[entry.key] = _cssColour(colour);
+      paint[entry.key] = mapCssColour(colour);
     }
     layer['paint'] = paint;
   }
@@ -301,7 +301,12 @@ String buildMapStyle(String baseStyle, MapPalette palette) {
 /// Opaque colours are written as hex because it is shorter and reads in a
 /// diff; anything carrying alpha has to go out as `rgba()`, since the spec's
 /// hex form has no alpha channel.
-String _cssColour(Color colour) {
+///
+/// Public because the city picker builds a style of its own from the same
+/// palette (`features/city/data/province_canvas_style.dart`), and two
+/// spellings of the same colour is exactly the kind of drift this whole
+/// file exists to prevent.
+String mapCssColour(Color colour) {
   final r = (colour.r * 255).round();
   final g = (colour.g * 255).round();
   final b = (colour.b * 255).round();

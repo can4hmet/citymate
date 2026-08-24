@@ -11,6 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_map_surface.dart';
+import '../../support/geo_fixtures.dart';
+
 Future<Widget> _pumpableApp() async {
   // Pre-onboarded: these tests exercise post-onboarding behaviour.
   // The onboarding flow itself has its own dedicated test file.
@@ -27,6 +30,8 @@ Future<Widget> _pumpableApp() async {
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       authRepositoryProvider.overrideWithValue(auth),
+      fakeMapSurface,
+      ...geoOverrides,
     ],
     child: Consumer(
       builder: (context, ref, _) {
@@ -52,6 +57,8 @@ Future<void> _openDebugShowcase(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(loadGeoFixtures);
+
   // The auth screens carry two endless ambient animations — the core
   // inside the card's parked edge light, and the point travelling
   // around each control's ring — and pumpAndSettle cannot settle

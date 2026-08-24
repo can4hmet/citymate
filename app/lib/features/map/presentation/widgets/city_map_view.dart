@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/map/data/map_style.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +27,9 @@ class MapSurfaceSpec {
     required this.onReady,
     this.cameraBounds,
     this.loadColour,
+    this.onFeatureTap,
+    this.tappableLayers = const <String>[],
+    this.layerFilters = const <String, List<dynamic>>{},
   });
 
   /// A complete MapLibre style document, already painted in the theme's
@@ -44,6 +51,29 @@ class MapSurfaceSpec {
 
   /// Called once the style has loaded and the map is showing something.
   final VoidCallback onReady;
+
+  /// Called with the tapped feature's `properties`, when a tap lands on
+  /// one of [tappableLayers].
+  ///
+  /// The screen asks "which shape was that", not "hand me the controller".
+  /// Keeping the seam at this height is what lets a test drive a tap
+  /// without a platform view: hit-testing a rendered polygon is the map's
+  /// job and there is nothing to gain from re-proving it in Dart, but
+  /// *what the screen does about it* is worth every test it gets.
+  final void Function(Map<String, dynamic> properties)? onFeatureTap;
+
+  /// Which layers a tap is allowed to hit. Empty means taps are ignored.
+  final List<String> tappableLayers;
+
+  /// Filter expressions to push onto layers that already exist in the
+  /// style, by layer id.
+  ///
+  /// This is how a selection is drawn. Putting the selected slug into the
+  /// style document instead would mean re-encoding it on every tap, and
+  /// that document carries 310 KB of province geometry — a parse and an
+  /// encode in the frame where someone has just touched the screen, for a
+  /// change of one string. A filter is pushed to the layer in place.
+  final Map<String, List<dynamic>> layerFilters;
 }
 
 /// Builds the actual map surface. Overridden in tests.
@@ -55,27 +85,114 @@ final mapSurfaceBuilderProvider = Provider<MapSurfaceBuilder>(
   (ref) => _buildMapLibreSurface,
 );
 
-Widget _buildMapLibreSurface(BuildContext context, MapSurfaceSpec spec) {
-  return MapLibreMap(
-    styleString: spec.styleJson,
-    initialCameraPosition: spec.initialCamera,
-    cameraTargetBounds: spec.cameraBounds == null
-        ? CameraTargetBounds.unbounded
-        : CameraTargetBounds(spec.cameraBounds),
-    onStyleLoadedCallback: spec.onReady,
-    // The plugin's logo stays off by default and the brand on screen is
-    // CityMate's. The attribution button stays on, deliberately:
-    // OpenStreetMap's licence requires the credit and §12 lists it among
-    // the notices this product owes, and it carries that without taking a
-    // corner of the map permanently.
-    compassEnabled: false,
-    foregroundLoadColor: spec.loadColour ?? Colors.transparent,
-    // The map is not a compass and not a flight simulator. Rotation and
-    // tilt make a city harder to read and give a user two more ways to get
-    // lost in a screen whose whole promise is that they cannot (§2).
-    rotateGesturesEnabled: false,
-    tiltGesturesEnabled: false,
-  );
+Widget _buildMapLibreSurface(BuildContext context, MapSurfaceSpec spec) =>
+    _MapLibreSurface(spec: spec);
+
+/// Holds the controller, which is the only way to ask the map what is under
+/// a tap. Stateful for that reason alone.
+class _MapLibreSurface extends StatefulWidget {
+  const _MapLibreSurface({required this.spec});
+
+  final MapSurfaceSpec spec;
+
+  @override
+  State<_MapLibreSurface> createState() => _MapLibreSurfaceState();
+}
+
+class _MapLibreSurfaceState extends State<_MapLibreSurface> {
+  MapLibreMapController? _controller;
+  bool _styleLoaded = false;
+
+  @override
+  void didUpdateWidget(_MapLibreSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!mapEquals(oldWidget.spec.layerFilters, widget.spec.layerFilters)) {
+      _applyFilters();
+    }
+  }
+
+  /// Pushes the current filters at the map.
+  ///
+  /// Called on every change *and* once the style has loaded, because a
+  /// filter set before the layer exists is dropped on the floor — and the
+  /// first selection can easily arrive before the style is up on a cold
+  /// start.
+  void _applyFilters() {
+    final controller = _controller;
+    if (controller == null || !_styleLoaded) return;
+    for (final entry in widget.spec.layerFilters.entries) {
+      // Fire and forget: a filter that fails to apply is a highlight that
+      // does not appear, never a broken screen, and there is nothing
+      // useful to do about it here.
+      unawaited(controller.setFilter(entry.key, entry.value));
+    }
+  }
+
+  void _handleStyleLoaded() {
+    _styleLoaded = true;
+    _applyFilters();
+    widget.spec.onReady();
+  }
+
+  Future<void> _handleTap(Point<double> point, LatLng position) async {
+    final spec = widget.spec;
+    final controller = _controller;
+    if (controller == null ||
+        spec.onFeatureTap == null ||
+        spec.tappableLayers.isEmpty) {
+      return;
+    }
+
+    // A finger is wider than a pixel, and a province edge is one. Querying
+    // a small box around the tap rather than the point itself is the
+    // difference between "tapped Mersin" and "tapped nothing" for anyone
+    // aiming at a narrow shape — Yalova and Kilis are a few millimetres
+    // across at this zoom.
+    const slop = 12.0;
+    final box = Rect.fromCenter(
+      center: Offset(point.x, point.y),
+      width: slop * 2,
+      height: slop * 2,
+    );
+    final features = await controller.queryRenderedFeaturesInRect(
+      box,
+      spec.tappableLayers,
+      null,
+    );
+    if (!mounted || features.isEmpty) return;
+
+    final properties = (features.first as Map<String, dynamic>)['properties'];
+    if (properties is Map<String, dynamic>) {
+      spec.onFeatureTap!(properties);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = widget.spec;
+    return MapLibreMap(
+      styleString: spec.styleJson,
+      initialCameraPosition: spec.initialCamera,
+      cameraTargetBounds: spec.cameraBounds == null
+          ? CameraTargetBounds.unbounded
+          : CameraTargetBounds(spec.cameraBounds),
+      onMapCreated: (controller) => _controller = controller,
+      onMapClick: _handleTap,
+      onStyleLoadedCallback: _handleStyleLoaded,
+      // The plugin's logo stays off by default and the brand on screen is
+      // CityMate's. The attribution button stays on, deliberately:
+      // OpenStreetMap's licence requires the credit and §12 lists it among
+      // the notices this product owes, and it carries that without taking a
+      // corner of the map permanently.
+      compassEnabled: false,
+      foregroundLoadColor: spec.loadColour ?? Colors.transparent,
+      // The map is not a compass and not a flight simulator. Rotation and
+      // tilt make a city harder to read and give a user two more ways to get
+      // lost in a screen whose whole promise is that they cannot (§2).
+      rotateGesturesEnabled: false,
+      tiltGesturesEnabled: false,
+    );
+  }
 }
 
 /// The map, in the app's current theme.

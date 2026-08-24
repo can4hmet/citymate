@@ -15,12 +15,16 @@ const _user = AppUser(
 /// Every group below is about behaviour *after* the first-run flow, so
 /// they all pass `onboardingCompleted: true` — the flag's own gating rules
 /// get their own group further down.
-String? _redirect({required AuthState state, required String location}) =>
-    resolveAuthRedirect(
-      state: state,
-      location: location,
-      onboardingCompleted: true,
-    );
+String? _redirect({
+  required AuthState state,
+  required String location,
+  String? city,
+}) => resolveAuthRedirect(
+  state: state,
+  location: location,
+  onboardingCompleted: true,
+  selectedCitySlug: city,
+);
 
 void main() {
   group('while the stored session is still being read', () {
@@ -47,7 +51,7 @@ void main() {
     test('explore public screens without being asked to sign in', () {
       // §1.11: a visitor may browse freely. A guard that sends guests to
       // sign-in on open would destroy the product's whole first impression.
-      for (final location in [AppRoutes.home, '/showcase/renkler']) {
+      for (final location in ['/showcase/renkler', AppRoutes.citySelect]) {
         expect(
           _redirect(state: const AuthState.guest(), location: location),
           isNull,
@@ -67,7 +71,63 @@ void main() {
     test('leave the splash screen once the session resolves', () {
       expect(
         _redirect(state: const AuthState.guest(), location: AppRoutes.splash),
-        AppRoutes.home,
+        AppRoutes.citySelect,
+      );
+    });
+  });
+
+  group('the root is a question about which city', () {
+    // §2: the app is about one city. `/` is not a screen — it resolves to
+    // the chosen city, or to the choice of one.
+    test('sends someone who has not chosen yet to the picker', () {
+      expect(
+        _redirect(state: const AuthState.guest(), location: AppRoutes.home),
+        AppRoutes.citySelect,
+      );
+    });
+
+    test('sends someone who has chosen straight into their city', () {
+      expect(
+        _redirect(
+          state: const AuthState.guest(),
+          location: AppRoutes.home,
+          city: 'mersin',
+        ),
+        '/sehir/mersin',
+      );
+    });
+
+    test('does the same for a signed-in user', () {
+      expect(
+        _redirect(
+          state: const AuthState.authenticated(_user),
+          location: AppRoutes.home,
+          city: 'mersin',
+        ),
+        '/sehir/mersin',
+      );
+    });
+
+    test('leaves a city screen alone once it is reached', () {
+      expect(
+        _redirect(
+          state: const AuthState.guest(),
+          location: '/sehir/mersin',
+          city: 'mersin',
+        ),
+        isNull,
+        reason: 'returning the current location loops go_router',
+      );
+    });
+
+    test('carries the chosen city through the splash', () {
+      expect(
+        _redirect(
+          state: const AuthState.guest(),
+          location: AppRoutes.splash,
+          city: 'mersin',
+        ),
+        '/sehir/mersin',
       );
     });
   });
@@ -84,13 +144,14 @@ void main() {
       );
     });
 
-    test('go home from sign-in when there was no pending intent', () {
+    test('go to their city from sign-in when there was no pending intent', () {
       expect(
         _redirect(
           state: const AuthState.authenticated(_user),
           location: AppRoutes.signIn,
+          city: 'mersin',
         ),
-        AppRoutes.home,
+        '/sehir/mersin',
       );
     });
 
@@ -133,7 +194,7 @@ void main() {
           state: const AuthState.authenticated(_user),
           location: hostile,
         ),
-        AppRoutes.home,
+        AppRoutes.citySelect,
       );
     });
 
@@ -144,7 +205,7 @@ void main() {
           state: const AuthState.authenticated(_user),
           location: AppRoutes.signInPathReturningTo(AppRoutes.signIn),
         ),
-        AppRoutes.home,
+        AppRoutes.citySelect,
       );
     });
   });
@@ -206,7 +267,7 @@ void main() {
   });
 
   group('after onboarding has been completed', () {
-    test('the flow itself is no longer reachable — it sends the guest home '
+    test('the flow itself is no longer reachable — it sends the guest on '
         'instead of showing it again', () {
       expect(
         resolveAuthRedirect(
@@ -214,7 +275,7 @@ void main() {
           location: AppRoutes.onboarding,
           onboardingCompleted: true,
         ),
-        AppRoutes.home,
+        AppRoutes.citySelect,
       );
     });
 

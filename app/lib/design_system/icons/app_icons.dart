@@ -74,6 +74,19 @@ abstract final class AppIcons {
   static const IconData transitMinibus = LucideIcons.carFront;
   static const IconData transitSea = LucideIcons.ship;
 
+  // City picking.
+  static const IconData search = LucideIcons.search;
+  static const IconData clearSearch = LucideIcons.x;
+
+  /// The two ways of reading the same 81 provinces. Both are first-class:
+  /// §4 requires the list to be a full alternative to the map, not a
+  /// fallback, because a map is unusable with a screen reader.
+  static const IconData viewMap = LucideIcons.map;
+  static const IconData viewList = LucideIcons.list;
+
+  /// A province the app has not opened yet.
+  static const IconData comingSoon = LucideIcons.clock;
+
   // Onboarding.
   static const IconData exploreCity = LucideIcons.mapPin;
   static const IconData transitRoute = LucideIcons.route;

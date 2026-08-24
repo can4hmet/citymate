@@ -12,6 +12,11 @@ String? resolveAuthRedirect({
   required String location,
   required bool onboardingCompleted,
 
+  /// The city the app is currently about, or null if nobody has chosen
+  /// one. `/` is not a screen — it is a question about this, answered by
+  /// sending the user either to their city or to the picker.
+  String? selectedCitySlug,
+
   /// False while the launch sequence is still playing. Start-up normally
   /// beats the animation, so without this the splash would be replaced
   /// before it had drawn anything.
@@ -27,6 +32,17 @@ String? resolveAuthRedirect({
     return path == AppRoutes.splash ? null : AppRoutes.splash;
   }
 
+  // `/` is a question, not a destination: the app is about one city, so
+  // the root opens either on that city or on the choice of one (§2).
+  //
+  // Deliberately *not* checked before the branches below. An earlier
+  // version did, and it let a first-run guest reach the picker without
+  // ever seeing the onboarding flow — the gate that has to come first is
+  // the one that has not been passed yet.
+  String home() => selectedCitySlug == null
+      ? AppRoutes.citySelect
+      : AppRoutes.cityPath(selectedCitySlug);
+
   if (state.isAuthenticated) {
     // A signed-in session means this device has been through onboarding
     // by definition — there is no path from "has an account" back to
@@ -34,8 +50,9 @@ String? resolveAuthRedirect({
     if (isAuthScreen ||
         path == AppRoutes.splash ||
         path == AppRoutes.onboarding) {
-      return _returnTarget(location);
+      return _returnTarget(location, home);
     }
+    if (path == AppRoutes.home) return home();
     return null;
   }
 
@@ -48,8 +65,10 @@ String? resolveAuthRedirect({
     return path == AppRoutes.onboarding ? null : AppRoutes.onboarding;
   }
 
-  if (path == AppRoutes.splash || path == AppRoutes.onboarding) {
-    return AppRoutes.home;
+  if (path == AppRoutes.splash ||
+      path == AppRoutes.onboarding ||
+      path == AppRoutes.home) {
+    return home();
   }
   if (AppRoutes.guarded.contains(path)) {
     return AppRoutes.signInPathReturningTo(location);
@@ -65,9 +84,11 @@ const Set<String> _authScreens = {
   AppRoutes.verifyCode,
 };
 
-String _returnTarget(String location) => safeReturnTarget(
-  Uri.parse(location).queryParameters[AppRoutes.returnToParam],
-);
+String _returnTarget(String location, String Function() home) =>
+    safeReturnTarget(
+      Uri.parse(location).queryParameters[AppRoutes.returnToParam],
+      home: home,
+    );
 
 /// Where to send someone who has just signed in.
 ///
@@ -81,8 +102,9 @@ String _returnTarget(String location) => safeReturnTarget(
 /// redirect never sees the `?from=` that a push put on screen. Doing it in
 /// the screen keeps the behaviour independent of that detail — and this
 /// function keeps both paths applying the same validation.
-String safeReturnTarget(String? requested) {
-  if (requested == null || requested.isEmpty) return AppRoutes.home;
+String safeReturnTarget(String? requested, {String Function()? home}) {
+  final fallback = home?.call() ?? AppRoutes.home;
+  if (requested == null || requested.isEmpty) return fallback;
 
   // Must be a relative path within the app. This rejects
   // `https://evil.example`, protocol-relative `//evil.example`, and
@@ -93,7 +115,7 @@ String safeReturnTarget(String? requested) {
       target.hasAuthority ||
       !requested.startsWith('/') ||
       requested.startsWith('//')) {
-    return AppRoutes.home;
+    return fallback;
   }
 
   // Returning to an auth screen, the splash or onboarding would put the
@@ -101,7 +123,7 @@ String safeReturnTarget(String? requested) {
   if (_authScreens.contains(target.path) ||
       target.path == AppRoutes.splash ||
       target.path == AppRoutes.onboarding) {
-    return AppRoutes.home;
+    return fallback;
   }
 
   return requested;
