@@ -30,12 +30,15 @@ workflows:
       cocoapods: default
       groups:
         - supabase
-    triggering:
-      events:
-        - push
-      branch_patterns:
-        - pattern: master
-          include: true
+    # No triggering: block on purpose — pushing to master updates the repo and
+    # nothing else. Builds are started by hand from the Codemagic UI, so a
+    # routine commit never spends build minutes. To go back to building on
+    # every push, put back:
+    #   triggering:
+    #     events: [push]
+    #     branch_patterns:
+    #       - pattern: master
+    #         include: true
     scripts:
       - name: Flutter version
         script: flutter --version
@@ -93,12 +96,6 @@ workflows:
         bundle_identifier: com.citymate.citymate
       vars:
         BUNDLE_ID: com.citymate.citymate
-    triggering:
-      events:
-        - tag
-      tag_patterns:
-        - pattern: 'v*'
-          include: true
     scripts:
       - name: Flutter version
         script: flutter --version

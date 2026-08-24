@@ -1,8 +1,9 @@
-gradle-wrapper.jar
+# The Gradle wrapper is checked in, against Flutter's scaffolded default.
+# It is what pins the Gradle version, and a clone without it cannot build
+# Android at all — CI has no Gradle of its own to fall back on. Gradle's own
+# guidance is to commit all three; the jar is 53 KB.
 /.gradle
 /captures/
-/gradlew
-/gradlew.bat
 /local.properties
 GeneratedPluginRegistrant.java
 .cxx/
