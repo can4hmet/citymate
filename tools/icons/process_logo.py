@@ -20,6 +20,9 @@ channel — a photo of the mark, not a design file. This script:
    safe zone every launcher mask respects) at all five mipmap densities,
    plus three masters for the app itself: the mark, a white silhouette of
    the mark for coloured surfaces, and the full lockup.
+4. Emits the iOS icon set. iOS gets the mark on a light ground rather than
+   the brand gradient the Android legacy icon uses, because the pin here is
+   negative space and a coloured ground swallows it.
 
 The silhouette exists because the mark's pin is *negative space* — the hole
 in the C. On any surface that is not near-white the hole fills with the
@@ -43,6 +46,7 @@ RES = ROOT / "app/android/app/src/main/res"
 MARK_ASSET = ROOT / "app/assets/brand/mark.png"
 MARK_MONO_ASSET = ROOT / "app/assets/brand/mark_mono.png"
 LOCKUP_ASSET = ROOT / "app/assets/brand/logo_full.png"
+IOS_ICONSET = ROOT / "app/ios/Runner/Assets.xcassets/AppIcon.appiconset"
 
 # Sampled from the source image's corners.
 BACKGROUND = (254, 254, 254)
@@ -66,6 +70,37 @@ DENSITIES = {
 # used only for the legacy icon's square background.
 LEGACY_BG_TOP = (0x54, 0xAC, 0xF4)
 LEGACY_BG_BOTTOM = (0x20, 0x43, 0xCD)
+
+# iOS icons carry no alpha — Apple rejects a submission whose icon has a
+# transparent pixel — so they are flattened onto a ground. It has to be a
+# *light* ground: the pin in this mark is the negative space inside the C,
+# and on anything darker the hole fills with the ground and the pin stops
+# existing. This is the light page ground from the design system (§10), not
+# plain white, so the icon belongs to the product's own palette.
+IOS_BG = (0xF0, 0xF4, 0xF9)
+
+# Every size Contents.json asks for, by the filename it asks for it under.
+IOS_ICONS = {
+    "Icon-App-20x20@1x.png": 20,
+    "Icon-App-20x20@2x.png": 40,
+    "Icon-App-20x20@3x.png": 60,
+    "Icon-App-29x29@1x.png": 29,
+    "Icon-App-29x29@2x.png": 58,
+    "Icon-App-29x29@3x.png": 87,
+    "Icon-App-40x40@1x.png": 40,
+    "Icon-App-40x40@2x.png": 80,
+    "Icon-App-40x40@3x.png": 120,
+    "Icon-App-60x60@2x.png": 120,
+    "Icon-App-60x60@3x.png": 180,
+    "Icon-App-76x76@1x.png": 76,
+    "Icon-App-76x76@2x.png": 152,
+    "Icon-App-83.5x83.5@2x.png": 167,
+    "Icon-App-1024x1024@1x.png": 1024,
+}
+
+# iOS masks the icon into a squircle, so the mark is kept well inside the
+# square to survive the corner clip.
+IOS_CONTENT_FRAC = 0.64
 
 
 def key_to_alpha(im: Image.Image) -> Image.Image:
@@ -137,6 +172,17 @@ def legacy_icon(mark: Image.Image, size: int) -> Image.Image:
     return bg
 
 
+def ios_icon(mark: Image.Image, size: int) -> Image.Image:
+    """The mark on the light ground, flattened to RGB.
+
+    Returned without an alpha channel on purpose: App Store Connect rejects
+    an icon that has one, even where every pixel is opaque.
+    """
+    bg = Image.new("RGBA", (size, size), IOS_BG + (255,))
+    bg.alpha_composite(square_canvas(mark, size, IOS_CONTENT_FRAC))
+    return bg.convert("RGB")
+
+
 def main() -> None:
     source = Image.open(SOURCE).convert("RGB")
     mark = trim(key_to_alpha(source.crop(MARK_CROP)))
@@ -162,6 +208,11 @@ def main() -> None:
         (1024, max(1, round(lockup.height * scale))), Image.LANCZOS
     ).save(LOCKUP_ASSET)
     print(f"lockup: {LOCKUP_ASSET}")
+
+    for filename, size in IOS_ICONS.items():
+        ios_icon(mark, size).save(IOS_ICONSET / filename)
+    print(f"ios icons: {len(IOS_ICONS)} files -> {IOS_ICONSET}")
+
 
 
 if __name__ == "__main__":
