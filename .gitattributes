@@ -1,0 +1,38 @@
+# Line endings are a build failure waiting to happen, not a style question.
+#
+# This repo is written on Windows and built on Linux and macOS runners. A
+# shell script checked out with CRLF dies there with "bad interpreter: no
+# such file or directory" — an error that names the interpreter and not the
+# real cause, which is why it costs an afternoon the first time. Git's
+# autocrlf setting is per-machine and cannot be relied on; these rules live
+# with the repo.
+
+# Normalise text in the repository to LF, whatever the working copy uses.
+* text=auto
+
+# Executed on the runner. LF, always.
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Executed on Windows. CRLF, always — cmd.exe is the one that needs it.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never touched: normalising a binary corrupts it.
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.mp4 binary
+*.ttf binary
+*.otf binary
+*.ico binary
+*.keystore binary
+*.jks binary
+
+# Generated assets. Marked so a diff of a 310 KB single-line GeoJSON does
+# not drown a review — the source of truth is tools/geo/build_boundaries.py,
+# and the output is never edited by hand.
+app/assets/geo/*.geojson linguist-generated=true
+tools/geo/source/*.geojson linguist-generated=true
+app/assets/map/openfreemap_base.json linguist-generated=true
