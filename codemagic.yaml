@@ -25,7 +25,7 @@ workflows:
     max_build_duration: 60
     working_directory: app
     environment:
-      flutter: stable
+      flutter: 3.38.4
       xcode: latest
       cocoapods: default
       groups:
@@ -83,7 +83,7 @@ workflows:
       # The name below must match the name given to the key there.
       app_store_connect: CityMate ASC
     environment:
-      flutter: stable
+      flutter: 3.38.4
       xcode: latest
       cocoapods: default
       groups:
