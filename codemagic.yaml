@@ -1,0 +1,136 @@
+# CityMate — Codemagic CI
+#
+# Two workflows:
+#
+#   ios-unsigned    Compiles the iOS app with no Apple account at all. Use it to
+#                   prove the iOS side builds and keep it building. What it
+#                   produces is NOT installable on a phone.
+#
+#   ios-testflight  Produces a signed .ipa and ships it to TestFlight. Requires
+#                   an Apple Developer Program membership and an App Store
+#                   Connect integration configured in the Codemagic UI.
+#
+# The Flutter project lives in app/, not at the repo root — hence
+# working_directory on both workflows.
+#
+# dart_define.json is gitignored, so the Supabase values are injected from a
+# Codemagic environment group named "supabase" rather than read from the file.
+
+workflows:
+
+  # --------------------------------------------------------------- unsigned
+  ios-unsigned:
+    name: iOS build check (unsigned)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: app
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - supabase
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: master
+          include: true
+    scripts:
+      - name: Flutter version
+        script: flutter --version
+      - name: Fetch packages
+        script: flutter pub get
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: flutter test
+      - name: Build iOS (unsigned)
+        script: |
+          flutter build ios --release --no-codesign \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+      - name: Package unsigned .ipa
+        # flutter build ios leaves a .app bundle, but Sideloadly and AltStore
+        # take an .ipa. An .ipa is just a zip with the bundle under Payload/,
+        # so wrap it here rather than making that a manual step on Windows.
+        script: |
+          cd build/ios/iphoneos
+          rm -rf Payload
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry CityMate-unsigned.ipa Payload
+          ls -lh CityMate-unsigned.ipa
+    artifacts:
+      - build/ios/iphoneos/CityMate-unsigned.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      email:
+        recipients:
+          - canahmetanil@gmail.com
+        notify:
+          success: false
+          failure: true
+
+  # ------------------------------------------------------------ distributed
+  ios-testflight:
+    name: iOS release to TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    working_directory: app
+    integrations:
+      # Create this first: Codemagic > Teams > Integrations > App Store Connect.
+      # The name below must match the name given to the key there.
+      app_store_connect: CityMate ASC
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      groups:
+        - supabase
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.citymate.citymate
+      vars:
+        BUNDLE_ID: com.citymate.citymate
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: 'v*'
+          include: true
+    scripts:
+      - name: Flutter version
+        script: flutter --version
+      - name: Fetch packages
+        script: flutter pub get
+      - name: Fetch signing files
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Build signed .ipa
+        script: |
+          flutter build ipa --release \
+            --build-number=$PROJECT_BUILD_NUMBER \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # Internal testers get the build straight away; no App Store review.
+        beta_groups:
+          - Internal
+      email:
+        recipients:
+          - canahmetanil@gmail.com
+        notify:
+          success: true
+          failure: true

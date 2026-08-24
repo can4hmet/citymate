@@ -45,5 +45,36 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+
+	<!-- iOS kills the app the moment it asks for location without this string,
+	     and review rejects a build that omits it. The wording is the one the
+	     user sees in the system prompt, so it explains the purpose rather than
+	     just naming the permission (§12, Konum Verisi Kullanımı Açıklaması). -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Yakınındaki işletmeleri ve duraklara olan mesafeni gösterebilmek için konumunu kullanıyoruz. İzin vermezsen harita ve liste yine çalışır, yalnızca mesafeler görünmez.</string>
+
+	<!-- Supabase OAuth returns to the app through this scheme. It must match
+	     SupabaseAuthRepository._oauthRedirect ('io.citymate.app://login-callback/')
+	     and the AndroidManifest intent-filter; without it the browser hands the
+	     callback to nothing and sign-in hangs on a blank tab. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>io.citymate.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>io.citymate.app</string>
+			</array>
+		</dict>
+	</array>
+
+	<!-- The app uses only HTTPS and the platform's own crypto, which is exempt.
+	     Declaring it here stops App Store Connect asking the export-compliance
+	     question on every single TestFlight upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
