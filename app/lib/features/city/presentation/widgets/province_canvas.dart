@@ -89,16 +89,8 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
 
   @override
   Widget build(BuildContext context) {
-    final appColours = context.colors;
-    // The same token the rest of the app paints its ground with. §2's
-    // "outside the city there is no map" is only true if the nothing on
-    // this screen is the app's own nothing, not a colour that resembles it.
-    final voidColour = appColours.voidColor;
-    final colours = ProvinceCanvasColours(
-      ground: voidColour,
-      ink: appColours.textPrimary,
-      brand: appColours.brand,
-    );
+    final colours = ProvinceCanvasColours(brand: context.colors.brand);
+    const voidColour = ProvinceCanvasColours.ground;
     final still = context.reducedMotion || AmbientMotion.debugStill;
 
     return ColoredBox(
@@ -110,17 +102,12 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
             screen.width - widget.obscured.horizontal,
             screen.height - widget.obscured.vertical,
           );
-          // Width, drawn a third larger than it fits. Fitting the height
-          // instead was tried on a device and was much worse: Turkey came
-          // out three screens wide and the picker opened on the
-          // Mediterranean coast with no country in sight. See [zoomToFit]'s
-          // overscan for why neither axis works on its own.
-          final zoom = zoomToFit(
-            _country,
-            visible,
-            axis: FitAxis.width,
-            overscan: 1.3,
-          );
+          // Height, exactly. The country fills the screen top to bottom
+          // and runs off both sides, and that is the whole design: an atlas
+          // page, dragged sideways. Fitting the width instead left the
+          // country as a band adrift in a field of empty sea, which is what
+          // it looked like on a device.
+          final zoom = zoomToFit(_country, visible, axis: FitAxis.height);
 
           final surface = ref.watch(mapSurfaceBuilderProvider)(
             context,
@@ -139,9 +126,13 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
               ),
               // Dragged, not pinched. See MapSurfaceSpec.zoomEnabled.
               zoomEnabled: false,
-              // Grown by a viewport, so the cage limits where the country
-              // can be dragged to and has no say in how close it is drawn.
-              cameraBounds: roomToPan(_country, screen, zoom),
+              // The country's own bounds, and this is what locks the map
+              // to one axis. At the height fit the viewport is exactly as
+              // tall as the country, so there is no vertical slack for the
+              // camera to take up — it can only travel east and west.
+              // Growing this box, as an earlier version did, is what let
+              // the map drift up into empty sea.
+              cameraBounds: _country,
               loadColour: voidColour,
               onReady: _handleReady,
               tappableLayers: const <String>[provinceFillLayerId],

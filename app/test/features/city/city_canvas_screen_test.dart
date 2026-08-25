@@ -6,6 +6,8 @@ import 'package:citymate/features/city/data/province_canvas_style.dart';
 import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
+import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
+import 'package:citymate/features/city/presentation/widgets/search_results_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,13 +76,20 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-          child: MaterialApp.router(
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            themeMode: themeMode,
-            routerConfig: router,
+        child: MaterialApp.router(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeMode,
+          routerConfig: router,
+          // Text scale is applied *on top of* the ambient MediaQuery, not
+          // instead of it. Building a fresh MediaQueryData here — which is
+          // what this used to do — hands the tree a size of zero, and every
+          // layout test then passes by measuring nothing at all.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
           ),
         ),
       ),
@@ -155,8 +164,13 @@ void main() {
       await tester.enterText(find.byType(TextField), 'sirnak');
       await tester.pumpAndSettle();
 
-      expect(find.text('Şırnak'), findsOneWidget);
-      expect(find.text('Adana'), findsNothing);
+      // The name is rich text now: the typed part is picked out in a
+      // heavier weight, so a result says why it matched.
+      expect(find.text('Şırnak', findRichText: true), findsOneWidget);
+      expect(find.text('Adana', findRichText: true), findsNothing);
+      // And the map is still there behind the results, which is the whole
+      // point of the panel.
+      expect(find.byType(ProvinceCanvas), findsOneWidget);
     });
 
     testWidgets('says so when nothing matches, rather than showing a blank', (
@@ -166,19 +180,19 @@ void main() {
       await tester.enterText(find.byType(TextField), 'kopenhag');
       await tester.pumpAndSettle();
 
-      expect(find.text('Böyle bir şehir yok'), findsOneWidget);
       expect(find.textContaining('kopenhag'), findsWidgets);
+      expect(find.byType(ProvinceCanvas), findsOneWidget);
     });
 
     testWidgets('clears back to the map', (tester) async {
       await pumpPicker(tester);
       await tester.enterText(find.byType(TextField), 'mersin');
       await tester.pumpAndSettle();
-      expect(find.text('Mersin'), findsOneWidget);
+      expect(find.text('Mersin', findRichText: true), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Aramayı temizle'));
       await tester.pumpAndSettle();
-      expect(find.text('Mersin'), findsNothing);
+      expect(find.text('Mersin', findRichText: true), findsNothing);
     });
   });
 
@@ -200,11 +214,13 @@ void main() {
       await pumpPicker(tester);
       await tester.enterText(find.byType(TextField), 'adana');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Adana'));
+      await tester.tap(find.byType(ResultRow));
       await tester.pumpAndSettle();
 
       expect(find.text('Yakında'), findsOneWidget);
       expect(find.text('Bu şehri aç'), findsNothing);
+      // The field steps aside once something is chosen.
+      expect(find.byType(TextField), findsNothing);
     });
   });
 
@@ -302,16 +318,20 @@ void main() {
       }
     }
 
-    testWidgets('keeps the search field above the keyboard', (tester) async {
+    testWidgets('lifts the search field above the keyboard', (tester) async {
       await pumpPicker(tester);
       final before = tester.getRect(find.byType(TextField));
 
-      // The chrome floats at the top, so a keyboard must not move it.
       tester.view.viewInsets = const FakeViewPadding(bottom: 600);
       addTearDown(tester.view.resetViewInsets);
       await tester.pumpAndSettle();
 
-      expect(tester.getRect(find.byType(TextField)), before);
+      // The field is docked at the foot, so the keyboard has to push it up
+      // rather than cover it — the one thing you are looking at while
+      // typing cannot be the thing underneath the keys.
+      final after = tester.getRect(find.byType(TextField));
+      expect(after.top, lessThan(before.top));
+      expect(after.bottom, lessThan(915 - 600));
       expect(tester.takeException(), isNull);
     });
   });

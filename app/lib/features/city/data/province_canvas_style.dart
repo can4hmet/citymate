@@ -67,53 +67,52 @@ List<dynamic> selectionFilter(String? slug) => [
 /// that can actually be entered.
 @immutable
 class ProvinceCanvasColours {
-  const ProvinceCanvasColours({
-    required this.ground,
-    required this.ink,
-    required this.brand,
-  });
-
-  /// Outside every province. The app's own nothing (§2).
-  final Color ground;
-
-  /// The theme's text colour, which is the direction the provinces move in.
-  final Color ink;
+  const ProvinceCanvasColours({required this.brand});
 
   /// The brand, for the province that is open.
   final Color brand;
 
-  /// How far a province lifts off the ground, in HSL lightness.
+  /// The ground, in both themes.
   ///
-  /// Large, and measured rather than guessed. This is a whole-country
-  /// silhouette, not a chip on a card, and lightness is not luminance: on a
-  /// ground as dark as #030711 a step of 0.16 still only buys 1.35:1, which
-  /// is the near-invisible country in the screenshot that prompted this.
-  /// 0.32 buys 2.17:1 on the dark ground and 2.56:1 on the light one — see
-  /// the contrast tests, which hold the ratio rather than this number.
-  static const double _lift = 0.32;
+  /// **The picker is always a dark canvas, whichever theme the app is in.**
+  /// That is not an oversight, it is §2's own sentence: the city "looks like
+  /// an island standing alone on a dark ground". An island needs a sea, and
+  /// a sea the colour of the light theme's page leaves the country floating
+  /// on nothing. The city map still follows the app's theme — that screen is
+  /// a map of somewhere, this one is a picture of a country.
+  static const Color ground = Color(0xFF060A14);
 
-  Color _lifted(double amount) {
-    final base = HSLColor.fromColor(ground);
-    final direction = (1 - base.lightness) >= base.lightness ? 1 : -1;
-    return base
-        .withLightness((base.lightness + direction * amount).clamp(0.0, 1.0))
-        .toColor();
-  }
+  /// The land: paper, not blue.
+  ///
+  /// A warm off-white, the colour a printed atlas uses for land, which is
+  /// what this is. The first version painted the provinces in the app's own
+  /// blue and it read as a weather map — a wash of one hue with the open
+  /// city a slightly brighter patch of the same hue, so nothing separated
+  /// except by luminance. Paper against a dark sea separates by hue *and*
+  /// luminance, and it leaves the brand blue free to mean one thing here:
+  /// the city you can actually enter.
+  static const Color paper = Color(0xFFE8E3D8);
 
-  /// A province the app has not opened yet: present, legible, inert.
-  Color get closedFill => _lifted(_lift);
+  /// A province the app has not opened yet.
+  Color get closedFill => paper;
 
-  /// The open one. The brand mixed into the same lift rather than replacing
-  /// it, so it reads as the same material lit up rather than a sticker.
-  Color get openFill => Color.lerp(_lifted(_lift * 1.35), brand, 0.42)!;
+  /// The open one — the only blue on the map, so it cannot be mistaken.
+  Color get openFill => brand;
 
-  /// Edges, a further step in the same direction so a shape has an outline
-  /// even where two provinces of the same state touch.
-  Color get closedEdge => Color.lerp(closedFill, ink, 0.28)!;
-  Color get openEdge => Color.lerp(openFill, brand, 0.65)!;
+  /// Between two provinces. Darker than the paper rather than lighter: a
+  /// border on an atlas is drawn, not lit.
+  Color get closedEdge => Color.lerp(paper, ground, 0.42)!;
+  Color get openEdge => Color.lerp(brand, ground, 0.35)!;
 
   /// The province under the finger.
-  Color get selectedEdge => ink;
+  Color get selectedEdge => paper;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProvinceCanvasColours && other.brand == brand;
+
+  @override
+  int get hashCode => brand.hashCode;
 }
 
 String buildProvinceCanvasStyle({
@@ -136,7 +135,7 @@ String buildProvinceCanvasStyle({
       {
         'id': 'canvas-background',
         'type': 'background',
-        'paint': {'background-color': mapCssColour(colours.ground)},
+        'paint': {'background-color': mapCssColour(ProvinceCanvasColours.ground)},
       },
       {
         'id': provinceFillLayerId,
@@ -169,8 +168,8 @@ String buildProvinceCanvasStyle({
           'line-width': [
             'case',
             ['get', 'open'],
-            2.0,
-            1.0,
+            2.2,
+            0.9,
           ],
         },
       },

@@ -29,22 +29,12 @@ void main() {
       '"geometry":{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}}'
       ']}';
 
-  const dark = ProvinceCanvasColours(
-    ground: Color(0xFF030711),
-    ink: Color(0xFFF2F5FB),
-    brand: Color(0xFF0074E8),
-  );
-  const light = ProvinceCanvasColours(
-    ground: Color(0xFFE3E8EF),
-    ink: Color(0xFF122136),
-    brand: Color(0xFF0074E8),
-  );
+  const colours = ProvinceCanvasColours(brand: Color(0xFF0074E8));
 
-  String build([ProvinceCanvasColours colours = dark]) =>
-      buildProvinceCanvasStyle(
-        colours: colours,
-        provincesGeoJson: provinces,
-      );
+  String build() => buildProvinceCanvasStyle(
+    colours: colours,
+    provincesGeoJson: provinces,
+  );
 
   /// WCAG relative-luminance contrast, the same measure the palette tests
   /// use. The picker's whole content is the difference between a province
@@ -89,49 +79,33 @@ void main() {
       // surface the app would have drawn there anyway.
       expect(
         paint(decode(build()), 'canvas-background', 'background-color'),
-        '#030711',
+        '#060a14',
       );
     });
 
-    test('lifts a province clear of the ground it sits on', () {
-      // The fault this replaces was real and shipped: an open province at
-      // the map's land colour on the app's void, 1.1:1 apart, on a screen
-      // whose entire content is that difference. On an iPhone the country
-      // was a set of hairlines and nothing else.
-      for (final colours in [dark, light]) {
-        expect(
-          contrast(colours.closedFill, colours.ground),
-          greaterThan(2),
-          reason: 'a closed province disappears into the ground',
-        );
-        expect(
-          contrast(colours.openFill, colours.ground),
-          greaterThan(2.4),
-          reason: 'the one open province has to be the brightest thing here',
-        );
-      }
-    });
-
-    test('makes the open province louder than the closed ones', () {
-      for (final colours in [dark, light]) {
-        expect(
-          contrast(colours.openFill, colours.ground),
-          greaterThan(contrast(colours.closedFill, colours.ground)),
-        );
-      }
-    });
-
-    test('lifts away from the ground, whichever way the theme has room', () {
-      // Up out of a near-black ground, down out of a near-white one. The
-      // same rule the map's area tints follow, and for the same reason: a
-      // fixed direction works in one theme and vanishes in the other.
+    test('sets paper on a dark sea, far apart', () {
+      // The fault this replaces shipped: provinces at the map's land colour
+      // on the app's void, 1.35:1 apart, on a screen whose entire content
+      // is that difference. On an iPhone the country was a set of hairlines.
       expect(
-        dark.closedFill.computeLuminance(),
-        greaterThan(dark.ground.computeLuminance()),
+        contrast(ProvinceCanvasColours.paper, ProvinceCanvasColours.ground),
+        greaterThan(12),
+        reason: 'land and sea have to read as two different things',
       );
+    });
+
+    test('keeps the one open province the only blue on the map', () {
+      // Everything else is paper, so the province you can enter does not
+      // have to be brighter — it has to be a different hue. That is what
+      // survives being glanced at.
+      expect(colours.closedFill, ProvinceCanvasColours.paper);
+      expect(colours.openFill, const Color(0xFF0074E8));
+    });
+
+    test('draws borders darker than the paper, the way an atlas does', () {
       expect(
-        light.closedFill.computeLuminance(),
-        lessThan(light.ground.computeLuminance()),
+        colours.closedEdge.computeLuminance(),
+        lessThan(ProvinceCanvasColours.paper.computeLuminance()),
       );
     });
   });
@@ -167,7 +141,7 @@ void main() {
     test('picks out exactly the province asked for', () {
       final style = decode(
         buildProvinceCanvasStyle(
-          colours: dark,
+          colours: colours,
           provincesGeoJson: provinces,
           selectedSlug: 'mersin',
         ),
@@ -180,15 +154,13 @@ void main() {
   });
 
   group('across themes', () {
-    for (final theme in [dark, light]) {
-      test('a theme keeps its province apart from its ground', () {
-        final style = decode(build(theme));
-        final expression =
-            paint(style, 'province-fill', 'fill-color')! as List<dynamic>;
-        final background = paint(style, 'canvas-background', 'background-color');
-        expect(expression[2], isNot(background));
-        expect(expression[3], isNot(background));
-      });
-    }
+    test('does not follow the app theme at all', () {
+      // §2 asks for an island on a dark ground. A picker that turned white
+      // in the light theme would leave the country floating on nothing —
+      // this screen is a picture of a country, not a map of somewhere.
+      final style = decode(build());
+      final background = paint(style, 'canvas-background', 'background-color');
+      expect(background, '#060a14');
+    });
   });
 }

@@ -16,6 +16,7 @@ import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/widgets/city_search_dock.dart';
 import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
+import 'package:citymate/features/city/presentation/widgets/search_results_popup.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -61,8 +62,6 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
     super.dispose();
   }
 
-  bool get _searching => _query.trim().isNotEmpty;
-
   void _handleQuery(String value) {
     setState(() {
       _query = value;
@@ -75,18 +74,33 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 
   void _handleShapeTap(Province province) {
     unawaited(HapticFeedback.selectionClick());
-    setState(() => _selected = province);
+    setState(() {
+      _selected = province;
+      // Choosing on the map answers the question the query was asking, so
+      // the query goes with it and the results close.
+      _query = '';
+      _search.clear();
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
   }
+
+  void _clearSelection() => setState(() => _selected = null);
 
   void _handleRowTap(Province province) {
     if (province.isOpen) {
       unawaited(_open(province));
-    } else {
-      // Never a silent refusal (§1.6): a closed province says so, in the
-      // same card the map uses.
-      unawaited(HapticFeedback.selectionClick());
-      setState(() => _selected = province);
+      return;
     }
+    // Never a silent refusal (§1.6): a closed province says so, in the
+    // same card the map uses.
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _selected = province;
+      _listMode = false;
+      _query = '';
+      _search.clear();
+      FocusManager.instance.primaryFocus?.unfocus();
+    });
   }
 
   Future<void> _open(Province province) async {
@@ -103,6 +117,12 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 
     return Scaffold(
       backgroundColor: colors.voidColor,
+      // The keyboard must not resize the body. Letting it shrink the
+      // Scaffold re-lays out the map, and the country visibly jumps and
+      // rescales the moment a letter is typed — the one thing you are
+      // looking at moves because you touched something else. The dock
+      // lifts itself instead, from viewInsets, a few lines below.
+      resizeToAvoidBottomInset: false,
       // The chrome floats over the map, so the map has to reach the top of
       // the screen rather than starting under a status bar.
       body: atlas.when(
@@ -121,7 +141,6 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 
   Widget _buildCanvas(ProvinceAtlas atlas) {
     final results = atlas.search(_query);
-    final showList = _listMode || _searching;
 
     return Stack(
       children: [
@@ -141,10 +160,13 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             ),
           ),
         ),
-        // The list sits over the map rather than replacing it, so switching
-        // back does not cost a map reload — and so the shapes are still
-        // there, behind, when a search is cleared.
-        if (showList)
+        // The full list is the screen-reader alternative §4 requires, and
+        // it is reached deliberately, from the toggle. **Typing does not
+        // open it.** An earlier version swapped to a full-screen list on
+        // the first keystroke, which threw the map away the moment someone
+        // pressed "m" — the country vanished to show a list of one thing.
+        // Matches now appear over the map, just above the field.
+        if (_listMode)
           Positioned.fill(
             child: ColoredBox(
               color: context.colors.background,
@@ -170,7 +192,11 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
               AppSpacing.space2,
               0,
               AppSpacing.space2,
-              MediaQuery.paddingOf(context).bottom + AppSpacing.space2,
+              // Whichever is taller: the home indicator, or the keyboard.
+              (MediaQuery.viewInsetsOf(context).bottom == 0
+                      ? MediaQuery.paddingOf(context).bottom
+                      : MediaQuery.viewInsetsOf(context).bottom) +
+                  AppSpacing.space2,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -178,14 +204,37 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
                 _SelectionSheet(
                   province: _selected,
                   onOpen: _open,
-                  onDismiss: () => setState(() => _selected = null),
+                  onDismiss: _clearSelection,
                 ),
-                CitySearchDock(
-                  controller: _search,
-                  onChanged: _handleQuery,
-                  listMode: _listMode,
-                  onModeChanged: (value) => setState(() => _listMode = value),
-                  count: results.length,
+                // Matches, over the map, directly above the field they came
+                // from. Not a screen of its own: the country stays behind
+                // them, so you can see where the name you are reading is.
+                if (!_listMode)
+                  SearchResultsPopup(
+                    provinces: results,
+                    query: _query,
+                    onTap: _handleRowTap,
+                  ),
+                // The field steps aside once a city is chosen. The card
+                // that replaces it is the only thing to answer, and leaving
+                // a search box under it invites you to start over instead
+                // of finishing.
+                AnimatedSize(
+                  duration: context.reducedMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: _selected != null
+                      ? const SizedBox(width: double.infinity)
+                      : CitySearchDock(
+                          controller: _search,
+                          onChanged: _handleQuery,
+                          listMode: _listMode,
+                          onModeChanged: (value) =>
+                              setState(() => _listMode = value),
+                          count: results.length,
+                        ),
                 ),
               ],
             ),
