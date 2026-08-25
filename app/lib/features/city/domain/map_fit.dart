@@ -55,6 +55,16 @@ enum FitAxis {
 /// axis — 0.08 keeps a province's edge off the glass, which matters here
 /// because the edge *is* the subject.
 ///
+/// [overscan] draws the box larger than the fit, in multiples: 1.3 means the
+/// box ends up 1.3 screens across and has to be dragged to be seen whole.
+/// The country picker needs it, because a country is not a phone. Turkey is
+/// three times wider than it is tall and a phone is twice as tall as it is
+/// wide, so no single scale both fills the screen and shows the whole thing:
+/// fitting the width leaves a thin band adrift in empty space, fitting the
+/// height leaves three screens of dragging before you find Edirne. A small
+/// overscan on the width is the middle — the country is most of what you
+/// see, and there is a little left over on each side to pull into view.
+///
 /// Returns the smaller of the two axes' zooms, so the box fits in both
 /// directions rather than one of them overflowing.
 double zoomToFit(
@@ -62,6 +72,7 @@ double zoomToFit(
   Size size, {
   double padding = 0.08,
   FitAxis axis = FitAxis.both,
+  double overscan = 1,
 }) {
   if (size.width <= 0 || size.height <= 0) return 0;
 
@@ -80,7 +91,7 @@ double zoomToFit(
       _log2(size.height * usable / (_tileSize * latitudeSpan)),
   ];
   if (zooms.isEmpty) return 0;
-  return zooms.reduce(math.min);
+  return zooms.reduce(math.min) + _log2(overscan);
 }
 
 double _log2(double value) => math.log(value) / math.ln2;
@@ -131,6 +142,37 @@ LatLng shiftTarget(LatLng target, double zoom, {double dy = 0, double dx = 0}) {
   return LatLng(
     latitude.clamp(-_mercatorLimit, _mercatorLimit),
     target.longitude + dx / worldPixels * 360,
+  );
+}
+
+/// Grows [bounds] by the size of the viewport at [zoom] in [size].
+///
+/// A camera cage and a fit will fight each other unless this is done.
+/// MapLibre's `cameraTargetBounds` keeps the *viewport* inside the box, not
+/// the target, so a box smaller than what the screen shows forces the map to
+/// zoom in until it fits — which is how a picker asked to open at zoom 4.04
+/// opened at 5.6 instead, on the Mediterranean coast, with no country in
+/// sight. The cage still stops a drift to the Atlantic; it just no longer
+/// has an opinion about the scale.
+LatLngBounds roomToPan(LatLngBounds bounds, Size size, double zoom) {
+  final worldPixels = _tileSize * math.pow(2, zoom);
+  final halfLon = size.width / worldPixels * 360 / 2;
+
+  final halfY = size.height / worldPixels / 2;
+  double latAt(double y) =>
+      (2 * math.atan(math.exp((0.5 - y) * 2 * math.pi)) - math.pi / 2) *
+      180 /
+      math.pi;
+
+  return LatLngBounds(
+    southwest: LatLng(
+      latAt(_mercatorY(bounds.southwest.latitude) + halfY),
+      bounds.southwest.longitude - halfLon,
+    ),
+    northeast: LatLng(
+      latAt(_mercatorY(bounds.northeast.latitude) - halfY),
+      bounds.northeast.longitude + halfLon,
+    ),
   );
 }
 

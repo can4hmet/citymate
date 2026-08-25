@@ -3,6 +3,7 @@ import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
 import 'package:citymate/features/city/data/province_canvas_style.dart';
+import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:flutter/material.dart';
@@ -89,9 +90,13 @@ void main() {
   }
 
   group('opening', () {
-    testWidgets('asks the question and offers the documents', (tester) async {
+    testWidgets('names itself without captioning the map', (tester) async {
       await pumpPicker(tester);
-      expect(find.text('Hangi şehirdesiniz?'), findsOneWidget);
+      // A quiet pill, not a heading. "Hangi şehirdesiniz?" set across the
+      // top of a map of Turkey with a search box under it was a caption
+      // for something already obvious, and it cost 132pt of country.
+      expect(find.text('Şehir seçin'), findsOneWidget);
+      expect(find.byType(TextField), findsOneWidget);
       // The legal links used to sit here, lying across the middle of
       // Anatolia on the one screen whose subject is the country under
       // them. They belong in Hesabım, not on the map.
@@ -117,15 +122,21 @@ void main() {
       expect(FakeMapSurface.lastSpec!.zoomEnabled, isFalse);
     });
 
-    testWidgets('aims above the country, to clear the panel over the top', (
+    testWidgets('aims away from whichever edge is more covered', (
       tester,
     ) async {
-      // The panel covers the top of the screen, so the camera target sits
-      // north of the country's own centre — which is what pushes the
-      // country down into the part that can be seen and touched.
+      // The docked search takes more room at the foot than the two pills
+      // take at the head, so the target sits *south* of the country's own
+      // centre and the country rides up into the clear part of the screen.
+      // The direction is the assertion, not a latitude: it flips the day
+      // the chrome does.
       await pumpPicker(tester);
-      expect(FakeMapSurface.lastSpec!.initialCamera.target.latitude,
-          greaterThan(39.5));
+      final atlas = testProvinceAtlas;
+      final centre = centreOf(unionOf(atlas.provinces.map((p) => p.bounds)));
+      expect(
+        FakeMapSurface.lastSpec!.initialCamera.target.latitude,
+        lessThan(centre.latitude),
+      );
     });
 
     testWidgets('draws no selection until there is one', (tester) async {

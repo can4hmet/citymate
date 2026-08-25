@@ -30,6 +30,14 @@ abstract final class AppGradients {
   /// Corner-to-corner, for compact controls (buttons, chips) where a purely
   /// vertical sweep across a 52px-tall control barely reads as a gradient
   /// at all.
+  /// The same three stops laid left to right.
+  ///
+  /// For an edge rather than a surface: a hairline along the top of a
+  /// control, where a vertical sweep would have nowhere to travel. The one
+  /// place the brand appears on the picker, which is why it is a line and
+  /// not a fill — §10 allows exactly one gradient on a screen.
+  static const LinearGradient horizontal = LinearGradient(colors: _stops);
+
   static const LinearGradient diagonal = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,

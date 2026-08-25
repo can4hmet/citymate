@@ -14,11 +14,13 @@ import 'package:citymate/features/auth/presentation/widgets/account_button.dart'
 import 'package:citymate/features/city/application/selected_city_controller.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/province.dart';
-import 'package:citymate/features/city/presentation/widgets/city_search_field.dart';
+import 'package:citymate/features/city/presentation/widgets/city_search_dock.dart';
 import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:go_router/go_router.dart';
 
 /// Where the app begins: pick the city it is going to be about.
@@ -113,6 +115,10 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
     );
   }
 
+  /// Room the docked search takes at the foot of the screen, so a list
+  /// scrolled to its end does not hide its last row underneath it.
+  static const double _dockHeight = 96;
+
   Widget _buildCanvas(ProvinceAtlas atlas) {
     final results = atlas.search(_query);
     final showList = _listMode || _searching;
@@ -131,7 +137,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             // nor tappable.
             obscured: EdgeInsets.only(
               top: _chromeHeight(context),
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.space3,
+              bottom: MediaQuery.paddingOf(context).bottom + _dockHeight,
             ),
           ),
         ),
@@ -146,125 +152,119 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
                 provinces: results,
                 query: _query,
                 topInset: _chromeHeight(context),
+                bottomInset:
+                    MediaQuery.paddingOf(context).bottom + _dockHeight,
                 onTap: _handleRowTap,
               ),
             ),
           ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: _Chrome(
-            search: _search,
-            onQueryChanged: _handleQuery,
-            listMode: _listMode,
-            onModeChanged: (value) => setState(() => _listMode = value),
-          ),
-        ),
+        const Positioned(top: 0, left: 0, right: 0, child: _TopBar()),
+        // Search and selection share the bottom, stacked, so the card
+        // rises above the dock rather than fighting it for the same space.
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: _SelectionSheet(
-            province: _selected,
-            onOpen: _open,
-            onDismiss: () => setState(() => _selected = null),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.space2,
+              0,
+              AppSpacing.space2,
+              MediaQuery.paddingOf(context).bottom + AppSpacing.space2,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SelectionSheet(
+                  province: _selected,
+                  onOpen: _open,
+                  onDismiss: () => setState(() => _selected = null),
+                ),
+                CitySearchDock(
+                  controller: _search,
+                  onChanged: _handleQuery,
+                  listMode: _listMode,
+                  onModeChanged: (value) => setState(() => _listMode = value),
+                  count: results.length,
+                ),
+              ],
+            ),
           ),
         ),
       ],
     );
   }
 
-  /// How far down the screen the floating chrome reaches, so the list can
-  /// start below it instead of under it.
+  /// How far down the screen the floating chrome reaches.
+  ///
+  /// Two small pills now, where a 132pt slab used to be. That difference is
+  /// most of what got the north of the country back onto the screen.
   double _chromeHeight(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + 132;
+      MediaQuery.paddingOf(context).top + 56 + AppSpacing.space2;
 }
 
-/// Title, search and the map/list toggle, floating over the canvas.
-class _Chrome extends StatelessWidget {
-  const _Chrome({
-    required this.search,
-    required this.onQueryChanged,
-    required this.listMode,
-    required this.onModeChanged,
-  });
-
-  final TextEditingController search;
-  final ValueChanged<String> onQueryChanged;
-  final bool listMode;
-  final ValueChanged<bool> onModeChanged;
+/// The two pills that float over the top of the map.
+///
+/// What used to be here was a full-width glass slab carrying a title, two
+/// icons and the search field — 132pt of chrome over the one thing the
+/// screen is about. The title went with it: "Hangi şehirdesiniz?" over a map
+/// of Turkey with a search box docked at the bottom is a caption for
+/// something already obvious.
+class _TopBar extends StatelessWidget {
+  const _TopBar();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final still = context.reducedMotion;
 
-    return AppGlassSurface(
-      borderRadius: const BorderRadius.vertical(
-        bottom: Radius.circular(AppRadii.sheet),
-      ),
+    final bar = Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.space2,
         MediaQuery.paddingOf(context).top + AppSpacing.space1,
         AppSpacing.space2,
-        AppSpacing.space2,
+        0,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Hangi şehirdesiniz?',
-                  style: AppTextStyles.heading.copyWith(
+          AppGlassSurface(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            padding: const EdgeInsets.fromLTRB(14, 10, 18, 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The silhouette, not the full-colour mark: this sits on
+                // glass over a dark map, and the colour mark's pin is a
+                // hole that would fill with whatever is behind it.
+                Image.asset(
+                  'assets/brand/mark_mono.png',
+                  height: 18,
+                  color: colors.textPrimary,
+                ),
+                const SizedBox(width: AppSpacing.space1),
+                Text(
+                  'Şehir seçin',
+                  style: AppTextStyles.label.copyWith(
                     color: colors.textPrimary,
                   ),
                 ),
-              ),
-              _ModeToggle(listMode: listMode, onChanged: onModeChanged),
-              // The only way to an account from the app's landing screen,
-              // and therefore the only way in for a guest as well.
-              const AccountButton(),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.space1 + 4),
-          CitySearchField(controller: search, onChanged: onQueryChanged),
+          const Spacer(),
+          AppGlassSurface(
+            borderRadius: BorderRadius.circular(AppRadii.pill),
+            child: const AccountButton(),
+          ),
         ],
       ),
     );
-  }
-}
 
-/// Two states of one control, not two buttons: the icon shows what tapping
-/// it will give you, which is the convention people already read.
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({required this.listMode, required this.onChanged});
-
-  final bool listMode;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Semantics(
-      button: true,
-      label: listMode ? 'Harita görünümüne geç' : 'Liste görünümüne geç',
-      child: InkWell(
-        onTap: () => onChanged(!listMode),
-        borderRadius: BorderRadius.circular(999),
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(
-            listMode ? AppIcons.viewMap : AppIcons.viewList,
-            size: 22,
-            color: colors.textSecondary,
-          ),
-        ),
-      ),
-    );
+    if (still) return bar;
+    return bar
+        .animate()
+        .fadeIn(duration: 300.ms, delay: 80.ms)
+        .slideY(begin: -0.4, end: 0, duration: 380.ms, curve: Curves.easeOutCubic);
   }
 }
 
@@ -274,16 +274,19 @@ class _ProvinceList extends StatelessWidget {
     required this.provinces,
     required this.query,
     required this.topInset,
+    required this.bottomInset,
     required this.onTap,
   });
 
   final List<Province> provinces;
   final String query;
   final double topInset;
+  final double bottomInset;
   final void Function(Province province) onTap;
 
   @override
   Widget build(BuildContext context) {
+    final still = context.reducedMotion;
     if (provinces.isEmpty) {
       return Padding(
         padding: EdgeInsets.only(top: topInset),
@@ -297,7 +300,9 @@ class _ProvinceList extends StatelessWidget {
       );
     }
 
-    return ListView.builder(
+    return AnimationLimiter(
+      key: ValueKey(query),
+      child: ListView.builder(
       // Lazily built, because §1.9 is explicit that a list does not pay for
       // rows nobody is looking at — and because the keyboard can leave very
       // little of this one on screen.
@@ -305,11 +310,24 @@ class _ProvinceList extends StatelessWidget {
         AppSpacing.space2,
         topInset + AppSpacing.space1,
         AppSpacing.space2,
-        AppSpacing.space6 + MediaQuery.viewInsetsOf(context).bottom,
+        bottomInset + AppSpacing.space2 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       itemCount: provinces.length,
-      itemBuilder: (context, index) =>
-          _ProvinceRow(province: provinces[index], onTap: onTap),
+      // Rows arrive in sequence rather than all at once. §1.5 asks for this
+      // by name; the package is the one it names. The window is short —
+      // 240ms with a 26ms step — because a staggered list that takes a
+      // second to assemble is a list you are waiting for.
+      itemBuilder: (context, index) => AnimationConfiguration.staggeredList(
+        position: index,
+        duration: still ? Duration.zero : const Duration(milliseconds: 240),
+        child: SlideAnimation(
+          verticalOffset: still ? 0 : 18,
+          child: FadeInAnimation(
+            child: _ProvinceRow(province: provinces[index], onTap: onTap),
+          ),
+        ),
+      ),
+      ),
     );
   }
 }

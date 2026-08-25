@@ -110,11 +110,17 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
             screen.width - widget.obscured.horizontal,
             screen.height - widget.obscured.vertical,
           );
-          // Height only. Turkey is three times wider than it is tall, so
-          // fitting its width leaves provinces too small to name or to hit
-          // — which is what the first version did. Fitting its height gives
-          // shapes worth looking at, and the country is dragged sideways.
-          final zoom = zoomToFit(_country, visible, axis: FitAxis.height);
+          // Width, drawn a third larger than it fits. Fitting the height
+          // instead was tried on a device and was much worse: Turkey came
+          // out three screens wide and the picker opened on the
+          // Mediterranean coast with no country in sight. See [zoomToFit]'s
+          // overscan for why neither axis works on its own.
+          final zoom = zoomToFit(
+            _country,
+            visible,
+            axis: FitAxis.width,
+            overscan: 1.3,
+          );
 
           final surface = ref.watch(mapSurfaceBuilderProvider)(
             context,
@@ -133,7 +139,9 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
               ),
               // Dragged, not pinched. See MapSurfaceSpec.zoomEnabled.
               zoomEnabled: false,
-              cameraBounds: _country,
+              // Grown by a viewport, so the cage limits where the country
+              // can be dragged to and has no say in how close it is drawn.
+              cameraBounds: roomToPan(_country, screen, zoom),
               loadColour: voidColour,
               onReady: _handleReady,
               tappableLayers: const <String>[provinceFillLayerId],
