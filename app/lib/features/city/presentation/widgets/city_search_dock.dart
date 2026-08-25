@@ -33,7 +33,6 @@ class CitySearchDock extends StatelessWidget {
     required this.onChanged,
     required this.listMode,
     required this.onModeChanged,
-    required this.count,
     super.key,
     this.focusNode,
   });
@@ -43,11 +42,6 @@ class CitySearchDock extends StatelessWidget {
   final bool listMode;
   final ValueChanged<bool> onModeChanged;
   final FocusNode? focusNode;
-
-  /// How many provinces the current query matches. Shown rather than
-  /// hidden: a search that silently narrows 81 rows to 2 leaves you
-  /// wondering whether it worked.
-  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +119,6 @@ class CitySearchDock extends StatelessWidget {
               ],
             ),
           ),
-          _ResultCount(count: count, query: controller.text),
         ],
       ),
     );
@@ -157,48 +150,6 @@ class _BrandEdge extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// How many provinces match, under the field.
-///
-/// Collapses to nothing when there is no query — a row that says "81 il"
-/// before anyone has typed is noise, and the map is already showing them.
-class _ResultCount extends StatelessWidget {
-  const _ResultCount({required this.count, required this.query});
-
-  final int count;
-  final String query;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final show = query.trim().isNotEmpty;
-
-    return AnimatedSize(
-      duration: context.reducedMotion ? Duration.zero : 200.ms,
-      curve: Curves.easeOut,
-      alignment: Alignment.topCenter,
-      child: show
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.space2 + 28,
-                0,
-                AppSpacing.space2,
-                AppSpacing.space1 + 2,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  count == 0 ? 'eşleşme yok' : '$count il',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: count == 0 ? colors.error : colors.textTertiary,
-                  ),
-                ),
-              ),
-            )
-          : const SizedBox(width: double.infinity),
     );
   }
 }

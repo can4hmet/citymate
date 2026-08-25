@@ -31,6 +31,8 @@ class MapSurfaceSpec {
     this.tappableLayers = const <String>[],
     this.layerFilters = const <String, List<dynamic>>{},
     this.zoomEnabled = true,
+    this.onCameraSettled,
+    this.showAttribution = true,
   });
 
   /// A complete MapLibre style document, already painted in the theme's
@@ -66,6 +68,29 @@ class MapSurfaceSpec {
   /// Which layers a tap is allowed to hit. Empty means taps are ignored.
   final List<String> tappableLayers;
 
+  /// Whether the map's own attribution button is shown.
+  ///
+  /// On by default and it stays on wherever OpenStreetMap data is drawn:
+  /// ODbL requires the credit and §12 lists it among the notices this
+  /// product owes. The city picker is the one screen that draws none — its
+  /// shapes are the HDX boundary file out of the app's own bundle, credited
+  /// in docs/veri-kaynaklari.md and in the legal section, with no tile,
+  /// glyph or sprite from anyone. A button crediting a source that is not
+  /// on screen is not an attribution, it is a smudge in the corner.
+  ///
+  /// The plugin has no flag for this, so it is done by pushing the button
+  /// off the edge — the only lever it exposes.
+  final bool showAttribution;
+
+  /// Called once the map is drawn and again whenever the camera stops
+  /// moving, with a projector for the camera as it now stands.
+  ///
+  /// This is how anything gets drawn *over* the map in Flutter's own
+  /// widgets — province names, in this app's case, which cannot come from
+  /// a symbol layer because MapLibre fetches type from a glyph server and
+  /// this screen has to work with the radio off.
+  final void Function(MapProjector project)? onCameraSettled;
+
   /// Filter expressions to push onto layers that already exist in the
   /// style, by layer id.
   ///
@@ -85,6 +110,14 @@ class MapSurfaceSpec {
   /// change of one string. A filter is pushed to the layer in place.
   final Map<String, List<dynamic>> layerFilters;
 }
+
+/// Projects geographic points onto the screen, in one call.
+///
+/// Batched on purpose: the picker asks for two corners of each of 81
+/// provinces every time the camera settles, and 162 separate platform
+/// round-trips would be felt.
+typedef MapProjector =
+    Future<List<Point<num>>> Function(Iterable<LatLng> points);
 
 /// Builds the actual map surface. Overridden in tests.
 typedef MapSurfaceBuilder =
@@ -142,6 +175,13 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
     _styleLoaded = true;
     _applyFilters();
     widget.spec.onReady();
+    _handleCameraIdle();
+  }
+
+  void _handleCameraIdle() {
+    final controller = _controller;
+    if (controller == null) return;
+    widget.spec.onCameraSettled?.call(controller.toScreenLocationBatch);
   }
 
   Future<void> _handleTap(Point<double> point, LatLng position) async {
@@ -188,6 +228,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           : CameraTargetBounds(spec.cameraBounds),
       onMapCreated: (controller) => _controller = controller,
       onMapClick: _handleTap,
+      onCameraIdle: _handleCameraIdle,
       onStyleLoadedCallback: _handleStyleLoaded,
       // The plugin's logo stays off by default and the brand on screen is
       // CityMate's. The attribution button stays on, deliberately:
@@ -195,6 +236,10 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
       // the notices this product owes, and it carries that without taking a
       // corner of the map permanently.
       compassEnabled: false,
+      attributionButtonPosition: AttributionButtonPosition.topLeft,
+      attributionButtonMargins: spec.showAttribution
+          ? null
+          : const Point<num>(-4000, -4000),
       foregroundLoadColor: spec.loadColour ?? Colors.transparent,
       // The map is not a compass and not a flight simulator. Rotation and
       // tilt make a city harder to read and give a user two more ways to get

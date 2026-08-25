@@ -69,6 +69,22 @@ bool turkishContains(String name, String query) {
   return foldTurkish(name).contains(needle);
 }
 
+/// Whether [name] begins with what someone typed in [query].
+///
+/// The picker matches on prefixes, not on substrings, and the difference is
+/// the difference between a useful list and a random one: pressing "m"
+/// should offer Malatya, Manisa, Mardin, Mersin, Muğla and Muş — not
+/// Kahramanmaraş, Osmaniye and Çanakkale as well, which is what a substring
+/// match returns and what someone reaching for their own city has to read
+/// past.
+///
+/// An empty or whitespace-only query matches everything.
+bool turkishStartsWith(String name, String query) {
+  final needle = foldTurkish(query);
+  if (needle.isEmpty) return true;
+  return foldTurkish(name).startsWith(needle);
+}
+
 /// The Turkish alphabet, in its own order.
 ///
 /// Six of these letters do not exist in ASCII and every one of them sits

@@ -131,21 +131,21 @@ void main() {
       expect(FakeMapSurface.lastSpec!.zoomEnabled, isFalse);
     });
 
-    testWidgets('aims away from whichever edge is more covered', (
+    testWidgets('sits dead centre, because it can be nowhere else', (
       tester,
     ) async {
-      // The docked search takes more room at the foot than the two pills
-      // take at the head, so the target sits *south* of the country's own
-      // centre and the country rides up into the clear part of the screen.
-      // The direction is the assertion, not a latitude: it flips the day
-      // the chrome does.
+      // The country is fitted to the full screen height, so it measures
+      // exactly one viewport north to south and the cage — its own bounds —
+      // leaves the camera no vertical slack. That is what locks the map to
+      // one axis without a gesture ever having to be intercepted, which a
+      // platform view would not allow anyway.
       await pumpPicker(tester);
-      final atlas = testProvinceAtlas;
-      final centre = centreOf(unionOf(atlas.provinces.map((p) => p.bounds)));
-      expect(
-        FakeMapSurface.lastSpec!.initialCamera.target.latitude,
-        lessThan(centre.latitude),
+      final centre = centreOf(
+        unionOf(testProvinceAtlas.provinces.map((p) => p.bounds)),
       );
+      final target = FakeMapSurface.lastSpec!.initialCamera.target;
+      expect(target.latitude, closeTo(centre.latitude, 0.001));
+      expect(target.longitude, closeTo(centre.longitude, 0.001));
     });
 
     testWidgets('draws no selection until there is one', (tester) async {

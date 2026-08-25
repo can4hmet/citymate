@@ -81,18 +81,36 @@ void main() {
       expect(atlas.search('istanbul').single.name, 'İstanbul');
     });
 
-    test('finds a province by the middle of a long name', () {
-      expect(atlas.search('maras').single.name, 'Kahramanmaraş');
-      expect(atlas.search('karahisar').single.name, 'Afyonkarahisar');
+    test('matches the beginning of a name, not the middle of one', () {
+      // Pressing "m" has to offer the six provinces that start with M, not
+      // every province with an m in it. A substring match put Kahramanmaraş
+      // and Osmaniye in front of someone reaching for Mersin.
+      expect(atlas.search('kahraman').single.name, 'Kahramanmaraş');
+      expect(atlas.search('maras'), isEmpty);
+      expect(atlas.search('karahisar'), isEmpty);
+      expect(atlas.search('afyon').single.name, 'Afyonkarahisar');
     });
 
-    test('returns several when several match, still in order', () {
-      final results = atlas.search('an');
-      expect(results.length, greaterThan(1));
-      expect(results.map((p) => p.name), contains('Adana'));
-      final names = results.map((p) => p.name).toList();
-      final sorted = [...names]..sort((a, b) => a.compareTo(b));
-      expect(names, isNot(sorted), reason: 'a default sort would differ');
+    test('offers everything that starts with one letter, in order', () {
+      final byM = atlas.search('m').map((p) => p.name).toList();
+      expect(byM, [
+        'Malatya',
+        'Manisa',
+        'Mardin',
+        'Mersin',
+        'Muğla',
+        'Muş',
+      ]);
+    });
+
+    test('returns several when several match, still in Turkish order', () {
+      final results = atlas.search('k').map((p) => p.name).toList();
+      expect(results.length, greaterThan(5));
+      // Karabük before Kırşehir before Kilis: ı sorts before i, which a
+      // default sort gets backwards.
+      expect(results.indexOf('Kırşehir'), lessThan(results.indexOf('Kilis')));
+      final sorted = [...results]..sort((a, b) => a.compareTo(b));
+      expect(results, isNot(sorted), reason: 'a default sort would differ');
     });
 
     test('returns nothing for a query that matches nothing', () {

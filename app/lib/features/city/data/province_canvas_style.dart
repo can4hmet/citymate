@@ -76,22 +76,26 @@ class ProvinceCanvasColours {
   ///
   /// **The picker is always a dark canvas, whichever theme the app is in.**
   /// That is not an oversight, it is §2's own sentence: the city "looks like
-  /// an island standing alone on a dark ground". An island needs a sea, and
-  /// a sea the colour of the light theme's page leaves the country floating
-  /// on nothing. The city map still follows the app's theme — that screen is
-  /// a map of somewhere, this one is a picture of a country.
-  static const Color ground = Color(0xFF060A14);
+  /// an island standing alone on a dark ground". The city map still follows
+  /// the app's theme — that screen is a map of somewhere, this one is a
+  /// picture of a country.
+  static const Color ground = Color(0xFF090D15);
 
-  /// The land: paper, not blue.
+  /// The land.
   ///
-  /// A warm off-white, the colour a printed atlas uses for land, which is
-  /// what this is. The first version painted the provinces in the app's own
-  /// blue and it read as a weather map — a wash of one hue with the open
-  /// city a slightly brighter patch of the same hue, so nothing separated
-  /// except by luminance. Paper against a dark sea separates by hue *and*
-  /// luminance, and it leaves the brand blue free to mean one thing here:
-  /// the city you can actually enter.
-  static const Color paper = Color(0xFFE8E3D8);
+  /// Two wrong answers came before this one, and they were wrong in opposite
+  /// directions. The first painted the provinces in the app's own blue: one
+  /// hue everywhere, the open city a slightly brighter patch of the same
+  /// hue, nothing separating except luminance — a weather map. The second
+  /// went to a printed-atlas off-white, which separated fine and belonged to
+  /// a different application: cream land against this interface's near-black
+  /// chrome is two products in one screen.
+  ///
+  /// This is the ground's own hue, several steps up. It sits *with* the
+  /// interface rather than against it, and it leaves the brand blue as the
+  /// only colour on the map — which is the whole job, because there is
+  /// exactly one thing here you can act on.
+  static const Color paper = Color(0xFF39414F);
 
   /// A province the app has not opened yet.
   Color get closedFill => paper;
@@ -99,9 +103,10 @@ class ProvinceCanvasColours {
   /// The open one — the only blue on the map, so it cannot be mistaken.
   Color get openFill => brand;
 
-  /// Between two provinces. Darker than the paper rather than lighter: a
-  /// border on an atlas is drawn, not lit.
-  Color get closedEdge => Color.lerp(paper, ground, 0.42)!;
+  /// Between two provinces. Lighter than the land, because on a dark map a
+  /// border has to be the lit thing — drawing it darker on a mid-grey land
+  /// makes 81 shapes look like one shape with cracks in it.
+  Color get closedEdge => Color.lerp(paper, const Color(0xFF8B93A3), 0.55)!;
   Color get openEdge => Color.lerp(brand, ground, 0.35)!;
 
   /// The province under the finger.

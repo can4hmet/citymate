@@ -5,6 +5,7 @@ import 'package:citymate/features/city/data/province_canvas_style.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/domain/province.dart';
+import 'package:citymate/features/city/presentation/widgets/province_labels.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,6 +61,30 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
   );
 
   bool _ready = false;
+  List<LabelPlacement> _labels = const [];
+
+  /// Recomputed whenever the camera stops. The corners go out in one batch
+  /// and come back in the same order, which is why the projector takes a
+  /// list rather than being called per province.
+  Future<void> _placeLabels(MapProjector project) async {
+    final provinces = widget.atlas.provinces;
+    final corners = <LatLng>[
+      for (final province in provinces) ...[
+        province.bounds.southwest,
+        province.bounds.northeast,
+      ],
+    ];
+
+    final projected = await project(corners);
+    if (!mounted) return;
+    setState(() {
+      _labels = placementsFrom(
+        provinces: provinces,
+        projected: projected,
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      );
+    });
+  }
 
   /// Rebuilt only when the colours change, never when the selection does.
   String? _style;
@@ -98,43 +123,46 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final screen = constraints.biggest;
-          final visible = Size(
-            screen.width - widget.obscured.horizontal,
-            screen.height - widget.obscured.vertical,
+          // Scale and axis-lock are two separate problems, and trying to
+          // solve both with one number is what produced three wrong maps.
+          //
+          // The scale is chosen here: the country is drawn to fill this
+          // fraction of the screen's height. Filling it entirely puts
+          // Turkey four and a half screens wide, because the country is
+          // short and wide and a phone is neither — at that scale the
+          // picker opens on Yozgat. Filling the width instead leaves the
+          // provinces a 20 pt band, too small to carry their own names.
+          // Six tenths is where a province is big enough to be labelled and
+          // the country is under three screens across.
+          const heightFraction = 0.6;
+          final zoom = zoomToFit(
+            _country,
+            Size(screen.width, screen.height * heightFraction),
+            axis: FitAxis.height,
+            padding: 0,
           );
-          // Height, exactly. The country fills the screen top to bottom
-          // and runs off both sides, and that is the whole design: an atlas
-          // page, dragged sideways. Fitting the width instead left the
-          // country as a band adrift in a field of empty sea, which is what
-          // it looked like on a device.
-          final zoom = zoomToFit(_country, visible, axis: FitAxis.height);
 
           final surface = ref.watch(mapSurfaceBuilderProvider)(
             context,
             MapSurfaceSpec(
               styleJson: _styleFor(colours),
               initialCamera: CameraPosition(
-                target: shiftTarget(
-                  centreOf(_country),
-                  zoom,
-                  // The visible rectangle's centre is this far below the
-                  // screen's; the target moves the other way so the country
-                  // lands in the middle of what can actually be seen.
-                  dy: (widget.obscured.top - widget.obscured.bottom) / 2,
-                ),
+                // Dead centre. There is nowhere else it could be: the
+                // country is exactly one screen tall.
+                target: centreOf(_country),
                 zoom: zoom,
               ),
               // Dragged, not pinched. See MapSurfaceSpec.zoomEnabled.
               zoomEnabled: false,
-              // The country's own bounds, and this is what locks the map
-              // to one axis. At the height fit the viewport is exactly as
-              // tall as the country, so there is no vertical slack for the
-              // camera to take up — it can only travel east and west.
-              // Growing this box, as an earlier version did, is what let
-              // the map drift up into empty sea.
-              cameraBounds: _country,
+              // Nothing on this screen comes from OpenStreetMap.
+              showAttribution: false,
+              // The axis lock: a cage with no height at all, so the camera
+              // runs along one parallel and cannot leave it. See
+              // [lockedToParallel].
+              cameraBounds: lockedToParallel(_country),
               loadColour: voidColour,
               onReady: _handleReady,
+              onCameraSettled: _placeLabels,
               tappableLayers: const <String>[provinceFillLayerId],
               onFeatureTap: _handleFeature,
               layerFilters: {
@@ -147,7 +175,15 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
             opacity: _ready ? 1 : 0,
             duration: still ? Duration.zero : const Duration(milliseconds: 360),
             curve: Curves.easeOut,
-            child: surface,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                surface,
+                // Names go over the map rather than into it. See
+                // ProvinceLabels for why a symbol layer was the wrong tool.
+                ProvinceLabels(placements: _labels),
+              ],
+            ),
           );
         },
       ),

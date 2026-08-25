@@ -145,6 +145,27 @@ LatLng shiftTarget(LatLng target, double zoom, {double dy = 0, double dx = 0}) {
   );
 }
 
+/// A cage with no height: the camera may travel east and west along one
+/// parallel and nowhere else.
+///
+/// MapLibre's `cameraTargetBounds` constrains the camera *target*, so a box
+/// with a single latitude pins the target to that latitude while leaving its
+/// longitude free. That is the whole vertical lock, and it has to be done
+/// this way: the map is a platform view, its pan gestures never reach
+/// Flutter, and there is no gesture to intercept.
+///
+/// Two earlier attempts failed for the same reason — they left the box some
+/// height, on the theory that the cage held the viewport rather than the
+/// target, and any height at all is room for the country to slide up into
+/// empty sea.
+LatLngBounds lockedToParallel(LatLngBounds bounds) {
+  final latitude = centreOf(bounds).latitude;
+  return LatLngBounds(
+    southwest: LatLng(latitude, bounds.southwest.longitude),
+    northeast: LatLng(latitude, bounds.northeast.longitude),
+  );
+}
+
 /// Grows [bounds] by the size of the viewport at [zoom] in [size].
 ///
 /// A camera cage and a fit will fight each other unless this is done.

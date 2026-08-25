@@ -40,16 +40,17 @@ class ProvinceAtlas {
     return null;
   }
 
-  /// Provinces matching what someone typed, in the same order as the list.
+  /// Provinces whose name begins with what someone typed, in the same order
+  /// as the list.
   ///
-  /// Matching is Turkish-folded, so "sirnak" finds Şırnak — see
-  /// [turkishContains] for why that is not optional on this keyboard. An
-  /// empty query returns everything, which is what keeps the list whole
-  /// before anyone types.
+  /// Turkish-folded, so "sirnak" finds Şırnak — see [turkishStartsWith] for
+  /// why that is not optional on this keyboard, and why the match is a
+  /// prefix rather than a substring. An empty query returns everything,
+  /// which is what keeps the list whole before anyone types.
   List<Province> search(String query) {
     if (foldTurkish(query).isEmpty) return provinces;
     return provinces
-        .where((province) => turkishContains(province.name, query))
+        .where((province) => turkishStartsWith(province.name, query))
         .toList(growable: false);
   }
 }

@@ -79,19 +79,31 @@ void main() {
       // surface the app would have drawn there anyway.
       expect(
         paint(decode(build()), 'canvas-background', 'background-color'),
-        '#060a14',
+        '#090d15',
       );
     });
 
-    test('sets paper on a dark sea, far apart', () {
-      // The fault this replaces shipped: provinces at the map's land colour
-      // on the app's void, 1.35:1 apart, on a screen whose entire content
-      // is that difference. On an iPhone the country was a set of hairlines.
-      expect(
-        contrast(ProvinceCanvasColours.paper, ProvinceCanvasColours.ground),
-        greaterThan(12),
-        reason: 'land and sea have to read as two different things',
+    test('separates land from sea without shouting', () {
+      // Two wrong answers came before this. The first was 1.35:1 and the
+      // country was invisible; the second was an atlas off-white at 15:1
+      // and belonged to a different application. This is tonal — the
+      // ground's own hue, several steps up — so it has to clear a floor
+      // rather than reach for a ceiling.
+      final ratio = contrast(
+        ProvinceCanvasColours.paper,
+        ProvinceCanvasColours.ground,
       );
+      expect(ratio, greaterThan(1.7), reason: 'the country disappears');
+      expect(ratio, lessThan(4), reason: 'the map is shouting at the chrome');
+    });
+
+    test("keeps the land in the ground's own hue", () {
+      // What makes it read as one material rather than two products in one
+      // screen. Both are the same blue-grey; only lightness moves.
+      final land = HSLColor.fromColor(ProvinceCanvasColours.paper);
+      final sea = HSLColor.fromColor(ProvinceCanvasColours.ground);
+      expect((land.hue - sea.hue).abs(), lessThan(20));
+      expect(land.lightness, greaterThan(sea.lightness));
     });
 
     test('keeps the one open province the only blue on the map', () {
@@ -102,10 +114,14 @@ void main() {
       expect(colours.openFill, const Color(0xFF0074E8));
     });
 
-    test('draws borders darker than the paper, the way an atlas does', () {
+    test('draws borders lighter than the land', () {
+      // On a dark map the border has to be the lit thing. Drawing it darker
+      // on a mid-grey land makes 81 shapes look like one shape with cracks
+      // in it — which is what the atlas version did once the land stopped
+      // being near-white.
       expect(
         colours.closedEdge.computeLuminance(),
-        lessThan(ProvinceCanvasColours.paper.computeLuminance()),
+        greaterThan(ProvinceCanvasColours.paper.computeLuminance()),
       );
     });
   });
@@ -160,7 +176,7 @@ void main() {
       // this screen is a picture of a country, not a map of somewhere.
       final style = decode(build());
       final background = paint(style, 'canvas-background', 'background-color');
-      expect(background, '#060a14');
+      expect(background, '#090d15');
     });
   });
 }

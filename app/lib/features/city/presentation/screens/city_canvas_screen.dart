@@ -233,7 +233,6 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
                           listMode: _listMode,
                           onModeChanged: (value) =>
                               setState(() => _listMode = value),
-                          count: results.length,
                         ),
                 ),
               ],
