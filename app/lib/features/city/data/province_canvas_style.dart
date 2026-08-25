@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:citymate/features/map/data/map_style.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
 /// The id the province geometry is registered under, so the screen and the
@@ -49,22 +50,77 @@ List<dynamic> selectionFilter(String? slug) => [
 /// Selection is a *filter* on a layer that is always present, never a layer
 /// added or removed. Rebuilding this document costs a 310 KB parse, which
 /// is not a thing to do in the frame where someone has just tapped.
+/// The colours the picker is drawn in.
+///
+/// Deliberately *not* [MapPalette]. That palette describes a city map —
+/// ground, water, road surface — and the picker is not one: it has no
+/// streets and no water, and its ground is the app's own. Reusing it was
+/// the first attempt and it produced the screenshot that started this
+/// rewrite: an open province at the map's land colour (#0D1015) sitting on
+/// the app's void (#030711), two shades of near-black one step apart, on a
+/// screen whose entire content is the difference between them.
+///
+/// Figure and ground, then. The provinces step *away* from the void, in
+/// whichever direction the theme has room to move — up out of a near-black
+/// ground, down out of a near-white one — and the one open province carries
+/// the brand on top of that, because it is the only thing on this screen
+/// that can actually be entered.
+@immutable
+class ProvinceCanvasColours {
+  const ProvinceCanvasColours({
+    required this.ground,
+    required this.ink,
+    required this.brand,
+  });
+
+  /// Outside every province. The app's own nothing (§2).
+  final Color ground;
+
+  /// The theme's text colour, which is the direction the provinces move in.
+  final Color ink;
+
+  /// The brand, for the province that is open.
+  final Color brand;
+
+  /// How far a province lifts off the ground, in HSL lightness.
+  ///
+  /// Large, and measured rather than guessed. This is a whole-country
+  /// silhouette, not a chip on a card, and lightness is not luminance: on a
+  /// ground as dark as #030711 a step of 0.16 still only buys 1.35:1, which
+  /// is the near-invisible country in the screenshot that prompted this.
+  /// 0.32 buys 2.17:1 on the dark ground and 2.56:1 on the light one — see
+  /// the contrast tests, which hold the ratio rather than this number.
+  static const double _lift = 0.32;
+
+  Color _lifted(double amount) {
+    final base = HSLColor.fromColor(ground);
+    final direction = (1 - base.lightness) >= base.lightness ? 1 : -1;
+    return base
+        .withLightness((base.lightness + direction * amount).clamp(0.0, 1.0))
+        .toColor();
+  }
+
+  /// A province the app has not opened yet: present, legible, inert.
+  Color get closedFill => _lifted(_lift);
+
+  /// The open one. The brand mixed into the same lift rather than replacing
+  /// it, so it reads as the same material lit up rather than a sticker.
+  Color get openFill => Color.lerp(_lifted(_lift * 1.35), brand, 0.42)!;
+
+  /// Edges, a further step in the same direction so a shape has an outline
+  /// even where two provinces of the same state touch.
+  Color get closedEdge => Color.lerp(closedFill, ink, 0.28)!;
+  Color get openEdge => Color.lerp(openFill, brand, 0.65)!;
+
+  /// The province under the finger.
+  Color get selectedEdge => ink;
+}
+
 String buildProvinceCanvasStyle({
-  required MapPalette palette,
+  required ProvinceCanvasColours colours,
   required String provincesGeoJson,
-  required Color voidColour,
   String? selectedSlug,
 }) {
-  final openGround = palette.land;
-  // A closed province is neither the ground nor a city: it has to read as a
-  // place that exists and cannot be entered yet. Nearer the void than the
-  // land, so the one open province is unmistakably the brighter thing on
-  // screen even before anyone reads a label.
-  final closedGround = Color.lerp(voidColour, openGround, 0.38)!;
-
-  final openEdge = palette.roadMinor;
-  final closedEdge = Color.lerp(closedGround, openEdge, 0.45)!;
-
   final style = <String, dynamic>{
     'version': 8,
     'name': 'CityMate — il seçimi',
@@ -80,7 +136,7 @@ String buildProvinceCanvasStyle({
       {
         'id': 'canvas-background',
         'type': 'background',
-        'paint': {'background-color': mapCssColour(voidColour)},
+        'paint': {'background-color': mapCssColour(colours.ground)},
       },
       {
         'id': provinceFillLayerId,
@@ -90,8 +146,8 @@ String buildProvinceCanvasStyle({
           'fill-color': [
             'case',
             ['get', 'open'],
-            mapCssColour(openGround),
-            mapCssColour(closedGround),
+            mapCssColour(colours.openFill),
+            mapCssColour(colours.closedFill),
           ],
         },
       },
@@ -104,8 +160,8 @@ String buildProvinceCanvasStyle({
           'line-color': [
             'case',
             ['get', 'open'],
-            mapCssColour(openEdge),
-            mapCssColour(closedEdge),
+            mapCssColour(colours.openEdge),
+            mapCssColour(colours.closedEdge),
           ],
           // An open province is drawn with a heavier edge than a closed
           // one. Weight is the cue that survives being colour-blind, being
@@ -113,8 +169,8 @@ String buildProvinceCanvasStyle({
           'line-width': [
             'case',
             ['get', 'open'],
-            1.6,
-            0.8,
+            2.0,
+            1.0,
           ],
         },
       },
@@ -125,8 +181,8 @@ String buildProvinceCanvasStyle({
         'layout': {'line-join': 'round', 'line-cap': 'round'},
         'filter': selectionFilter(selectedSlug),
         'paint': {
-          'line-color': mapCssColour(palette.roadBody),
-          'line-width': 3.0,
+          'line-color': mapCssColour(colours.selectedEdge),
+          'line-width': 3.5,
         },
       },
     ],

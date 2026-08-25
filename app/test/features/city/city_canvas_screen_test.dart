@@ -92,9 +92,10 @@ void main() {
     testWidgets('asks the question and offers the documents', (tester) async {
       await pumpPicker(tester);
       expect(find.text('Hangi şehirdesiniz?'), findsOneWidget);
-      // §12: reachable from the app's front door, not behind a choice
-      // nobody has made yet.
-      expect(find.text('Gizlilik Politikası'), findsOneWidget);
+      // The legal links used to sit here, lying across the middle of
+      // Anatolia on the one screen whose subject is the country under
+      // them. They belong in Hesabım, not on the map.
+      expect(find.text('Gizlilik Politikası'), findsNothing);
     });
 
     testWidgets('frames the whole country, and cages the camera to it', (
@@ -103,11 +104,28 @@ void main() {
       await pumpPicker(tester);
       final spec = FakeMapSurface.lastSpec!;
       expect(spec.cameraBounds, isNotNull);
-      // Turkey, not a province and not the planet.
-      expect(spec.initialCamera.zoom, greaterThan(2.5));
-      expect(spec.initialCamera.zoom, lessThan(5));
-      expect(spec.initialCamera.target.latitude, closeTo(39, 1.5));
+      // Fitted to the country's height, not its width, so the shapes are
+      // big enough to name and to hit. That lands a zoom or two closer in
+      // than fitting the whole country would.
+      expect(spec.initialCamera.zoom, greaterThan(4));
+      expect(spec.initialCamera.zoom, lessThan(7));
       expect(spec.initialCamera.target.longitude, closeTo(35, 2));
+    });
+
+    testWidgets('is dragged, not pinched', (tester) async {
+      await pumpPicker(tester);
+      expect(FakeMapSurface.lastSpec!.zoomEnabled, isFalse);
+    });
+
+    testWidgets('aims above the country, to clear the panel over the top', (
+      tester,
+    ) async {
+      // The panel covers the top of the screen, so the camera target sits
+      // north of the country's own centre — which is what pushes the
+      // country down into the part that can be seen and touched.
+      await pumpPicker(tester);
+      expect(FakeMapSurface.lastSpec!.initialCamera.target.latitude,
+          greaterThan(39.5));
     });
 
     testWidgets('draws no selection until there is one', (tester) async {

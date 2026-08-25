@@ -16,7 +16,6 @@ import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/widgets/city_search_field.dart';
 import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
-import 'package:citymate/features/legal/presentation/widgets/legal_footer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,6 +124,15 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             atlas: atlas,
             selected: _selected,
             onProvinceTapped: _handleShapeTap,
+            // What floats over the map. The camera frames the country
+            // inside what is left, because the first version framed it
+            // inside the whole screen and put İstanbul and the Black Sea
+            // coast behind the search panel — drawn, but neither visible
+            // nor tappable.
+            obscured: EdgeInsets.only(
+              top: _chromeHeight(context),
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.space3,
+            ),
           ),
         ),
         // The list sits over the map rather than replacing it, so switching
@@ -423,23 +431,14 @@ class _SelectionSheet extends StatelessWidget {
         ).animate(animation),
         child: FadeTransition(opacity: animation, child: child),
       ),
+      // Nothing selected: nothing here. The legal documents used to sit in
+      // this space and they were wrong in it — three underlined links lying
+      // across the middle of Anatolia, on the one screen whose whole subject
+      // is the country underneath them. §12 requires them to be reachable,
+      // not to be on every screen; they are in Hesabım, which the icon in
+      // the header opens.
       child: current == null
-          ? Padding(
-              key: const ValueKey('none'),
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.space2,
-                0,
-                AppSpacing.space2,
-                MediaQuery.paddingOf(context).bottom + AppSpacing.space1,
-              ),
-              // Nothing is selected, so this space would otherwise be an
-              // empty box held open to stop the map jumping. The documents
-              // §12 requires to stay reachable live here instead: this is
-              // the app's front door before a city exists, and they have
-              // to be findable from somewhere that is not behind a choice
-              // nobody has made yet.
-              child: const LegalFooter(),
-            )
+          ? const SizedBox(key: ValueKey('none'), width: double.infinity)
           : Padding(
               key: ValueKey(current.slug),
               padding: EdgeInsets.fromLTRB(

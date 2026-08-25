@@ -30,6 +30,7 @@ class MapSurfaceSpec {
     this.onFeatureTap,
     this.tappableLayers = const <String>[],
     this.layerFilters = const <String, List<dynamic>>{},
+    this.zoomEnabled = true,
   });
 
   /// A complete MapLibre style document, already painted in the theme's
@@ -68,6 +69,15 @@ class MapSurfaceSpec {
   /// Filter expressions to push onto layers that already exist in the
   /// style, by layer id.
   ///
+  /// Whether the scale may be changed at all.
+  ///
+  /// Off for the country picker. That map has one job — point at the
+  /// province you are in — and a scale it can answer it at; letting it be
+  /// pinched only produces two ways to get lost, a country too small to
+  /// hit and a coastline too large to place. It is dragged, not zoomed,
+  /// the way an atlas page is.
+  final bool zoomEnabled;
+
   /// This is how a selection is drawn. Putting the selected slug into the
   /// style document instead would mean re-encoding it on every tap, and
   /// that document carries 310 KB of province geometry — a parse and an
@@ -191,6 +201,17 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
       // lost in a screen whose whole promise is that they cannot (§2).
       rotateGesturesEnabled: false,
       tiltGesturesEnabled: false,
+      // Both the gesture and the scale itself, because turning the gesture
+      // off alone still leaves a double tap and any programmatic move able
+      // to change it.
+      zoomGesturesEnabled: spec.zoomEnabled,
+      doubleClickZoomEnabled: spec.zoomEnabled,
+      minMaxZoomPreference: spec.zoomEnabled
+          ? MinMaxZoomPreference.unbounded
+          : MinMaxZoomPreference(
+              spec.initialCamera.zoom,
+              spec.initialCamera.zoom,
+            ),
     );
   }
 }

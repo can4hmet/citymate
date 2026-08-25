@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:citymate/features/city/data/province_canvas_style.dart';
-import 'package:citymate/features/map/data/map_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,14 +29,33 @@ void main() {
       '"geometry":{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,0]]]}}'
       ']}';
 
-  final palette = MapTheme.defaultDark.palette;
-  const ground = Color(0xFF030711);
-
-  String build() => buildProvinceCanvasStyle(
-    palette: palette,
-    provincesGeoJson: provinces,
-    voidColour: ground,
+  const dark = ProvinceCanvasColours(
+    ground: Color(0xFF030711),
+    ink: Color(0xFFF2F5FB),
+    brand: Color(0xFF0074E8),
   );
+  const light = ProvinceCanvasColours(
+    ground: Color(0xFFE3E8EF),
+    ink: Color(0xFF122136),
+    brand: Color(0xFF0074E8),
+  );
+
+  String build([ProvinceCanvasColours colours = dark]) =>
+      buildProvinceCanvasStyle(
+        colours: colours,
+        provincesGeoJson: provinces,
+      );
+
+  /// WCAG relative-luminance contrast, the same measure the palette tests
+  /// use. The picker's whole content is the difference between a province
+  /// and the ground it sits on, so that difference gets a number.
+  double contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+    final hi = la > lb ? la : lb;
+    final lo = la > lb ? lb : la;
+    return (hi + 0.05) / (lo + 0.05);
+  }
 
   group('the document', () {
     test('is a valid style 8 document', () {
@@ -75,20 +93,46 @@ void main() {
       );
     });
 
-    test("inside an open province is the map's land", () {
-      final expression =
-          paint(decode(build()), 'province-fill', 'fill-color')! as List<dynamic>;
-      expect(expression.first, 'case');
-      // ["case", ["get","open"], <open>, <closed>]
-      expect(expression[2], '#0d1015');
+    test('lifts a province clear of the ground it sits on', () {
+      // The fault this replaces was real and shipped: an open province at
+      // the map's land colour on the app's void, 1.1:1 apart, on a screen
+      // whose entire content is that difference. On an iPhone the country
+      // was a set of hairlines and nothing else.
+      for (final colours in [dark, light]) {
+        expect(
+          contrast(colours.closedFill, colours.ground),
+          greaterThan(2),
+          reason: 'a closed province disappears into the ground',
+        );
+        expect(
+          contrast(colours.openFill, colours.ground),
+          greaterThan(2.4),
+          reason: 'the one open province has to be the brightest thing here',
+        );
+      }
     });
 
-    test('inside a closed province is between the two, and is not either', () {
-      final expression =
-          paint(decode(build()), 'province-fill', 'fill-color')! as List<dynamic>;
-      final closed = expression[3] as String;
-      expect(closed, isNot('#0d1015'), reason: 'a closed province reads open');
-      expect(closed, isNot('#030711'), reason: 'a closed province is invisible');
+    test('makes the open province louder than the closed ones', () {
+      for (final colours in [dark, light]) {
+        expect(
+          contrast(colours.openFill, colours.ground),
+          greaterThan(contrast(colours.closedFill, colours.ground)),
+        );
+      }
+    });
+
+    test('lifts away from the ground, whichever way the theme has room', () {
+      // Up out of a near-black ground, down out of a near-white one. The
+      // same rule the map's area tints follow, and for the same reason: a
+      // fixed direction works in one theme and vanishes in the other.
+      expect(
+        dark.closedFill.computeLuminance(),
+        greaterThan(dark.ground.computeLuminance()),
+      );
+      expect(
+        light.closedFill.computeLuminance(),
+        lessThan(light.ground.computeLuminance()),
+      );
     });
   });
 
@@ -123,9 +167,8 @@ void main() {
     test('picks out exactly the province asked for', () {
       final style = decode(
         buildProvinceCanvasStyle(
-          palette: palette,
+          colours: dark,
           provincesGeoJson: provinces,
-          voidColour: ground,
           selectedSlug: 'mersin',
         ),
       );
@@ -137,15 +180,9 @@ void main() {
   });
 
   group('across themes', () {
-    for (final theme in MapTheme.values) {
-      test('${theme.name} keeps its province apart from its ground', () {
-        final style = decode(
-          buildProvinceCanvasStyle(
-            palette: theme.palette,
-            provincesGeoJson: provinces,
-            voidColour: ground,
-          ),
-        );
+    for (final theme in [dark, light]) {
+      test('a theme keeps its province apart from its ground', () {
+        final style = decode(build(theme));
         final expression =
             paint(style, 'province-fill', 'fill-color')! as List<dynamic>;
         final background = paint(style, 'canvas-background', 'background-color');

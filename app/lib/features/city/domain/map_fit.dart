@@ -33,6 +33,22 @@ double _mercatorY(double latitude) {
   return 0.5 - math.log(math.tan(math.pi / 4 + radians / 2)) / (2 * math.pi);
 }
 
+/// Which axis a fit has to satisfy.
+enum FitAxis {
+  /// Both, so the whole box is on screen. What a city map wants.
+  both,
+
+  /// Height only, letting the box run off the sides. What the country
+  /// picker wants: Turkey is three times wider than it is tall, and fitting
+  /// its width leaves provinces too small to name or to hit. Fitting its
+  /// height instead gives shapes worth looking at and a map that is dragged
+  /// sideways — which is how an atlas has always worked.
+  height,
+
+  /// Width only.
+  width,
+}
+
 /// The zoom at which [bounds] just fits inside [size].
 ///
 /// [padding] is the fraction of the screen left as breathing room on each
@@ -45,6 +61,7 @@ double zoomToFit(
   LatLngBounds bounds,
   Size size, {
   double padding = 0.08,
+  FitAxis axis = FitAxis.both,
 }) {
   if (size.width <= 0 || size.height <= 0) return 0;
 
@@ -57,9 +74,10 @@ double zoomToFit(
           .abs();
 
   final zooms = <double>[
-    if (longitudeSpan > 0)
+    if (longitudeSpan > 0 && axis != FitAxis.height)
       _log2(size.width * usable / (_tileSize * longitudeSpan / 360)),
-    if (latitudeSpan > 0) _log2(size.height * usable / (_tileSize * latitudeSpan)),
+    if (latitudeSpan > 0 && axis != FitAxis.width)
+      _log2(size.height * usable / (_tileSize * latitudeSpan)),
   ];
   if (zooms.isEmpty) return 0;
   return zooms.reduce(math.min);
@@ -83,6 +101,36 @@ LatLng centreOf(LatLngBounds bounds) {
   return LatLng(
     radians * 180 / math.pi,
     (bounds.southwest.longitude + bounds.northeast.longitude) / 2,
+  );
+}
+
+/// Moves a camera target by a number of screen pixels, at a given zoom.
+///
+/// The map centres itself on its target, but a screen is not all visible:
+/// this one has a search panel floating over the top of it and a card over
+/// the bottom. Fitting a country to the full height puts its northern edge
+/// behind the panel, where it can be neither seen nor tapped — which is
+/// exactly what happened to İstanbul and the whole Black Sea coast.
+///
+/// MapLibre's `CameraPosition` has no padding, so the correction is made
+/// here: work out how far the visible rectangle's centre sits from the
+/// screen's, and move the target the other way by that much.
+///
+/// Positive [dy] moves the target *north*, which pushes what it was looking
+/// at further down the screen.
+LatLng shiftTarget(LatLng target, double zoom, {double dy = 0, double dx = 0}) {
+  if (dy == 0 && dx == 0) return target;
+  final worldPixels = _tileSize * math.pow(2, zoom);
+
+  final y = _mercatorY(target.latitude) - dy / worldPixels;
+  final latitude =
+      (2 * math.atan(math.exp((0.5 - y) * 2 * math.pi)) - math.pi / 2) *
+      180 /
+      math.pi;
+
+  return LatLng(
+    latitude.clamp(-_mercatorLimit, _mercatorLimit),
+    target.longitude + dx / worldPixels * 360,
   );
 }
 
