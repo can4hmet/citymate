@@ -13,9 +13,13 @@ const String provinceSourceId = 'provinces';
 /// keeps a renamed layer from silently turning taps off.
 const String provinceFillLayerId = 'province-fill';
 
-/// The always-present highlight layer, filtered to whichever province is
+/// The always-present highlight layers, filtered to whichever province is
 /// selected. See [selectionFilter].
+///
+/// Two of them: an outline alone was invisible against the land, which made
+/// tapping a province look like nothing had happened.
 const String provinceSelectedLayerId = 'province-selected';
+const String provinceSelectedFillLayerId = 'province-selected-fill';
 
 /// The filter that picks out one province, or none.
 ///
@@ -109,8 +113,10 @@ class ProvinceCanvasColours {
   Color get closedEdge => Color.lerp(paper, const Color(0xFF8B93A3), 0.55)!;
   Color get openEdge => Color.lerp(brand, ground, 0.35)!;
 
-  /// The province under the finger.
-  Color get selectedEdge => paper;
+  /// The province under the finger: lit, and outlined in near-white so the
+  /// tap is unmistakable even where the neighbour is the same tone.
+  Color get selectedFill => Color.lerp(paper, const Color(0xFFFFFFFF), 0.22)!;
+  Color get selectedEdge => const Color(0xFFEDF1F8);
 
   @override
   bool operator ==(Object other) =>
@@ -154,6 +160,13 @@ String buildProvinceCanvasStyle({
             mapCssColour(colours.closedFill),
           ],
         },
+      },
+      {
+        'id': provinceSelectedFillLayerId,
+        'type': 'fill',
+        'source': provinceSourceId,
+        'filter': selectionFilter(selectedSlug),
+        'paint': {'fill-color': mapCssColour(colours.selectedFill)},
       },
       {
         'id': 'province-line',

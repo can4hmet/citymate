@@ -56,6 +56,10 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
   bool _listMode = false;
   Province? _selected;
 
+  /// Where the selection sits on screen, so the card can go to the other
+  /// end. Null until the map reports it.
+  Offset? _selectionAt;
+
   @override
   void dispose() {
     _search.dispose();
@@ -84,7 +88,24 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
     });
   }
 
-  void _clearSelection() => setState(() => _selected = null);
+  void _clearSelection() => setState(() {
+    _selected = null;
+    _selectionAt = null;
+  });
+
+  /// True when the card should sit under the top bar rather than above the
+  /// dock.
+  ///
+  /// A card at the foot of the screen covers the southern third of the
+  /// country, which is exactly where you were looking when you tapped
+  /// Mersin — the thing you chose disappears behind the thing confirming
+  /// you chose it. On a map that can pan, the map moves; this one is
+  /// locked to a parallel, so the card moves instead.
+  bool _cardOnTop(BuildContext context) {
+    final at = _selectionAt;
+    if (at == null) return false;
+    return at.dy > MediaQuery.sizeOf(context).height * 0.52;
+  }
 
   void _handleRowTap(Province province) {
     if (province.isOpen) {
@@ -149,6 +170,10 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             atlas: atlas,
             selected: _selected,
             onProvinceTapped: _handleShapeTap,
+            onSelectionMoved: (centre) {
+              if (_selectionAt == centre) return;
+              setState(() => _selectionAt = centre);
+            },
             // What floats over the map. The camera frames the country
             // inside what is left, because the first version framed it
             // inside the whole screen and put İstanbul and the Black Sea
@@ -181,6 +206,22 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             ),
           ),
         const Positioned(top: 0, left: 0, right: 0, child: _TopBar()),
+        if (_selected != null && _cardOnTop(context))
+          Positioned(
+            top: _chromeHeight(context),
+            left: 0,
+            right: 0,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space2,
+              ),
+              child: _SelectionSheet(
+                province: _selected,
+                onOpen: _open,
+                onDismiss: _clearSelection,
+              ),
+            ),
+          ),
         // Search and selection share the bottom, stacked, so the card
         // rises above the dock rather than fighting it for the same space.
         Positioned(
@@ -202,7 +243,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _SelectionSheet(
-                  province: _selected,
+                  province: _cardOnTop(context) ? null : _selected,
                   onOpen: _open,
                   onDismiss: _clearSelection,
                 ),

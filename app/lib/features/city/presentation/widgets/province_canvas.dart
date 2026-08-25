@@ -27,6 +27,7 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
     this.selected,
     this.onReady,
     this.obscured = EdgeInsets.zero,
+    this.onSelectionMoved,
     super.key,
   });
 
@@ -41,6 +42,14 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
 
   /// Called once the shapes are on screen.
   final VoidCallback? onReady;
+
+  /// Where the selected province currently sits on screen, or null when
+  /// nothing is selected or it has scrolled away.
+  ///
+  /// The screen uses it to decide which end to put the card at. The map
+  /// cannot move out from under a card — it is locked to one parallel — so
+  /// the card moves instead.
+  final void Function(Offset? centre)? onSelectionMoved;
 
   /// How much of the canvas is covered by things floating over it — the
   /// search panel above, the card below.
@@ -77,13 +86,45 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
 
     final projected = await project(corners);
     if (!mounted) return;
-    setState(() {
-      _labels = placementsFrom(
-        provinces: provinces,
-        projected: projected,
-        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-      );
+    final placements = placementsFrom(
+      provinces: provinces,
+      projected: projected,
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+    );
+    setState(() => _labels = placements);
+    _reportSelection(placements);
+  }
+
+  /// Tells the screen where the selection is, after the current frame.
+  ///
+  /// After, not during: this is called from `didUpdateWidget`, which runs
+  /// inside the build phase, and the listener's `setState` would be a
+  /// setState-during-build. That failure is silent enough to cost an hour —
+  /// the card simply never moved.
+  void _reportSelection(List<LabelPlacement> placements) {
+    final report = widget.onSelectionMoved;
+    if (report == null) return;
+    final selected = widget.selected;
+
+    Offset? centre;
+    if (selected != null) {
+      for (final placement in placements) {
+        if (placement.province == selected) {
+          centre = placement.centre;
+          break;
+        }
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) report(centre);
     });
+  }
+
+  @override
+  void didUpdateWidget(ProvinceCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) _reportSelection(_labels);
   }
 
   /// Rebuilt only when the colours change, never when the selection does.
@@ -166,7 +207,11 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas> {
               tappableLayers: const <String>[provinceFillLayerId],
               onFeatureTap: _handleFeature,
               layerFilters: {
-                provinceSelectedLayerId: selectionFilter(widget.selected?.slug),
+                for (final layer in const [
+                  provinceSelectedFillLayerId,
+                  provinceSelectedLayerId,
+                ])
+                  layer: selectionFilter(widget.selected?.slug),
               },
             ),
           );
