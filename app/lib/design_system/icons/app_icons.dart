@@ -104,4 +104,24 @@ abstract final class AppIcons {
   /// app", which is not the promise: the promise is that it knows *this
   /// city*.
   static const IconData assistant = LucideIcons.compass;
+
+  // ── Settings ──────────────────────────────────────────────────────────
+  // One family, one weight, one optical size (§10): everything below is
+  // Lucide, like every other glyph in the product.
+  static const IconData settings = LucideIcons.settings;
+  static const IconData appearance = LucideIcons.paintbrush;
+  static const IconData privacy = LucideIcons.shieldCheck;
+  static const IconData language = LucideIcons.languages;
+  static const IconData accessibility = LucideIcons.accessibility;
+  static const IconData storage = LucideIcons.database;
+  static const IconData help = LucideIcons.circleHelp;
+  static const IconData rate = LucideIcons.star;
+  static const IconData deleteAccount = LucideIcons.trash2;
+  static const IconData devices = LucideIcons.smartphone;
+  static const IconData edit = LucideIcons.pencil;
+  static const IconData appLock = LucideIcons.fingerprint;
+  static const IconData report = LucideIcons.flag;
+  static const IconData info = LucideIcons.info;
+  static const IconData legal = LucideIcons.scrollText;
+  static const IconData quietHours = LucideIcons.bellOff;
 }

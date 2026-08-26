@@ -243,9 +243,11 @@ CityMate, kullanıcının seçtiği şehirdeki tüm işletmeleri — eczane, res
 > Toplu taşıma katmanı bu konumlandırmayla çelişmez: uygulama hat, durak ve kalkış-varış önerilerini yayınlanmış sefer tablosuna dayanan **bilgi olarak** gösterir; gerçek zamanlı araç takibi veya adım adım canlı yönlendirme yapmaz.
 
 ### İmza Özelliği: Tek Şehir Odağı
-Kullanıcı bir şehir seçer ve uygulama **sadece o şehri** gösterir. Şehir gerçek il sınırlarıyla açılır; **sınırın dışında kalan alanlar karartılmaz, tamamen kaldırılır** — orada harita yoktur, uygulamanın kendi arka plan rengi görünür. Şehir, ekranda **tüm sınırları görünecek şekilde** açılır; kullanıcı bundan sonra istediği gibi yakınlaşıp uzaklaşabilir ve şehir içinde serbestçe gezinir, ancak şehrin dışına çıkamaz.
+Kullanıcı bir şehir seçer ve uygulama **sadece o şehri** gösterir. Şehir gerçek il sınırlarıyla açılır; **sınırın dışında kalan alanlar karartılmaz, tamamen kaldırılır** — orada harita yoktur, uygulamanın kendi zemini görünür. Şehir, ekranda **tüm sınırları görünecek şekilde** açılır; kullanıcı bundan sonra istediği gibi yakınlaşıp uzaklaşabilir ve şehir içinde serbestçe gezinir, ancak şehrin dışına çıkamaz.
 
-Şehir, koyu zemin üzerinde tek başına duran bir ada gibi görünür. Bu hem görsel imza hem ürün felsefesidir.
+Aynı kural bir ölçek yukarıda da işler: il seçimi ekranında **yalnızca Türkiye görünür**, komşu ülkeler çizilmez. Ekranda ülke vardır, zemin vardır, başka bir şey yoktur.
+
+Şehir, zeminin üzerinde tek başına duran bir ada gibi görünür. Zeminin rengi temaya bağlıdır (bkz. [Tasarım Sistemi → Harita Temaları](#10-tasarım-sistemi)); değişmeyen şey, zemin ile karanın birbirine karışmamasıdır. Bu hem görsel imza hem ürün felsefesidir.
 
 ### Rekabet Farkı
 
@@ -282,12 +284,16 @@ Küçük ve orta ölçekli işletme sahibi. Dijital menüsünü, çalışma saat
 ## 4. Kullanıcı Tarafında Neler Var
 
 ### Şehir Seçimi
-Kullanıcı Türkiye haritası üzerinden dokunarak veya arama yaparak şehrini seçer. Haritada 81 ilin tamamı gerçek sınırlarıyla görünür; açık olan şehirler vurguludur, henüz açılmamış olanlar soluk ve "yakında" etiketlidir. Çevrimdışı indirilmiş şehirler ayrı bir işaretle belirtilir.
+Kullanıcı Türkiye haritası üzerinden dokunarak veya arama yaparak şehrini seçer. Haritada 81 ilin tamamı gerçek sınırlarıyla görünür.
+
+**Haritada iller birbirinden ayrılmaz.** Seksen bir ilin dolgusu, kenarı ve adı birebir aynıdır; hangi ilin açık olduğu haritada renkle söylenmez. Renk burada tek bir anlam taşır: **dokunulan il**. Bir ile dokunulduğunda o il marka rengine döner ve kartı açılır; şehrin açık mı yoksa "yakında" mı olduğunu kart ve liste yazıyla söyler — bir şehir seçme ekranının kullanıcı sormadan bir şehri işaret etmesi, cevabı soru sorulmadan vermektir. Çevrimdışı indirilmiş şehirler ayrı bir işaretle belirtilir (Sürüm 3).
+
+İl adları haritanın kendi katmanında, ilin sınırları içinde ve sınırdan taşmadan çizilir; harita kaydırıldığında adlar sınırlarla birlikte, aynı karede hareket eder. Yazı tipi uygulamanın kendi ailesidir ve uygulamayla birlikte paketlenir — hiçbir yazı ağdan indirilmez, ekran uçak modunda da eksiksiz çalışır.
 
 Şehir seçildiği an ekran aniden değişmez: kamera Türkiye genelindeki görünümden seçilen şehre doğru **akıcı bir yakınlaşma (zoom) hareketiyle** kayar, harita şehrin sınırlarına ulaşana kadar büyümeye devam eder ve bu hareketin sonunda yumuşak bir geçişle şehir ekranına dönüşür. Bu, kullanıcının "Türkiye'den o şehre indiğini" hissettiren, uygulamanın açılış anındaki imza geçişidir — arama ile seçimde de haritadan dokunarak seçimde de aynı hareket kullanılır.
 
 ### Şehir Haritası
-Seçilen şehir gerçek harita üzerinde açılır; yollar, sokaklar ve mahalleler görünür. **Şehrin dışında kalan alanlarda harita yoktur — o bölgeler uygulamanın kendi arka plan rengiyle boş kalır.** Şehir, açıldığı anda **tüm sınırları ekrana sığacak şekilde** görünür; kullanıcı sonrasında istediği kadar yakınlaşabilir, uzaklaşabilir ve şehir içinde serbestçe gezinebilir.
+Seçilen şehir gerçek harita üzerinde açılır; yollar, sokaklar ve mahalleler görünür. **Şehrin dışında kalan alanlarda harita yoktur — o bölgeler uygulamanın kendi zeminiyle boş kalır; zemin temaya göre koyu ya da açıktır ve haritanın karasıyla asla aynı tonda olmaz.** Şehir, açıldığı anda **tüm sınırları ekrana sığacak şekilde** görünür; kullanıcı sonrasında istediği kadar yakınlaşabilir, uzaklaşabilir ve şehir içinde serbestçe gezinebilir.
 
 İşletmeler kategori renkli pinlerle gösterilir; bir pine dokunulduğunda işletmenin kısa kartı açılır. Harita altlığında yabancı işletme etiketleri bulunmaz — haritadaki her nokta CityMate'in kendi verisidir.
 
@@ -324,7 +330,11 @@ Kullanıcı randevu hatırlatmaları, işletme duyuruları, yorumlarına gelen y
 ### Hesap ve Ayarlar
 Kullanıcı e-posta, telefon veya Google/Apple hesabıyla giriş yapar; misafir olarak da keşfedebilir, yalnızca yorum, randevu ve favori işlemleri giriş ister. Profilinde yorumları, favorileri ve randevuları toplanır.
 
-Ayarlar, uygulamanın bel kemiğidir; tek bir düz liste değil, kendi içinde birden fazla ana başlığa ayrılmış geniş bir bölümdür. Yalnızca hesap, tema ve çıkış yapma gibi en temel maddelerle sınırlı kalmaz:
+Ayarlar, uygulamanın bel kemiğidir; tek bir düz liste değil, kendi içinde birden fazla ana başlığa ayrılmış geniş bir bölümdür. Yalnızca hesap, tema ve çıkış yapma gibi en temel maddelerle sınırlı kalmaz.
+
+**Uygulamadaki tek giriş kapısı Ayarlar'dır; "Hesabım" onun bir alt başlığıdır.** Haritanın üzerindeki hesap düğmesi Ayarlar'ı açar, profil kartı onun en üstünde durur, hesapla ilgili her şey (profil, güvenlik, abonelik, çıkış, hesabı silme) o ağacın içindeki başlıklardan birine bağlanır. İki ayrı sayfa — biri "hesap", biri "ayarlar" — kullanıcıya aynı şeyin iki adı gibi görünür ve aradığı maddeyi hangisinde arayacağını bilemez.
+
+Bir başlığın altındaki bazı maddeler, bağlı oldukları özellik henüz açılmadığı için beklemede olabilir; o zaman madde **görünür ama ne olduğu ve ne zaman geleceği yazılıdır** — §1.6 gereği hiçbir satır sessizce boşa tıklanmaz. Başlıkların kendisi ilk sürümden itibaren yerinde durur:
 
 **Hesap**
 Profil bilgilerini düzenleme (ad, avatar, e-posta, telefon), şifre değiştirme, bağlı hesaplar (Google, Apple) ekleme ve kaldırma, hesap türü bilgisi ve işletme hesabına geçiş başvurusu, oturum açık cihazların listesi ve uzaktan çıkış yapma, hesabı geçici olarak devre dışı bırakma, hesabı kalıcı olarak silme — silmenin verisine ne olacağının açıklamasıyla birlikte. Favoriler, yorumlar, randevular ve satın alınan Premium durumu hesaba bağlıdır; kullanıcı telefon değiştirse veya uygulamayı yeniden yüklese bile aynı hesapla giriş yaptığında hepsi olduğu gibi karşısına çıkar.
@@ -643,6 +653,13 @@ Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
 **Varsayılan tema haritayı uygulamanın temasıyla birlikte çevirir:** açık temada açık harita, koyu temada koyu harita. Ayrı bir "harita teması" ayarı yapmadan bunu istemek zorunda kalmak, kullanıcının zaten verdiği bir kararı ikinci kez sormaktır — ve gece koyu bir uygulamanın ortasında beyaz bir haritanın açılması, §10'un başındaki tersinme kuralının haritada uygulanmaması demektir. Premium temalar bu tersinmenin dışındadır: onlar bir açık/koyu tercihi değil, **seçilmiş bir kimliktir**; "Neon Mor"u seçen kişi neon moru istemiştir.
 
+**Bu kural iki harita ekranının ikisinde de geçerlidir** — il seçimi ve şehir haritası. İl seçiminde tema iki şeyi birden çevirir: illerin karası ve onların üzerinde durduğu zemin. Değişmeyen tek şart, **zemin ile karanın birbirine karışmaması**dır: koyu temada koyu zemin üzerinde bir kademe aydınlık kara, açık temada açık zemin üzerinde ondan ayrılan bir kara. Ülke, iki temada da ekranda tek başına duran bir ada olarak okunur.
+
+| İl seçimi | Zemin (ülke dışı) | Kara (iller) |
+|---|---|---|
+| Koyu | koyu — sayfa zemininden bir kademe derin | zeminden belirgin şekilde aydınlık |
+| Açık | açık — sayfa zemininden bir kademe derin | zeminden belirgin şekilde açık, kenarları kendi çizgisiyle ayrılan |
+
 | Tema | Kara | Su | Anayol | Erişim |
 |---|---|---|---|---|
 | Varsayılan — açık | `#ECF0F7` | `#B8D5EF` | `#FFFFFF` | Herkes |
@@ -691,8 +708,9 @@ Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir ikon s
 
 ### Tipografi
 - **Baloo 2** (700/800) — başlıklar ve marka.
-- **Manrope** (400–800) — gövde metni, etiket, buton.
-- İkisi de Türkçe karakterleri tam destekler ve uygulamaya gömülüdür (çevrimdışı çalışması için ağdan indirilmez).
+- **Manrope** (400–800) — gövde metni, etiket, buton. Harita üzerindeki il ve yer adları da bu ailededir; harita yazıları uygulamayla birlikte paketlenir, ağdan çekilmez.
+- **Caveat** (600) — yalnızca **el yazısı ara söz**: uygulamanın kendi sesiyle söylediği kısa, insani bir not. Başlıkta, etikette veya bir başlığın içindeki tek kelimede asla kullanılmaz; bir ürünü tebrik kartına çeviren hareket budur.
+- Üçü de Türkçe karakterleri tam destekler ve uygulamaya gömülüdür (çevrimdışı çalışması için ağdan indirilmez).
 - İkisi de **değişken (variable) font**tur. Ağırlık `fontWeight` ile değil, **`fontVariations` ile `wght` ekseni** üzerinden verilir; `fontWeight` tek başına yalnızca hangi yüzün yükleneceğini seçer ve tek yüzlü bir değişken fontta hiçbir şeyi değiştirmez — metin fontun varsayılan ekseninde (Baloo 2'de 400, Manrope'ta **200**) çizilir. Bu, §1.2'nin yasakladığı "tek ağırlıkla yazılmış, hiyerarşisiz metin"in kazara ortaya çıkma yoludur. `typography_weight_test.dart` bunu doğrular.
 
 | Stil | Font / Ağırlık | Boyut |
@@ -701,6 +719,7 @@ Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir ikon s
 | Başlık | Baloo 2 / 700 | 22–24 |
 | Gövde | Manrope / 500 | 14–16 |
 | Etiket | Manrope / 800 (büyük harf) | 11–12 |
+| El yazısı ara söz | Caveat / 600 | 19 |
 
 **İri sayı kalıbı:** Bir ölçüm (puan, mesafe, süre, ücret) küçük ve sessiz bir üst etiket, altında iri bir sayı, yanında birimi olarak yazılır. Sayıyı önemli kılan şey renk değil, etrafındaki sessizliktir.
 
@@ -826,7 +845,18 @@ Kaynak işaret depo kökünde `city mate icon.jpeg` olarak durur: açık camgöb
 Her sürüm, [Kalite Standardı](#1-kalite-standardı-ve-yapım-kuralları) bölümündeki "bitti tanımı" sağlanmadan yayınlanmaz. Kapsam daraltılabilir, kalite düşürülemez.
 
 ### Sürüm 1 — Temel Keşif (Tek Pilot Şehir)
-Şehir seçimi, şehir haritası ve kategori filtreleme, liste görünümü, işletme profilleri, puanlama ve yorum, kullanıcı hesabı ve tema ayarları. Kimlik doğrulama akışı (kayıt, giriş, şifremi unuttum, hesap kurtarma) eksiksiz tamamlanır. Ücretsiz sürümde reklam. Backend, sürüm uyumluluğu/bakım modu ve güvenlik altyapısı bu sürümde tam kurulur. Raporlanan içerik için temel bir yönetim paneli, mağaza listeleme içeriği ve zorunlu hukuki belgeler bu sürümle birlikte hazırlanır.
+
+Sırası, [Aşamalı Uygulama](#114-aşamalı-uygulama--tek-seferde-değil) ilkesine göre şöyledir; her adım kendi içinde bitirilmeden bir sonrakine geçilmez.
+
+1. **Proje iskeleti ve tasarım sistemi** — palet, tipografi, bileşenler, hareket kuralları. *(tamamlandı)*
+2. **İlk açılış (tanıtım) akışı** — tanıtım slaytları, tema seçimi, izin hazırlığı, misafir/giriş çatalı. Dokümanın önceki hâli bunu son sürüme koyuyordu; yanlıştı — bir kullanıcının gördüğü ilk ekran, en son yapılacak iş olamaz. *(tamamlandı)*
+3. **Kimlik doğrulama akışı** — kayıt, giriş, telefon doğrulama, şifremi unuttum, oturum yönetimi, hesabı silme. *(tamamlandı; Apple ile giriş ve iki adımlı doğrulama/hesap kurtarma beklemede)*
+4. **Şehir seçimi ekranı** — 81 il, arama, liste alternatifi, seçim kartı ve şehre giriş. *(tamamlandı)*
+5. **Ayarlar** — bölüm ağacının tamamı, tema değişimi dahil.
+6. **Şehir haritası ve imza geçişi** — seçimden sonra kameranın şehre inmesi ve şehir dışının kaybolması.
+7. **Kategori filtreleme, liste görünümü, işletme profilleri, puanlama ve yorum.**
+8. **Backend tamamlama** — sürüm uyumluluğu/bakım modu, API sürümleme, güvenlik kontrol listesi.
+9. **Ücretsiz sürümde reklam**, raporlanan içerik için temel yönetim paneli, mağaza listeleme içeriği ve zorunlu hukuki belgeler.
 
 ### Sürüm 2 — İşletme Tarafı ve Premium
 İşletme profil ve menü yönetimi, dijital menü, işletme kayıt ve doğrulama akışı (yönetim panelinden onay ile), yorum itirazı mekanizması. Kullanıcı Premium aboneliği, satın alımları geri yükleme ve reklamsız geçiş.
@@ -835,7 +865,7 @@ Her sürüm, [Kalite Standardı](#1-kalite-standardı-ve-yapım-kuralları) böl
 Toplu taşıma katmanı: hatlar, duraklar, hat detayı, işletmeye en yakın durak. Çevrimdışı şehir indirme, premium harita temaları, akıllı filtreler, randevu sistemi, favoriler, bildirimler, nöbetçi eczane. Yönetim panelinde destek talepleri ve istatistik görünürlüğü genişler. Yeni illerin açılması.
 
 ### Sürüm 4 — Olgunlaşma
-Tanıtım akışı, sınırsız koleksiyonlar, fiyat ve menü takibi bildirimleri, yakınımdaki duraklar, yardım ve destek içeriği, İngilizce dil desteği, büyük şehirlerde parçalı çevrimdışı indirme.
+Sınırsız koleksiyonlar, fiyat ve menü takibi bildirimleri, yakınımdaki duraklar, yardım ve destek içeriği, İngilizce dil desteği, büyük şehirlerde parçalı çevrimdışı indirme.
 
 **Pusula asistanı** bu sürümde açılır. Bilerek en sona bırakıldı: asistan
 ancak arkasındaki veri tamamsa işe yarar — işletme profilleri, menüler,
