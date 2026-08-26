@@ -36,6 +36,7 @@ import 'package:flutter/services.dart';
 /// invitation to undo it.
 class CityDock extends StatefulWidget {
   const CityDock({
+    required this.wake,
     required this.controller,
     required this.query,
     required this.results,
@@ -49,6 +50,10 @@ class CityDock extends StatefulWidget {
     super.key,
     this.outline,
   });
+
+  /// Touches on the screen, so the key's lit edge can start again. See
+  /// [BrandRing.wake].
+  final Listenable wake;
 
   final TextEditingController controller;
   final String query;
@@ -162,6 +167,7 @@ class _CityDockState extends State<CityDock> {
               ViewSwitch(
                 listMode: widget.listMode,
                 onChanged: widget.onModeChanged,
+                wake: widget.wake,
               ),
             ],
           ),
@@ -416,10 +422,15 @@ class ViewSwitch extends StatelessWidget {
     required this.listMode,
     required this.onChanged,
     super.key,
+    this.wake,
   });
 
   final bool listMode;
   final ValueChanged<bool> onChanged;
+
+  /// Touches on the screen, so the lit edge can start again. See
+  /// [BrandRing.wake].
+  final Listenable? wake;
 
   @override
   Widget build(BuildContext context) {
@@ -450,10 +461,8 @@ class ViewSwitch extends StatelessWidget {
         child: BrandRing(
           borderRadius: BorderRadius.circular(AppRadii.control + 4),
           width: 1.6,
-          // Runs on arrival, then parks lit. A map is a screen people sit
-          // on, and a light lapping a button forever behind one costs
-          // frames for nothing (§1.9).
-          dwell: const Duration(seconds: 7),
+          dwell: const Duration(seconds: 14),
+          wake: wake,
           child: Container(
             width: 64,
             height: SearchPill.height,

@@ -115,20 +115,49 @@ void main() {
       }
     });
 
-    test('Mersin is the one province open for the pilot', () {
+    test('the open provinces are the six the app has a map for', () {
+      // Mersin is the pilot (§14). The five beside it are the country's
+      // largest, opened so that a tap on İstanbul answers with a city
+      // rather than with "not yet" — they arrive with the boundary and the
+      // basemap and without businesses, which is the honest state of them.
       final open = featuresOf(provinces)
           .map((f) => f['properties'] as Map<String, dynamic>)
-          .where((p) => p['open'] as bool)
-          .toList();
-      expect(open, hasLength(1));
-      expect(open.single['name'], 'Mersin');
-      expect(open.single['slug'], 'mersin');
+          .map((p) => (p['open'] as bool) ? p['slug'] as String : null)
+          .whereType<String>()
+          .toSet();
+      expect(open, {
+        'mersin',
+        'istanbul',
+        'ankara',
+        'izmir',
+        'adana',
+        'konya',
+      });
+    });
+
+    test('every open province carries the geometry a city screen needs', () {
+      // An open province is one somebody can walk into, and the city screen
+      // cuts its map out of this very file (see `worldWithout`). A province
+      // marked open with no usable outline is a way in to a blank screen.
+      for (final feature in featuresOf(provinces)) {
+        final properties = feature['properties'] as Map<String, dynamic>;
+        if (!(properties['open'] as bool)) continue;
+        final rings = ringsOf(feature['geometry'] as Map<String, dynamic>);
+        expect(rings, isNotEmpty, reason: properties['name'] as String);
+        expect(
+          rings.first.length,
+          greaterThan(20),
+          reason: properties['name'] as String,
+        );
+      }
     });
 
     test('every ring is closed and can enclose an area', () {
       for (final feature in featuresOf(provinces)) {
         final name = (feature['properties'] as Map<String, dynamic>)['name'];
-        for (final ring in ringsOf(feature['geometry'] as Map<String, dynamic>)) {
+        for (final ring in ringsOf(
+          feature['geometry'] as Map<String, dynamic>,
+        )) {
           expect(
             ring.length,
             greaterThanOrEqualTo(4),
@@ -166,12 +195,10 @@ void main() {
         featuresOf(mersin).single['geometry'] as Map<String, dynamic>,
       );
       final countryPoints = vertexCount(
-        featuresOf(provinces)
-                .firstWhere(
-                  (f) =>
-                      (f['properties'] as Map<String, dynamic>)['slug'] ==
-                      'mersin',
-                )['geometry']
+        featuresOf(provinces).firstWhere(
+              (f) =>
+                  (f['properties'] as Map<String, dynamic>)['slug'] == 'mersin',
+            )['geometry']
             as Map<String, dynamic>,
       );
       expect(maskPoints, greaterThan(countryPoints * 4));

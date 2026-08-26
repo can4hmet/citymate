@@ -212,7 +212,7 @@ void main() {
     ) async {
       // §1.6: nothing on this screen may swallow a tap.
       await pumpPicker(tester);
-      await tester.enterText(find.byType(TextField), 'adana');
+      await tester.enterText(find.byType(TextField), 'yalova');
       await tester.pumpAndSettle();
       await tester.tap(find.byType(ResultRow));
       await tester.pumpAndSettle();

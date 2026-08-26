@@ -49,6 +49,7 @@ class BrandRing extends StatefulWidget {
     this.width = 1.2,
     this.enabled = true,
     this.dwell,
+    this.wake,
   });
 
   final Widget child;
@@ -76,7 +77,22 @@ class BrandRing extends StatefulWidget {
   /// Given a dwell, the beam runs its laps, comes round to the same
   /// off-centre spot the reduce-motion path parks at, and stops there. The
   /// edge stays lit; the screen stops producing frames.
+  ///
+  /// Measured on the entry-level hardware §1.9 names as the floor: a beam
+  /// running costs two thirds of a core, a beam parked costs nothing. That
+  /// is a real bill for a decoration and a fair one for a signal, which is
+  /// what [wake] is for.
   final Duration? dwell;
+
+  /// Notifies when the screen is being used, and the beam starts again.
+  ///
+  /// **A dwell alone makes the light look broken.** Seven seconds after
+  /// arrival it parks, and everything after that — every tap, every drag,
+  /// every return to the screen — happens next to a control that has
+  /// visibly given up. Woken on use, the edge is alive whenever anyone is
+  /// there to see it and still when nobody is, which is what §1.5 means by
+  /// motion that carries meaning rather than motion that runs.
+  final Listenable? wake;
 
   @override
   State<BrandRing> createState() => _BrandRingState();
@@ -117,12 +133,31 @@ class _BrandRingState extends State<BrandRing>
     }
     unawaited(_controller.repeat());
 
+    if (widget.dwell == null) return;
+    _controller.addListener(_maybePark);
+    widget.wake?.addListener(_wake);
+    _restartClock();
+  }
+
+  void _restartClock() {
     final dwell = widget.dwell;
     if (dwell == null) return;
-    _controller.addListener(_maybePark);
+    _clock?.cancel();
     _clock = Timer(dwell, () {
       if (mounted) _parking = true;
     });
+  }
+
+  /// Somebody touched the screen. Light it again.
+  void _wake() {
+    if (!mounted || widget.dwell == null) return;
+    if (context.reducedMotion || AmbientMotion.debugStill) return;
+    _parking = false;
+    _restartClock();
+    if (_beam && _controller.isAnimating) return;
+    if (!_beam) setState(() => _beam = true);
+    _controller.addListener(_maybePark);
+    unawaited(_controller.repeat());
   }
 
   /// Stops on the next pass through the parking spot, and puts the beam
@@ -146,8 +181,17 @@ class _BrandRingState extends State<BrandRing>
   }
 
   @override
+  void didUpdateWidget(BrandRing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.wake == widget.wake) return;
+    oldWidget.wake?.removeListener(_wake);
+    widget.wake?.addListener(_wake);
+  }
+
+  @override
   void dispose() {
     _clock?.cancel();
+    widget.wake?.removeListener(_wake);
     _controller
       ..removeListener(_maybePark)
       ..dispose();
@@ -334,10 +378,11 @@ class _RingPainter extends CustomPainter {
 
   /// How bright the beam gets at its brightest.
   ///
-  /// Deliberately under half. These rings sit on the smallest controls on
-  /// the screen and what is behind them is what the person is here for; a
-  /// highlight that competes with the map is a highlight in the wrong place.
-  static const double _peak = 0.45;
+  /// It sat under half on the reasoning that these rings are on the two
+  /// smallest controls on the screen and what is behind them is what the
+  /// person came for. True, and it was still too quiet to read as a moving
+  /// light on a map this dark — the point of the beam is that it is seen.
+  static const double _peak = 0.62;
 
   @override
   bool shouldRepaint(_RingPainter oldDelegate) =>

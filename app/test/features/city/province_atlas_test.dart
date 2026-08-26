@@ -49,9 +49,17 @@ void main() {
       }
     });
 
-    test('Mersin is the only province open for the pilot', () {
-      final open = atlas.provinces.where((p) => p.isOpen).toList();
-      expect(open.map((p) => p.slug), ['mersin']);
+    test('the pilot city and the five largest are open', () {
+      final open = atlas.provinces.where((p) => p.isOpen).map((p) => p.slug);
+      expect(open, {'adana', 'ankara', 'istanbul', 'izmir', 'konya', 'mersin'});
+    });
+
+    test('the rest are drawn and closed, never hidden', () {
+      // §4: the picker shows all eighty-one whatever their state. A province
+      // the app has no data for is one the card says "yakında" about, not
+      // one that is missing from the country.
+      expect(atlas.provinces, hasLength(81));
+      expect(atlas.provinces.where((p) => !p.isOpen), hasLength(75));
     });
   });
 

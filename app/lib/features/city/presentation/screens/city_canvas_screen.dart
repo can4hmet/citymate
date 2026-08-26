@@ -66,6 +66,13 @@ class CityCanvasScreen extends ConsumerStatefulWidget {
 
 class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
   final TextEditingController _search = TextEditingController();
+
+  /// Bumped on every touch. The lit edges on the two controls run for a
+  /// while after it and then park — see [BrandRing.wake] for why a light
+  /// that only runs once looks broken and one that never stops costs two
+  /// thirds of a core.
+  final ValueNotifier<int> _wake = ValueNotifier(0);
+
   String _query = '';
   bool _listMode = false;
   Province? _selected;
@@ -73,6 +80,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _wake.dispose();
     super.dispose();
   }
 
@@ -154,12 +162,17 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
         resizeToAvoidBottomInset: false,
         // The chrome floats over the map, so the map has to reach the top of
         // the screen rather than starting under a status bar.
-        body: atlas.when(
-          loading: () => const _CanvasLoading(),
-          error: (error, stack) => _CanvasError(
-            onRetry: () => ref.invalidate(provinceAtlasProvider),
+        body: Listener(
+          // Down, not up: the edges light as the finger lands, which is the
+          // frame anybody is looking at.
+          onPointerDown: (_) => _wake.value++,
+          child: atlas.when(
+            loading: () => const _CanvasLoading(),
+            error: (error, stack) => _CanvasError(
+              onRetry: () => ref.invalidate(provinceAtlasProvider),
+            ),
+            data: _buildCanvas,
           ),
-          data: _buildCanvas,
         ),
       ),
     );
@@ -222,7 +235,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
           top: 0,
           left: 0,
           right: 0,
-          child: _TopBar(still: widget.inPortal),
+          child: _TopBar(still: widget.inPortal, wake: _wake),
         ),
         Positioned(
           left: 0,
@@ -240,6 +253,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
                   AppSpacing.space2,
             ),
             child: CityDock(
+              wake: _wake,
               controller: _search,
               query: _query,
               results: results,
@@ -287,18 +301,22 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 /// that are — and a count of the provinces on a map of the provinces is a
 /// caption for what the reader is already looking at.
 class _TopBar extends ConsumerWidget {
-  const _TopBar({required this.still});
+  const _TopBar({required this.still, required this.wake});
 
   /// Held on its final frame behind the launch portal, so the rail does not
   /// slide in twice across the hand-over. See [CityCanvasScreen.inPortal].
   final bool still;
 
-  /// How long the lit edges keep moving after the screen arrives.
+  /// Touches on the screen, so the lit edge can start again. See
+  /// [BrandRing.wake].
+  final Listenable wake;
+
+  /// How long a lit edge keeps moving after the screen is touched.
   ///
-  /// Long enough to be seen and to say "these two are the controls", short
-  /// enough that a picker left open is a picker producing no frames. See
-  /// [BrandRing.dwell].
-  static const Duration _beamDwell = Duration(seconds: 7);
+  /// Long enough that it is plainly alive while somebody is using the
+  /// picker, short enough that one left open on a table is one producing no
+  /// frames.
+  static const Duration _beamDwell = Duration(seconds: 14);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -384,6 +402,7 @@ class _TopBar extends ConsumerWidget {
             // kind of thing.
             width: 1.6,
             dwell: _beamDwell,
+            wake: wake,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: colors.surface.withValues(

@@ -15,10 +15,12 @@ const mersin = CameraPosition(target: LatLng(36.72829, 33.74510), zoom: 8);
 
 Color backgroundOf(String styleJson) {
   final style = jsonDecode(styleJson) as Map<String, dynamic>;
-  final layers = (style['layers'] as List<dynamic>).cast<Map<String, dynamic>>();
+  final layers = (style['layers'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
   final background = layers.firstWhere((l) => l['id'] == 'background');
   final value =
-      (background['paint'] as Map<String, dynamic>)['background-color'] as String;
+      (background['paint'] as Map<String, dynamic>)['background-color']
+          as String;
   return Color(0xFF000000 | int.parse(value.substring(1), radix: 16));
 }
 
@@ -110,8 +112,10 @@ void main() {
 
   testWidgets('fades the map in once it has loaded', (tester) async {
     await pumpMap(tester);
-    expect(tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
-        0);
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      0,
+    );
     expect(
       tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).duration,
       const Duration(milliseconds: 420),
@@ -119,8 +123,10 @@ void main() {
 
     fake.finishLoading();
     await tester.pump();
-    expect(tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
-        1);
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      1,
+    );
     await tester.pumpAndSettle();
   });
 
@@ -134,8 +140,10 @@ void main() {
     );
     fake.finishLoading();
     await tester.pump();
-    expect(tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
-        1);
+    expect(
+      tester.widget<AnimatedOpacity>(find.byType(AnimatedOpacity)).opacity,
+      1,
+    );
   });
 
   testWidgets('hands the camera and its cage straight through', (tester) async {

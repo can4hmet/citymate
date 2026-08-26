@@ -88,7 +88,8 @@ void main() {
         expect(
           MapTheme.defaultDark.palette[role],
           isNotNull,
-          reason: 'the base asks for the role "$role", which MapPalette does '
+          reason:
+              'the base asks for the role "$role", which MapPalette does '
               'not define',
         );
       }
@@ -134,8 +135,10 @@ void main() {
         });
 
         test('grounds the map in its own land token', () {
-          expect(paintOf(styleFor(theme), 'background', 'background-color'),
-              theme.land);
+          expect(
+            paintOf(styleFor(theme), 'background', 'background-color'),
+            theme.land,
+          );
           expect(paintOf(styleFor(theme), 'water', 'fill-color'), theme.water);
         });
 
@@ -182,9 +185,9 @@ void main() {
         });
 
         test('carries no basemap business labels through', () {
-          final foreign = layersOf(styleFor(theme))
-              .where((l) => foreignPoiLayers.contains(l['source-layer']))
-              .toList();
+          final foreign = layersOf(
+            styleFor(theme),
+          ).where((l) => foreignPoiLayers.contains(l['source-layer'])).toList();
           expect(foreign, isEmpty);
         });
       });
@@ -198,7 +201,11 @@ void main() {
       // there only muddies a ribbon that already reads.
       final light = styleFor(MapTheme.defaultLight);
       final lightLand = paintOf(light, 'background', 'background-color');
-      final lightCasing = paintOf(light, 'highway_motorway_casing', 'line-color');
+      final lightCasing = paintOf(
+        light,
+        'highway_motorway_casing',
+        'line-color',
+      );
       expect(lightnessOf(lightCasing), lessThan(lightnessOf(lightLand)));
 
       for (final theme in [
