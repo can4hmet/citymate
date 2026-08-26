@@ -107,8 +107,8 @@ LatLng centreOf(LatLngBounds bounds) {
       (_mercatorY(bounds.southwest.latitude) +
           _mercatorY(bounds.northeast.latitude)) /
       2;
-  final radians = 2 * math.atan(math.exp((0.5 - middleY) * 2 * math.pi)) -
-      math.pi / 2;
+  final radians =
+      2 * math.atan(math.exp((0.5 - middleY) * 2 * math.pi)) - math.pi / 2;
   return LatLng(
     radians * 180 / math.pi,
     (bounds.southwest.longitude + bounds.northeast.longitude) / 2,
@@ -220,5 +220,46 @@ LatLngBounds unionOf(Iterable<LatLngBounds> boxes) {
   return LatLngBounds(
     southwest: LatLng(south, west),
     northeast: LatLng(north, east),
+  );
+}
+
+/// Pulls a camera cage in by half the viewport, so the *content* stops at
+/// the edge of the screen rather than the camera target doing so.
+///
+/// MapLibre's `cameraTargetBounds` constrains where the camera may look, not
+/// what the screen may show. A cage set to the country's own extent
+/// therefore lets the target travel all the way to the last meridian of
+/// Turkey — at which point half the screen is beyond the country and the
+/// map has been dragged into a field of nothing. Pulling the cage in by half
+/// a screen puts the country's edge on the screen's edge instead, which is
+/// where a dragged atlas page stops.
+///
+/// [margin] is the sliver of sheet deliberately left showing past the coast,
+/// so the country never looks cropped by the bezel.
+///
+/// If the country is narrower than the viewport there is nothing to pan and
+/// the cage collapses to its own centre.
+LatLngBounds tightenToViewport(
+  LatLngBounds cage,
+  Size viewport,
+  double zoom, {
+  double margin = 12,
+}) {
+  final worldPixels = _tileSize * math.pow(2, zoom);
+  final inset = (viewport.width / 2 - margin) / worldPixels * 360;
+
+  final west = cage.southwest.longitude + inset;
+  final east = cage.northeast.longitude - inset;
+  if (west >= east) {
+    final middle = (cage.southwest.longitude + cage.northeast.longitude) / 2;
+    return LatLngBounds(
+      southwest: LatLng(cage.southwest.latitude, middle),
+      northeast: LatLng(cage.northeast.latitude, middle),
+    );
+  }
+
+  return LatLngBounds(
+    southwest: LatLng(cage.southwest.latitude, west),
+    northeast: LatLng(cage.northeast.latitude, east),
   );
 }

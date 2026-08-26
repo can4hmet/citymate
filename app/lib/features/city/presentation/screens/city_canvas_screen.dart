@@ -3,36 +3,36 @@ import 'dart:async';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
-import 'package:citymate/design_system/components/buttons/app_button.dart';
+import 'package:citymate/design_system/components/backdrop/grain_overlay.dart';
 import 'package:citymate/design_system/components/feedback/app_empty_state.dart';
-import 'package:citymate/design_system/components/glass/app_glass_surface.dart';
-import 'package:citymate/design_system/icons/app_icons.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_gradients.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/presentation/widgets/account_button.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
+import 'package:citymate/features/city/data/province_canvas_palette.dart';
+import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/province.dart';
-import 'package:citymate/features/city/presentation/widgets/city_search_dock.dart';
+import 'package:citymate/features/city/presentation/widgets/city_dock.dart';
 import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
-import 'package:citymate/features/city/presentation/widgets/search_results_popup.dart';
+import 'package:citymate/features/city/presentation/widgets/province_list_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:go_router/go_router.dart';
 
 /// Where the app begins: pick the city it is going to be about.
 ///
 /// **One screen with two ways of reading the same 81 provinces.** The map is
 /// the one that means something — a country drawn as shapes on the app's own
-/// ground, with the open city brighter than the rest — but §4 requires the
-/// list to be a *full* alternative rather than a fallback, because a map is
-/// unusable with a screen reader and hard work outdoors. Everything the map
-/// can do the list can do, and the toggle between them is one tap that never
-/// leaves the screen.
+/// ground — but §4 requires the list to be a *full* alternative rather than a
+/// fallback, because a map is unusable with a screen reader and hard work
+/// outdoors. Everything the map can do the list can do, and the toggle
+/// between them is one tap that never leaves the screen.
 ///
 /// **Searching always shows the list**, whichever mode is on. Filtering a map
 /// answers a question nobody asked: if you typed "sirnak" you want to be told
@@ -43,6 +43,10 @@ import 'package:go_router/go_router.dart';
 /// inconsistency — a tap on a 3 mm polygon is a guess, and the card is what
 /// confirms which guess landed. A row has a name written on it and there is
 /// nothing to confirm.
+///
+/// **The chrome is two pills and one sheet.** Everything at the foot —
+/// search, matches, and the card a tap opens — lives on one dock that morphs
+/// between them, rather than on panels that appear and disappear.
 class CityCanvasScreen extends ConsumerStatefulWidget {
   const CityCanvasScreen({super.key});
 
@@ -55,10 +59,6 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
   String _query = '';
   bool _listMode = false;
   Province? _selected;
-
-  /// Where the selection sits on screen, so the card can go to the other
-  /// end. Null until the map reports it.
-  Offset? _selectionAt;
 
   @override
   void dispose() {
@@ -88,24 +88,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
     });
   }
 
-  void _clearSelection() => setState(() {
-    _selected = null;
-    _selectionAt = null;
-  });
-
-  /// True when the card should sit under the top bar rather than above the
-  /// dock.
-  ///
-  /// A card at the foot of the screen covers the southern third of the
-  /// country, which is exactly where you were looking when you tapped
-  /// Mersin — the thing you chose disappears behind the thing confirming
-  /// you chose it. On a map that can pan, the map moves; this one is
-  /// locked to a parallel, so the card moves instead.
-  bool _cardOnTop(BuildContext context) {
-    final at = _selectionAt;
-    if (at == null) return false;
-    return at.dy > MediaQuery.sizeOf(context).height * 0.52;
-  }
+  void _clearSelection() => setState(() => _selected = null);
 
   void _handleRowTap(Province province) {
     if (province.isOpen) {
@@ -126,7 +109,9 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 
   Future<void> _open(Province province) async {
     unawaited(HapticFeedback.mediumImpact());
-    await ref.read(selectedCityControllerProvider.notifier).select(province.slug);
+    await ref
+        .read(selectedCityControllerProvider.notifier)
+        .select(province.slug);
     if (!mounted) return;
     context.go(AppRoutes.cityPath(province.slug));
   }
@@ -136,32 +121,52 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
     final colors = context.colors;
     final atlas = ref.watch(provinceAtlasProvider);
 
-    return Scaffold(
-      backgroundColor: colors.voidColor,
-      // The keyboard must not resize the body. Letting it shrink the
-      // Scaffold re-lays out the map, and the country visibly jumps and
-      // rescales the moment a letter is typed — the one thing you are
-      // looking at moves because you touched something else. The dock
-      // lifts itself instead, from viewInsets, a few lines below.
-      resizeToAvoidBottomInset: false,
-      // The chrome floats over the map, so the map has to reach the top of
-      // the screen rather than starting under a status bar.
-      body: atlas.when(
-        loading: () => const _CanvasLoading(),
-        error: (error, stack) => _CanvasError(
-          onRetry: () => ref.invalidate(provinceAtlasProvider),
+    // The status bar follows the sheet under it, which now follows the
+    // theme: a light app draws a pale sheet, and white glyphs on it are
+    // unreadable — which is what the first version of this rule produced
+    // when the picker stopped being permanently dark.
+    final overlay = Theme.of(context).brightness == Brightness.light
+        ? SystemUiOverlayStyle.dark
+        : SystemUiOverlayStyle.light;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: colors.voidColor,
+        // The keyboard must not resize the body. Letting it shrink the
+        // Scaffold re-lays out the map, and the country visibly jumps and
+        // rescales the moment a letter is typed — the one thing you are
+        // looking at moves because you touched something else. The panel
+        // lifts itself instead, from viewInsets, a few lines below.
+        resizeToAvoidBottomInset: false,
+        // The chrome floats over the map, so the map has to reach the top of
+        // the screen rather than starting under a status bar.
+        body: atlas.when(
+          loading: () => const _CanvasLoading(),
+          error: (error, stack) => _CanvasError(
+            onRetry: () => ref.invalidate(provinceAtlasProvider),
+          ),
+          data: _buildCanvas,
         ),
-        data: _buildCanvas,
       ),
     );
   }
 
-  /// Room the docked search takes at the foot of the screen, so a list
-  /// scrolled to its end does not hide its last row underneath it.
-  static const double _dockHeight = 96;
+  /// Room the panel takes at the foot of the screen, so the country is
+  /// framed inside what is left rather than behind it.
+  static const double _panelHeight = 78;
 
   Widget _buildCanvas(ProvinceAtlas atlas) {
     final results = atlas.search(_query);
+    // Watched from here, not from the card: parsing 81 polygons is work,
+    // and the frame it must not happen in is the one where somebody has
+    // just tapped. Starting it while the map is being looked at means the
+    // shape is ready by the time it is wanted. See [provinceOutlinesProvider].
+    final outlines = ref.watch(provinceOutlinesProvider).value;
+    final chosen = _selected;
 
     return Stack(
       children: [
@@ -170,10 +175,6 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             atlas: atlas,
             selected: _selected,
             onProvinceTapped: _handleShapeTap,
-            onSelectionMoved: (centre) {
-              if (_selectionAt == centre) return;
-              setState(() => _selectionAt = centre);
-            },
             // What floats over the map. The camera frames the country
             // inside what is left, because the first version framed it
             // inside the whole screen and put İstanbul and the Black Sea
@@ -181,7 +182,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             // nor tappable.
             obscured: EdgeInsets.only(
               top: _chromeHeight(context),
-              bottom: MediaQuery.paddingOf(context).bottom + _dockHeight,
+              bottom: MediaQuery.paddingOf(context).bottom + _panelHeight,
             ),
           ),
         ),
@@ -190,40 +191,23 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
         // open it.** An earlier version swapped to a full-screen list on
         // the first keystroke, which threw the map away the moment someone
         // pressed "m" — the country vanished to show a list of one thing.
-        // Matches now appear over the map, just above the field.
+        // Matches now appear in the panel, over the map.
         if (_listMode)
           Positioned.fill(
-            child: ColoredBox(
-              color: context.colors.background,
-              child: _ProvinceList(
+            child: _ListBackdrop(
+              chromeHeight: _chromeHeight(context),
+              dockHeight: MediaQuery.paddingOf(context).bottom + _panelHeight,
+              child: ProvinceListView(
                 provinces: results,
                 query: _query,
-                topInset: _chromeHeight(context),
+                topInset: _chromeHeight(context) + AppSpacing.space1,
                 bottomInset:
-                    MediaQuery.paddingOf(context).bottom + _dockHeight,
+                    MediaQuery.paddingOf(context).bottom + _panelHeight,
                 onTap: _handleRowTap,
               ),
             ),
           ),
         const Positioned(top: 0, left: 0, right: 0, child: _TopBar()),
-        if (_selected != null && _cardOnTop(context))
-          Positioned(
-            top: _chromeHeight(context),
-            left: 0,
-            right: 0,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.space2,
-              ),
-              child: _SelectionSheet(
-                province: _selected,
-                onOpen: _open,
-                onDismiss: _clearSelection,
-              ),
-            ),
-          ),
-        // Search and selection share the bottom, stacked, so the card
-        // rises above the dock rather than fighting it for the same space.
         Positioned(
           left: 0,
           right: 0,
@@ -239,44 +223,18 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
                       : MediaQuery.viewInsetsOf(context).bottom) +
                   AppSpacing.space2,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _SelectionSheet(
-                  province: _cardOnTop(context) ? null : _selected,
-                  onOpen: _open,
-                  onDismiss: _clearSelection,
-                ),
-                // Matches, over the map, directly above the field they came
-                // from. Not a screen of its own: the country stays behind
-                // them, so you can see where the name you are reading is.
-                if (!_listMode)
-                  SearchResultsPopup(
-                    provinces: results,
-                    query: _query,
-                    onTap: _handleRowTap,
-                  ),
-                // The field steps aside once a city is chosen. The card
-                // that replaces it is the only thing to answer, and leaving
-                // a search box under it invites you to start over instead
-                // of finishing.
-                AnimatedSize(
-                  duration: context.reducedMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.topCenter,
-                  child: _selected != null
-                      ? const SizedBox(width: double.infinity)
-                      : CitySearchDock(
-                          controller: _search,
-                          onChanged: _handleQuery,
-                          listMode: _listMode,
-                          onModeChanged: (value) =>
-                              setState(() => _listMode = value),
-                        ),
-                ),
-              ],
+            child: CityDock(
+              controller: _search,
+              query: _query,
+              results: results,
+              listMode: _listMode,
+              selected: chosen,
+              outline: chosen == null ? null : outlines?[chosen.slug],
+              onQueryChanged: _handleQuery,
+              onModeChanged: (value) => setState(() => _listMode = value),
+              onResultTap: _handleRowTap,
+              onOpen: _open,
+              onDismiss: _clearSelection,
             ),
           ),
         ),
@@ -292,57 +250,102 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
       MediaQuery.paddingOf(context).top + 56 + AppSpacing.space2;
 }
 
-/// The two pills that float over the top of the map.
+/// The rail across the top of the map.
 ///
-/// What used to be here was a full-width glass slab carrying a title, two
-/// icons and the search field — 132pt of chrome over the one thing the
-/// screen is about. The title went with it: "Hangi şehirdesiniz?" over a map
-/// of Turkey with a search box docked at the bottom is a caption for
-/// something already obvious.
-class _TopBar extends StatelessWidget {
+/// **One rail, not two floating pills.** The pills were two separate objects
+/// carrying one idea between them, and each needed its own glass, its own
+/// edge and its own shadow to survive over a map. The canvas now frosts its
+/// own top edge (see `CanvasFinish`), so the chrome up here does not need a
+/// surface at all: the mark, what the screen is for, and the way into
+/// settings, laid on the fade like type on paper.
+///
+/// **"81 il" is gone from it.** It was a fact about the map rather than
+/// something anyone could act on, printed between the two things up here
+/// that are — and a count of the provinces on a map of the provinces is a
+/// caption for what the reader is already looking at.
+class _TopBar extends ConsumerWidget {
   const _TopBar();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final still = context.reducedMotion;
 
     final bar = Padding(
       padding: EdgeInsets.fromLTRB(
-        AppSpacing.space2,
-        MediaQuery.paddingOf(context).top + AppSpacing.space1,
-        AppSpacing.space2,
+        AppSpacing.space2 + 2,
+        MediaQuery.paddingOf(context).top + AppSpacing.space1 + 2,
+        AppSpacing.space1 + 4,
         0,
       ),
       child: Row(
         children: [
-          AppGlassSurface(
-            borderRadius: BorderRadius.circular(AppRadii.pill),
-            padding: const EdgeInsets.fromLTRB(14, 10, 18, 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // The silhouette, not the full-colour mark: this sits on
-                // glass over a dark map, and the colour mark's pin is a
-                // hole that would fill with whatever is behind it.
-                Image.asset(
-                  'assets/brand/mark_mono.png',
-                  height: 18,
-                  color: colors.textPrimary,
+          // The mark on the brand rather than beside it. The silhouette, not
+          // the full-colour mark: that one's pin is a hole, and on anything
+          // but a pale flat ground the hole fills with what is behind it.
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: AppGradients.vertical,
+              borderRadius: BorderRadius.circular(AppRadii.small),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.gradientBottom.withValues(alpha: 0.38),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
                 ),
-                const SizedBox(width: AppSpacing.space1),
+              ],
+            ),
+            child: Image.asset(
+              'assets/brand/mark_mono.png',
+              height: 17,
+              color: AppColors.onBrand,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.space1 + 4),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CITYMATE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    color: colors.textTertiary,
+                    letterSpacing: 2,
+                  ),
+                ),
                 Text(
                   'Şehir seçin',
-                  style: AppTextStyles.label.copyWith(
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.heading.copyWith(
                     color: colors.textPrimary,
+                    fontSize: 20,
+                    height: 1.1,
                   ),
                 ),
               ],
             ),
           ),
-          const Spacer(),
-          AppGlassSurface(
-            borderRadius: BorderRadius.circular(AppRadii.pill),
+          const SizedBox(width: AppSpacing.space1),
+          // The way into settings gets a quiet surface of its own: a bare
+          // glyph on a map is a smudge, and this is the only control up
+          // here.
+          Container(
+            decoration: BoxDecoration(
+              color: colors.surface.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.5
+                    : 0.75,
+              ),
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.hairline),
+            ),
             child: const AccountButton(),
           ),
         ],
@@ -352,131 +355,108 @@ class _TopBar extends StatelessWidget {
     if (still) return bar;
     return bar
         .animate()
-        .fadeIn(duration: 300.ms, delay: 80.ms)
-        .slideY(begin: -0.4, end: 0, duration: 380.ms, curve: Curves.easeOutCubic);
+        .fadeIn(duration: 300.ms, delay: 60.ms)
+        .slideY(
+          begin: -0.35,
+          end: 0,
+          duration: 420.ms,
+          curve: Curves.easeOutCubic,
+        );
   }
 }
 
-/// The 81 provinces as rows — search results, or the whole list.
-class _ProvinceList extends StatelessWidget {
-  const _ProvinceList({
-    required this.provinces,
-    required this.query,
-    required this.topInset,
-    required this.bottomInset,
-    required this.onTap,
+/// The ground the list stands on.
+///
+/// The map has an atlas ground drawn into its own style; the list cannot
+/// borrow it — it is a themed surface, light in the light theme — so it gets
+/// the same treatment the auth flow uses: the page colour, one off-centre
+/// pool of brand light so the panel over it has something to be in front of,
+/// and a grain so the fill is not perfectly even (§1.2).
+/// It also carries the fade under the floating pills. A list scrolled
+/// upwards passes behind them, and they are glass — so without it a province
+/// name and the word "Şehir seçin" end up drawn through each other, which is
+/// the kind of thing §1.6's "no overflow, no collision" clause exists for.
+class _ListBackdrop extends StatelessWidget {
+  const _ListBackdrop({
+    required this.chromeHeight,
+    required this.dockHeight,
+    required this.child,
   });
 
-  final List<Province> provinces;
-  final String query;
-  final double topInset;
-  final double bottomInset;
-  final void Function(Province province) onTap;
+  /// How far down the rail reaches; the fade is that tall.
+  final double chromeHeight;
 
-  @override
-  Widget build(BuildContext context) {
-    final still = context.reducedMotion;
-    if (provinces.isEmpty) {
-      return Padding(
-        padding: EdgeInsets.only(top: topInset),
-        child: AppEmptyState(
-          variant: AppEmptyStateVariant.noResults,
-          title: 'Böyle bir şehir yok',
-          message:
-              '"$query" ile eşleşen bir il bulamadık. '
-              'Yazımı değiştirip yeniden deneyin.',
-        ),
-      );
-    }
+  /// How far up the dock reaches, for the fade at the other end.
+  final double dockHeight;
 
-    return AnimationLimiter(
-      key: ValueKey(query),
-      child: ListView.builder(
-      // Lazily built, because §1.9 is explicit that a list does not pay for
-      // rows nobody is looking at — and because the keyboard can leave very
-      // little of this one on screen.
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.space2,
-        topInset + AppSpacing.space1,
-        AppSpacing.space2,
-        bottomInset + AppSpacing.space2 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      itemCount: provinces.length,
-      // Rows arrive in sequence rather than all at once. §1.5 asks for this
-      // by name; the package is the one it names. The window is short —
-      // 240ms with a 26ms step — because a staggered list that takes a
-      // second to assemble is a list you are waiting for.
-      itemBuilder: (context, index) => AnimationConfiguration.staggeredList(
-        position: index,
-        duration: still ? Duration.zero : const Duration(milliseconds: 240),
-        child: SlideAnimation(
-          verticalOffset: still ? 0 : 18,
-          child: FadeInAnimation(
-            child: _ProvinceRow(province: provinces[index], onTap: onTap),
-          ),
-        ),
-      ),
-      ),
-    );
-  }
-}
-
-class _ProvinceRow extends StatelessWidget {
-  const _ProvinceRow({required this.province, required this.onTap});
-
-  final Province province;
-  final void Function(Province province) onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final open = province.isOpen;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Semantics(
-      button: true,
-      label: open
-          ? '${province.name}, açık'
-          : '${province.name}, yakında açılacak',
-      child: InkWell(
-        onTap: () => onTap(province),
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.space2,
-            vertical: AppSpacing.space1 + 6,
+    // **The colour and the pool are two boxes, not one.** A BoxDecoration
+    // given both a `color` and a `gradient` draws only the gradient — so the
+    // first version of this, which set the page colour and a gradient fading
+    // to transparent, produced a list with the map showing straight through
+    // it. Opaque ground first, light on top of it.
+    // Two pools rather than one, in the canvas's own hues, so switching to
+    // the list does not switch to a different product. Held still: this one
+    // sits behind scrolling type, and a ground that moves under a list is a
+    // ground that makes the list hard to read.
+    final palette = ProvinceCanvasPalette.of(Theme.of(context).brightness);
+
+    return ColoredBox(
+      color: colors.background,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(-0.85, -0.9),
+            radius: 1.35,
+            colors: [
+              palette.pools.first.colour.withValues(
+                alpha: isDark ? 0.26 : 0.30,
+              ),
+              colors.background.withValues(alpha: 0),
+            ],
           ),
-          child: Row(
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(1.05, 0.75),
+              radius: 1.15,
+              colors: [
+                palette.pools[1].colour.withValues(
+                  alpha: isDark ? 0.20 : 0.24,
+                ),
+                colors.background.withValues(alpha: 0),
+              ],
+            ),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              // The plate code. Every Turkish province has one, everyone
-              // knows their own, and it makes an 81-row list scannable by
-              // something other than reading each name.
-              SizedBox(
-                width: 34,
-                child: Text(
-                  province.id,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: colors.textTertiary,
-                  ),
-                ),
+              child,
+              const IgnorePointer(child: GrainOverlay(opacity: 0.03, seed: 17)),
+              // The fades the chrome sits in — one at each end. Opaque
+              // where the rail and the dock are, gone by the time they
+              // clear them, so rows arrive from underneath rather than
+              // through them. The bottom one is new: without it a province
+              // name slid up behind the search pill and the two were drawn
+              // through each other, which is what §1.6's "nothing
+              // collides" clause is about.
+              _ListFade(
+                height: chromeHeight,
+                colour: colors.background,
+                fromTop: true,
               ),
-              Expanded(
-                child: Text(
-                  province.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.body.copyWith(
-                    color: open ? colors.textPrimary : colors.textSecondary,
-                  ),
-                ),
+              _ListFade(
+                height: dockHeight + AppSpacing.space2,
+                colour: colors.background,
+                fromTop: false,
               ),
-              if (open)
-                Icon(
-                  AppIcons.forward,
-                  size: 18,
-                  color: colors.textTertiary,
-                )
-              else
-                const _SoonBadge(),
             ],
           ),
         ),
@@ -485,158 +465,41 @@ class _ProvinceRow extends StatelessWidget {
   }
 }
 
-class _SoonBadge extends StatelessWidget {
-  const _SoonBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: colors.surfaceMuted,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        'yakında',
-        style: AppTextStyles.labelSmall.copyWith(color: colors.textTertiary),
-      ),
-    );
-  }
-}
-
-/// The card that opens when a shape is tapped.
-///
-/// Slides rather than appears, and holds its space with a zero-height box
-/// when there is nothing selected, so the map does not jump as it comes and
-/// goes. Flattened to an instant swap under reduce-motion (§1.5).
-class _SelectionSheet extends StatelessWidget {
-  const _SelectionSheet({
-    required this.province,
-    required this.onOpen,
-    required this.onDismiss,
+/// One end of the list, faded into the ground the chrome floats on.
+class _ListFade extends StatelessWidget {
+  const _ListFade({
+    required this.height,
+    required this.colour,
+    required this.fromTop,
   });
 
-  final Province? province;
-  final void Function(Province province) onOpen;
-  final VoidCallback onDismiss;
+  final double height;
+  final Color colour;
+  final bool fromTop;
 
   @override
-  Widget build(BuildContext context) {
-    final still = context.reducedMotion;
-    final colors = context.colors;
-    final current = province;
-
-    return AnimatedSwitcher(
-      duration: still ? Duration.zero : const Duration(milliseconds: 260),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) => SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.25),
-          end: Offset.zero,
-        ).animate(animation),
-        child: FadeTransition(opacity: animation, child: child),
+  Widget build(BuildContext context) => Positioned(
+    top: fromTop ? 0 : null,
+    bottom: fromTop ? null : 0,
+    left: 0,
+    right: 0,
+    height: height,
+    child: IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: fromTop ? Alignment.topCenter : Alignment.bottomCenter,
+            end: fromTop ? Alignment.bottomCenter : Alignment.topCenter,
+            colors: [colour, colour.withValues(alpha: 0)],
+            // Solid for three quarters of the band rather than half of it:
+            // at half, a row was still legible under the title and read as
+            // a second heading.
+            stops: const [0.74, 1],
+          ),
+        ),
       ),
-      // Nothing selected: nothing here. The legal documents used to sit in
-      // this space and they were wrong in it — three underlined links lying
-      // across the middle of Anatolia, on the one screen whose whole subject
-      // is the country underneath them. §12 requires them to be reachable,
-      // not to be on every screen; they are in Hesabım, which the icon in
-      // the header opens.
-      child: current == null
-          ? const SizedBox(key: ValueKey('none'), width: double.infinity)
-          : Padding(
-              key: ValueKey(current.slug),
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.space2,
-                0,
-                AppSpacing.space2,
-                MediaQuery.paddingOf(context).bottom + AppSpacing.space2,
-              ),
-              child: AppGlassSurface(
-                padding: const EdgeInsets.all(AppSpacing.space3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            current.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.headingLarge.copyWith(
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        Semantics(
-                          button: true,
-                          label: 'Kapat',
-                          child: InkWell(
-                            onTap: onDismiss,
-                            borderRadius: BorderRadius.circular(999),
-                            child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Icon(
-                                AppIcons.clearSearch,
-                                size: 20,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      current.isOpen
-                          ? 'İşletmeler, ulaşım ve şu an açık olanlar '
-                                'bu şehirde hazır.'
-                          : 'Bu ili henüz açmadık. Hazır olduğunda '
-                                'burada görünecek.',
-                      style: AppTextStyles.body.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.space3),
-                    if (current.isOpen)
-                      // No province name in the label, on purpose. Turkish
-                      // suffixes follow vowel harmony — Mersin'e, Adana'ya,
-                      // İstanbul'a — so "${name}'e gir" is wrong for most
-                      // of the 81. The name is the card's heading; the
-                      // button only has to say what happens.
-                      AppButton(
-                        label: 'Bu şehri aç',
-                        trailingIcon: AppIcons.proceed,
-                        onPressed: () => onOpen(current),
-                      )
-                    else
-                      Row(
-                        children: [
-                          Icon(
-                            AppIcons.comingSoon,
-                            size: 18,
-                            color: colors.textTertiary,
-                          ),
-                          const SizedBox(width: AppSpacing.space1),
-                          Text(
-                            'Yakında',
-                            style: AppTextStyles.label.copyWith(
-                              color: colors.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-            ),
-    );
-  }
+    ),
+  );
 }
 
 /// While the boundaries are being read off disk.
@@ -648,8 +511,10 @@ class _CanvasLoading extends StatelessWidget {
   const _CanvasLoading();
 
   @override
-  Widget build(BuildContext context) =>
-      ColoredBox(color: context.colors.voidColor, child: const SizedBox.expand());
+  Widget build(BuildContext context) => ColoredBox(
+    color: context.colors.voidColor,
+    child: const SizedBox.expand(),
+  );
 }
 
 /// When the boundaries cannot be read at all.

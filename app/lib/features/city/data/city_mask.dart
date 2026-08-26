@@ -91,7 +91,8 @@ String buildCityMapStyle({
 }) {
   final style = jsonDecode(paintedBaseStyle) as Map<String, dynamic>;
   final sources = style['sources'] as Map<String, dynamic>;
-  final layers = (style['layers'] as List<dynamic>).cast<Map<String, dynamic>>();
+  final layers = (style['layers'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
 
   sources[cityMaskSourceId] = {
     'type': 'geojson',

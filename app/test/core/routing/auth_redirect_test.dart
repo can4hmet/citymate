@@ -63,8 +63,8 @@ void main() {
     test('are sent to sign-in when they open a screen that needs an account, '
         'carrying where they were going', () {
       expect(
-        _redirect(state: const AuthState.guest(), location: AppRoutes.account),
-        AppRoutes.signInPathReturningTo(AppRoutes.account),
+        _redirect(state: const AuthState.guest(), location: AppRoutes.settings),
+        AppRoutes.signInPathReturningTo(AppRoutes.settings),
       );
     });
 
@@ -138,9 +138,9 @@ void main() {
       expect(
         _redirect(
           state: const AuthState.authenticated(_user),
-          location: AppRoutes.signInPathReturningTo(AppRoutes.account),
+          location: AppRoutes.signInPathReturningTo(AppRoutes.settings),
         ),
-        AppRoutes.account,
+        AppRoutes.settings,
       );
     });
 
@@ -177,7 +177,7 @@ void main() {
       expect(
         _redirect(
           state: const AuthState.authenticated(_user),
-          location: AppRoutes.account,
+          location: AppRoutes.settings,
         ),
         isNull,
       );
@@ -214,7 +214,7 @@ void main() {
     test('a guest is sent to the onboarding flow from anywhere', () {
       for (final location in [
         AppRoutes.home,
-        AppRoutes.account,
+        AppRoutes.settings,
         AppRoutes.signIn,
         '/showcase/renkler',
       ]) {
@@ -246,7 +246,7 @@ void main() {
       expect(
         resolveAuthRedirect(
           state: const AuthState.authenticated(_user),
-          location: AppRoutes.account,
+          location: AppRoutes.settings,
           onboardingCompleted: false,
         ),
         isNull,

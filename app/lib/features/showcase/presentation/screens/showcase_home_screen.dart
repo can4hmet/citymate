@@ -115,7 +115,7 @@ class ShowcaseHomeScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Hesabım',
             icon: const Icon(AppIcons.person),
-            onPressed: () => context.push(AppRoutes.account),
+            onPressed: () => context.push(AppRoutes.settings),
           ),
           IconButton(
             tooltip: 'Temayı değiştir',

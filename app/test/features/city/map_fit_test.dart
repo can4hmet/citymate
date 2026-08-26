@@ -56,18 +56,21 @@ void main() {
       expect(zoomToFit(box(36, 26, 42, 45), Size.zero), 0);
     });
 
-    test('puts the whole country on a small phone at a plausible zoom', () async {
-      final atlas = await loadProvinceAtlas(rootBundle);
-      final turkey = unionOf(atlas.provinces.map((p) => p.bounds));
-      final zoom = zoomToFit(turkey, const Size(320, 568));
-      // Turkey spans ~19° of longitude, and MapLibre's zoom is defined
-      // against a 512 px tile, so 320 pt of screen has to hold 22.8° once
-      // the padding is added — a shade over zoom 3. Reading this as 4-5 is
-      // the 256 px raster convention, which is exactly the off-by-one this
-      // range is here to catch.
-      expect(zoom, greaterThan(3));
-      expect(zoom, lessThan(4));
-    });
+    test(
+      'puts the whole country on a small phone at a plausible zoom',
+      () async {
+        final atlas = await loadProvinceAtlas(rootBundle);
+        final turkey = unionOf(atlas.provinces.map((p) => p.bounds));
+        final zoom = zoomToFit(turkey, const Size(320, 568));
+        // Turkey spans ~19° of longitude, and MapLibre's zoom is defined
+        // against a 512 px tile, so 320 pt of screen has to hold 22.8° once
+        // the padding is added — a shade over zoom 3. Reading this as 4-5 is
+        // the 256 px raster convention, which is exactly the off-by-one this
+        // range is here to catch.
+        expect(zoom, greaterThan(3));
+        expect(zoom, lessThan(4));
+      },
+    );
 
     test('puts one province on the same phone much closer in', () async {
       final atlas = await loadProvinceAtlas(rootBundle);
@@ -122,6 +125,68 @@ void main() {
 
     test('refuses an empty list rather than inventing a box', () {
       expect(() => unionOf(const <LatLngBounds>[]), throwsArgumentError);
+    });
+  });
+
+  group('the two together', () {
+    test('frame the country without cropping it', () async {
+      // The real check: at the computed zoom and centre, is every corner of
+      // the country actually on screen? Worked back through the projection
+      // rather than trusted.
+      final atlas = await loadProvinceAtlas(rootBundle);
+      final turkey = unionOf(atlas.provinces.map((p) => p.bounds));
+      const size = Size(412, 915);
+      final zoom = zoomToFit(turkey, size);
+      final centre = centreOf(turkey);
+
+      final worldPixels = 512 * math.pow(2, zoom);
+      final halfWidthDegrees = size.width / worldPixels * 360 / 2;
+      expect(
+        centre.longitude - halfWidthDegrees,
+        lessThan(turkey.southwest.longitude),
+      );
+      expect(
+        centre.longitude + halfWidthDegrees,
+        greaterThan(turkey.northeast.longitude),
+      );
+    });
+  });
+
+  group('tightenToViewport', () {
+    // The cage constrains the camera, not the screen. Left at the country's
+    // own extent it lets the map be dragged until half the screen is empty
+    // sheet — which is exactly what it did.
+    const zoom = 5.0;
+    const screen = Size(412, 915);
+
+    test('pulls the cage in by half a screen on each side', () {
+      final cage = box(39, 26, 39, 44);
+      final tight = tightenToViewport(cage, screen, zoom);
+      expect(tight.southwest.longitude, greaterThan(26));
+      expect(tight.northeast.longitude, lessThan(44));
+    });
+
+    test('leaves the parallel alone', () {
+      final cage = box(39, 26, 39, 44);
+      final tight = tightenToViewport(cage, screen, zoom);
+      expect(tight.southwest.latitude, 39);
+      expect(tight.northeast.latitude, 39);
+    });
+
+    test('insets by exactly what the viewport covers, less the margin', () {
+      final cage = box(39, 26, 39, 44);
+      final tight = tightenToViewport(cage, screen, zoom, margin: 0);
+      final worldPixels = 512 * math.pow(2, zoom);
+      final expected = screen.width / 2 / worldPixels * 360;
+      expect(tight.southwest.longitude - 26, closeTo(expected, 0.0001));
+    });
+
+    test('collapses when there is nothing left to pan', () {
+      // A box narrower than the screen: the camera has one place to be.
+      final cage = box(39, 34, 39, 35);
+      final tight = tightenToViewport(cage, screen, zoom);
+      expect(tight.southwest.longitude, tight.northeast.longitude);
+      expect(tight.southwest.longitude, closeTo(34.5, 0.0001));
     });
   });
 

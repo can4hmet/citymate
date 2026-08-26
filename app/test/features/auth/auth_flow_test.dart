@@ -114,7 +114,7 @@ void main() {
       'why', (tester) async {
     await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Giriş yapın'), findsWidgets);
@@ -184,7 +184,7 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).first, 'ayse@example.com');
@@ -194,7 +194,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Back on the guarded screen, not dumped on the home screen.
-    expect(find.text('Hesabım'), findsWidgets);
+    expect(find.text('Ayarlar'), findsWidgets);
     expect(find.text('Ayşe Yılmaz'), findsOneWidget);
   });
 
@@ -202,7 +202,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
     Future<String> messageFor(String email, String password) async {
@@ -230,7 +230,7 @@ void main() {
   testWidgets('sign-up refuses to submit without the mandatory consent, and '
       'says so', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -253,7 +253,7 @@ void main() {
   testWidgets('a completed sign-up goes to the verify step rather than '
       'straight into the app', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -287,7 +287,7 @@ void main() {
   testWidgets('sign-up asks for the mandatory consent and nothing else — the '
       'optional one is not bundled into the form', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -306,7 +306,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -329,7 +329,7 @@ void main() {
   testWidgets('the reset screen says when an address has no account, and '
       'offers to create one', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Şifremi unuttum'));
     await tester.pumpAndSettle();
@@ -355,7 +355,7 @@ void main() {
   testWidgets('a registered address gets a code and no verdict about '
       'itself', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Şifremi unuttum'));
     await tester.pumpAndSettle();
@@ -379,7 +379,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
     // Sign-up never asked for it, so it starts refused (§12: no consent
@@ -409,7 +409,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -450,7 +450,7 @@ void main() {
     // Authentication → Providers → Email → Confirm email, off.
     auth.requiresEmailConfirmation = false;
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -484,7 +484,7 @@ void main() {
   testWidgets('signing in with an unconfirmed address goes straight to the '
       'code screen instead of an error', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -521,7 +521,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Telefon ile giriş yapın'));
@@ -567,7 +567,7 @@ void main() {
 
   testWidgets('a landline is refused before any code is sent', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Telefon ile giriş yapın'));
     await tester.pumpAndSettle();
@@ -587,7 +587,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Google ile giriş yapın'));
@@ -600,7 +600,7 @@ void main() {
   testWidgets('a forgotten password can actually be changed: code, new '
       'password, signed out everywhere', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Şifremi unuttum'));
     await tester.pumpAndSettle();
@@ -652,9 +652,13 @@ void main() {
       password: 'CokGuclu2026',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
 
+    // The settings tree is long: the delete link is at the foot of it, so
+    // it has to be scrolled to before it can be tapped.
+    await tester.ensureVisible(find.text('Hesabımı sil'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Hesabımı sil'));
     await tester.pumpAndSettle();
 
@@ -683,7 +687,11 @@ void main() {
     await tester.pumpAndSettle();
     final before = auth.accountCount;
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
+    await tester.pumpAndSettle();
+    // The settings tree is long: the delete link is at the foot of it, so
+    // it has to be scrolled to before it can be tapped.
+    await tester.ensureVisible(find.text('Hesabımı sil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hesabımı sil'));
     await tester.pumpAndSettle();
@@ -703,7 +711,7 @@ void main() {
     // re-sending.
     auth.requiresEmailConfirmation = false;
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
@@ -734,11 +742,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Hesabım'));
+    await tester.tap(find.byTooltip('Ayarlar'));
     await tester.pumpAndSettle();
     expect(find.text('Ayşe Yılmaz'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(PulseButton, 'Çıkış yap'));
+    await tester.ensureVisible(find.text('Çıkış yap').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Çıkış yap').first);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Çıkış yap'));
     await tester.pumpAndSettle();

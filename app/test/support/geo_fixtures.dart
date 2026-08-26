@@ -1,3 +1,4 @@
+import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
 import 'package:flutter/services.dart';
@@ -15,12 +16,21 @@ import 'package:flutter/services.dart';
 late ProvinceAtlas testProvinceAtlas;
 late String testBasemapSkeleton;
 
+/// Every province's geometry, parsed on the way in.
+///
+/// The picker draws these itself now, so a test without them is a test of a
+/// blank sheet. Parsed here rather than through [provinceOutlinesProvider],
+/// which hands the work to an isolate — and an isolate never reports back
+/// inside a `testWidgets` fake-async zone.
+late Map<String, ProvinceOutline> testProvinceOutlines;
+
 /// Call from `setUpAll`.
 Future<void> loadGeoFixtures() async {
   testProvinceAtlas = await loadProvinceAtlas(rootBundle);
   testBasemapSkeleton = await rootBundle.loadString(
     'assets/map/openfreemap_base.json',
   );
+  testProvinceOutlines = parseProvinceOutlines(testProvinceAtlas.geoJson);
 }
 
 /// Overrides that hand a widget test the real assets without any awaiting.
@@ -34,5 +44,6 @@ Future<void> loadGeoFixtures() async {
 // ignore: specify_nonobvious_property_types
 final geoOverrides = [
   provinceAtlasProvider.overrideWith((ref) => testProvinceAtlas),
+  provinceOutlinesProvider.overrideWith((ref) => testProvinceOutlines),
   basemapSkeletonProvider.overrideWith((ref) => testBasemapSkeleton),
 ];

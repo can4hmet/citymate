@@ -303,7 +303,7 @@ String buildMapStyle(String baseStyle, MapPalette palette) {
 /// hex form has no alpha channel.
 ///
 /// Public because the city picker builds a style of its own from the same
-/// palette (`features/city/data/province_canvas_style.dart`), and two
+/// palette (`features/city/data/province_canvas_palette.dart`), and two
 /// spellings of the same colour is exactly the kind of drift this whole
 /// file exists to prevent.
 String mapCssColour(Color colour) {

@@ -7,7 +7,6 @@ import 'package:citymate/features/auth/application/splash_gate.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/domain/verification_purpose.dart';
-import 'package:citymate/features/auth/presentation/screens/account_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/new_password_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/phone_sign_in_screen.dart';
@@ -21,6 +20,7 @@ import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/onboarding/application/onboarding_controller.dart';
 import 'package:citymate/features/onboarding/presentation/screens/first_run_flow_screen.dart';
+import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_detail_screen.dart';
 import 'package:citymate/features/showcase/presentation/screens/showcase_home_screen.dart';
 import 'package:flutter/foundation.dart';
@@ -219,11 +219,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.account,
+        path: AppRoutes.settings,
         pageBuilder: (context, state) => buildAppTransitionPage(
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
-          child: const AccountScreen(),
+          child: const SettingsScreen(),
         ),
       ),
       GoRoute(

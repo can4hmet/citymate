@@ -31,7 +31,7 @@ class MapSurfaceSpec {
     this.tappableLayers = const <String>[],
     this.layerFilters = const <String, List<dynamic>>{},
     this.zoomEnabled = true,
-    this.onCameraSettled,
+    this.images = const <String, Uint8List>{},
     this.showAttribution = true,
   });
 
@@ -82,15 +82,6 @@ class MapSurfaceSpec {
   /// off the edge — the only lever it exposes.
   final bool showAttribution;
 
-  /// Called once the map is drawn and again whenever the camera stops
-  /// moving, with a projector for the camera as it now stands.
-  ///
-  /// This is how anything gets drawn *over* the map in Flutter's own
-  /// widgets — province names, in this app's case, which cannot come from
-  /// a symbol layer because MapLibre fetches type from a glyph server and
-  /// this screen has to work with the radio off.
-  final void Function(MapProjector project)? onCameraSettled;
-
   /// Filter expressions to push onto layers that already exist in the
   /// style, by layer id.
   ///
@@ -109,15 +100,18 @@ class MapSurfaceSpec {
   /// encode in the frame where someone has just touched the screen, for a
   /// change of one string. A filter is pushed to the layer in place.
   final Map<String, List<dynamic>> layerFilters;
-}
 
-/// Projects geographic points onto the screen, in one call.
-///
-/// Batched on purpose: the picker asks for two corners of each of 81
-/// provinces every time the camera settles, and 162 separate platform
-/// round-trips would be felt.
-typedef MapProjector =
-    Future<List<Point<num>>> Function(Iterable<LatLng> points);
+  /// Pictures the style refers to by name, handed to the map once its style
+  /// has loaded.
+  ///
+  /// This is how the picker gets province names *into* the map without a
+  /// glyph server: each name is rendered by Flutter into a small PNG and
+  /// registered here, and a symbol layer draws it (see
+  /// pictures drawn at run time and registered by name. Unused by the city
+  /// the ground is filled with.
+  final Map<String, Uint8List> images;
+
+}
 
 /// Builds the actual map surface. Overridden in tests.
 typedef MapSurfaceBuilder =
@@ -152,6 +146,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
     if (!mapEquals(oldWidget.spec.layerFilters, widget.spec.layerFilters)) {
       _applyFilters();
     }
+    if (!mapEquals(oldWidget.spec.images, widget.spec.images)) {
+      unawaited(_registerImages());
+    }
   }
 
   /// Pushes the current filters at the map.
@@ -171,17 +168,24 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
     }
   }
 
-  void _handleStyleLoaded() {
+  Future<void> _handleStyleLoaded() async {
     _styleLoaded = true;
+    // **Images before filters, and both before the ready callback.** A
+    // symbol layer whose icon has not been registered yet draws nothing and
+    // is not asked again — the map only looks for the image when it places
+    // the symbol. Registering them here, the frame the style comes up, is
+    // what makes the names appear with the country rather than after it.
+    await _registerImages();
     _applyFilters();
-    widget.spec.onReady();
-    _handleCameraIdle();
+    if (mounted) widget.spec.onReady();
   }
 
-  void _handleCameraIdle() {
+  Future<void> _registerImages() async {
     final controller = _controller;
-    if (controller == null) return;
-    widget.spec.onCameraSettled?.call(controller.toScreenLocationBatch);
+    if (controller == null || !_styleLoaded) return;
+    for (final entry in widget.spec.images.entries) {
+      await controller.addImage(entry.key, entry.value);
+    }
   }
 
   Future<void> _handleTap(Point<double> point, LatLng position) async {
@@ -228,7 +232,6 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           : CameraTargetBounds(spec.cameraBounds),
       onMapCreated: (controller) => _controller = controller,
       onMapClick: _handleTap,
-      onCameraIdle: _handleCameraIdle,
       onStyleLoadedCallback: _handleStyleLoaded,
       // The plugin's logo stays off by default and the brand on screen is
       // CityMate's. The attribution button stays on, deliberately:

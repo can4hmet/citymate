@@ -59,7 +59,9 @@ class _CityScreenState extends ConsumerState<CityScreen> {
             // Both are things a link or an old bookmark can produce, and
             // neither is a crash.
             return _CityProblem(
-              title: province == null ? 'Böyle bir şehir yok' : 'Bu il henüz açık değil',
+              title: province == null
+                  ? 'Böyle bir şehir yok'
+                  : 'Bu il henüz açık değil',
               message: province == null
                   ? 'Aradığınız il bulunamadı. Listeden seçebilirsiniz.'
                   : '${province.name} hazır olduğunda burada olacak. '

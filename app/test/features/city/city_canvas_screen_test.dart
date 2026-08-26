@@ -1,13 +1,13 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
-import 'package:citymate/features/city/data/province_canvas_style.dart';
-import 'package:citymate/features/city/domain/map_fit.dart';
+import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
-import 'package:citymate/features/city/presentation/widgets/search_results_popup.dart';
+import 'package:citymate/features/city/presentation/widgets/province_result_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,8 +24,28 @@ import '../../support/geo_fixtures.dart';
 /// it here. What the screen *does* about a tap, a query, or a province that
 /// is not open yet is what these hold.
 void main() {
+  // The picker's sheet lights itself for three minutes and its opening
+  // descent runs for a second and a half; neither is something a
+  // `pumpAndSettle` can wait out. Held still for the suite; see
+  // AmbientMotion.debugStill.
+  AmbientMotion.debugStill = true;
+
   setUpAll(loadGeoFixtures);
   setUp(() => FakeMapSurface.lastSpec = null);
+
+  /// Drives a tap on a province, as if someone had hit that shape.
+  ///
+  /// The canvas hit-tests its own paths now, and aiming a synthetic tap at
+  /// one of eighty-one polygons would be a test of arithmetic that
+  /// `province_shapes_test.dart` already holds. What this screen owes is
+  /// *what it does* about a tap.
+  void tapProvince(WidgetTester tester, String slug) {
+    final canvas = tester.widget<ProvinceCanvas>(find.byType(ProvinceCanvas));
+    canvas.onProvinceTapped(testProvinceAtlas.bySlug(slug)!);
+  }
+
+  Province? selectionOn(WidgetTester tester) =>
+      tester.widget<ProvinceCanvas>(find.byType(ProvinceCanvas)).selected;
 
   Future<ProviderContainer> pumpPicker(
     WidgetTester tester, {
@@ -62,7 +82,7 @@ void main() {
               CityScreen(slug: state.pathParameters[AppRoutes.citySlugParam]!),
         ),
         GoRoute(
-          path: AppRoutes.account,
+          path: AppRoutes.settings,
           builder: (context, state) => const Scaffold(body: Text('hesap')),
         ),
         GoRoute(
@@ -112,47 +132,27 @@ void main() {
       expect(find.text('Gizlilik Politikası'), findsNothing);
     });
 
-    testWidgets('frames the whole country, and cages the camera to it', (
+    testWidgets('draws the country itself rather than a hole', (
       tester,
     ) async {
       await pumpPicker(tester);
-      final spec = FakeMapSurface.lastSpec!;
-      expect(spec.cameraBounds, isNotNull);
-      // Fitted to the country's height, not its width, so the shapes are
-      // big enough to name and to hit. That lands a zoom or two closer in
-      // than fitting the whole country would.
-      expect(spec.initialCamera.zoom, greaterThan(4));
-      expect(spec.initialCamera.zoom, lessThan(7));
-      expect(spec.initialCamera.target.longitude, closeTo(35, 2));
+      expect(find.byType(ProvinceCanvas), findsOneWidget);
+      // Nothing on this screen is a platform view any more, so nothing on
+      // it can be a rectangle that renders in production and nowhere else.
+      expect(FakeMapSurface.lastSpec, isNull);
     });
 
-    testWidgets('is dragged, not pinched', (tester) async {
+    testWidgets('does not caption the map with a count of it', (tester) async {
       await pumpPicker(tester);
-      expect(FakeMapSurface.lastSpec!.zoomEnabled, isFalse);
-    });
-
-    testWidgets('sits dead centre, because it can be nowhere else', (
-      tester,
-    ) async {
-      // The country is fitted to the full screen height, so it measures
-      // exactly one viewport north to south and the cage — its own bounds —
-      // leaves the camera no vertical slack. That is what locks the map to
-      // one axis without a gesture ever having to be intercepted, which a
-      // platform view would not allow anyway.
-      await pumpPicker(tester);
-      final centre = centreOf(
-        unionOf(testProvinceAtlas.provinces.map((p) => p.bounds)),
-      );
-      final target = FakeMapSurface.lastSpec!.initialCamera.target;
-      expect(target.latitude, closeTo(centre.latitude, 0.001));
-      expect(target.longitude, closeTo(centre.longitude, 0.001));
+      // "81 il" told a first-time user nothing they could act on and sat
+      // between the title and the way into settings, which are the two
+      // things on the rail that do.
+      expect(find.text('81 il'), findsNothing);
     });
 
     testWidgets('draws no selection until there is one', (tester) async {
       await pumpPicker(tester);
-      final filter =
-          FakeMapSurface.lastSpec!.layerFilters[provinceSelectedLayerId]!;
-      expect(filter.last, '');
+      expect(selectionOn(tester), isNull);
     });
   });
 
@@ -229,26 +229,38 @@ void main() {
       tester,
     ) async {
       await pumpPicker(tester);
-      FakeMapSurface.tapFeature(const {'slug': 'mersin'});
+      tapProvince(tester, 'mersin');
       await tester.pumpAndSettle();
 
       expect(find.text('Mersin'), findsOneWidget);
       expect(find.text('Bu şehri aç'), findsOneWidget);
     });
 
-    testWidgets('the card highlights the province it is about', (tester) async {
+    testWidgets('puts the card in the same place wherever the tap landed', (
+      tester,
+    ) async {
+      // The card used to jump to the top of the screen when the tapped
+      // province sat low, so the answer to a tap appeared in one of two
+      // places depending on where you tapped. It is at the foot, always.
       await pumpPicker(tester);
-      FakeMapSurface.tapFeature(const {'slug': 'mersin'});
+      tapProvince(tester, 'mersin');
       await tester.pumpAndSettle();
 
-      final filter =
-          FakeMapSurface.lastSpec!.layerFilters[provinceSelectedLayerId]!;
-      expect(filter.last, 'mersin');
+      final card = tester.getRect(find.text('Bu şehri aç'));
+      expect(card.top, greaterThan(915 / 2));
+    });
+
+    testWidgets('the card highlights the province it is about', (tester) async {
+      await pumpPicker(tester);
+      tapProvince(tester, 'mersin');
+      await tester.pumpAndSettle();
+
+      expect(selectionOn(tester)?.slug, 'mersin');
     });
 
     testWidgets('remembers the choice and lands in the city', (tester) async {
       final container = await pumpPicker(tester);
-      FakeMapSurface.tapFeature(const {'slug': 'mersin'});
+      tapProvince(tester, 'mersin');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bu şehri aç'));
       await tester.pumpAndSettle();
@@ -261,7 +273,7 @@ void main() {
       tester,
     ) async {
       await pumpPicker(tester);
-      FakeMapSurface.tapFeature(const {'slug': 'mersin'});
+      tapProvince(tester, 'mersin');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bu şehri aç'));
       await tester.pumpAndSettle();

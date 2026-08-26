@@ -52,9 +52,16 @@ abstract final class AppRoutes {
   /// who types the URL is sent to sign-in.
   static const String newPassword = '/sifre-yenile';
 
+  /// The settings tree, with the account at the top of it (§4).
+  ///
+  /// **One page, not two.** It used to be `/hesabim`, and the settings §4
+  /// describes were nowhere: two destinations called "account" and
+  /// "settings" are the same thing under two names, and nobody can guess
+  /// which of them holds the theme switch.
+  ///
   /// Requires an account. Guests reaching it are sent to [signIn] and
   /// returned here afterwards.
-  static const String account = '/hesabim';
+  static const String settings = '/ayarlar';
 
   static const String legalDocument = '/hukuki/:documentId';
 
@@ -108,5 +115,5 @@ abstract final class AppRoutes {
   /// is the right default for this product: §1.11 says a visitor explores
   /// freely and is only stopped at the moment they try to review, book or
   /// favourite something.
-  static const Set<String> guarded = {account, newPassword};
+  static const Set<String> guarded = {settings, newPassword};
 }

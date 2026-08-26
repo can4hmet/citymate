@@ -137,7 +137,7 @@ void main() {
       signedIn: false,
     ),
     'phone sign-in': (location: AppRoutes.phoneSignIn, signedIn: false),
-    'account': (location: AppRoutes.account, signedIn: true),
+    'account': (location: AppRoutes.settings, signedIn: true),
     'legal document': (
       location: AppRoutes.legalDocumentPath(LegalDocuments.kvkkId),
       signedIn: false,
