@@ -110,7 +110,6 @@ class MapSurfaceSpec {
   /// pictures drawn at run time and registered by name. Unused by the city
   /// the ground is filled with.
   final Map<String, Uint8List> images;
-
 }
 
 /// Builds the actual map surface. Overridden in tests.

@@ -78,7 +78,8 @@ enum MapTheme {
     land: AppColors.mapPetrolGreenLand,
     water: AppColors.mapPetrolGreenWater,
     mainRoad: AppColors.mapPetrolGreenMainRoad,
-  );
+  )
+  ;
 
   const MapTheme({
     required this.label,
@@ -103,7 +104,8 @@ enum MapTheme {
   static MapTheme defaultFor(Brightness brightness) =>
       brightness == Brightness.dark ? defaultDark : defaultLight;
 
-  MapPalette get palette => MapPalette(land: land, water: water, mainRoad: mainRoad);
+  MapPalette get palette =>
+      MapPalette(land: land, water: water, mainRoad: mainRoad);
 }
 
 /// The three tokens of a map theme, and every colour derived from them.
@@ -128,7 +130,8 @@ class MapPalette {
   /// number the whole scheme is scaled against, and the one the casing
   /// decision is made on.
   double get _roadGap =>
-      HSLColor.fromColor(mainRoad).lightness - HSLColor.fromColor(land).lightness;
+      HSLColor.fromColor(mainRoad).lightness -
+      HSLColor.fromColor(land).lightness;
 
   /// A position on the ground-to-road axis, for things that are part of the
   /// road network and therefore belong on it.
@@ -275,14 +278,16 @@ class UnknownMapRole implements Exception {
 /// every theme without reloading it.
 String buildMapStyle(String baseStyle, MapPalette palette) {
   final style = jsonDecode(baseStyle) as Map<String, dynamic>;
-  final layers = (style['layers'] as List<dynamic>).cast<Map<String, dynamic>>();
+  final layers = (style['layers'] as List<dynamic>)
+      .cast<Map<String, dynamic>>();
 
   for (final layer in layers) {
     final metadata = layer['metadata'] as Map<String, dynamic>?;
     final roles = metadata?['citymate:roles'] as Map<String, dynamic>?;
     if (roles == null || roles.isEmpty) continue;
 
-    final paint = (layer['paint'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+    final paint =
+        (layer['paint'] as Map<String, dynamic>?) ?? <String, dynamic>{};
     for (final entry in roles.entries) {
       final colour = palette[entry.value as String];
       if (colour == null) {

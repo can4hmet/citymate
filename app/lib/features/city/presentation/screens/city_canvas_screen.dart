@@ -4,10 +4,8 @@ import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/backdrop/grain_overlay.dart';
+import 'package:citymate/design_system/components/controls/brand_ring.dart';
 import 'package:citymate/design_system/components/feedback/app_empty_state.dart';
-import 'package:citymate/design_system/tokens/app_colors.dart';
-import 'package:citymate/design_system/tokens/app_gradients.dart';
-import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/presentation/widgets/account_button.dart';
@@ -277,6 +275,13 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 /// surface at all: the mark, what the screen is for, and the way into
 /// settings, laid on the fade like type on paper.
 ///
+/// **The mark carries the brand, the corner carries the control.** The mark
+/// is painted in the brand gradient at the full height of the two lines
+/// beside it rather than shrunk onto a coloured tile, and the way into
+/// settings has moved to the right edge — a rail with one control on it
+/// should have that control somewhere predictable, not wherever the title
+/// happens to stop.
+///
 /// **"81 il" is gone from it.** It was a fact about the map rather than
 /// something anyone could act on, printed between the two things up here
 /// that are — and a count of the provinces on a map of the provinces is a
@@ -287,6 +292,13 @@ class _TopBar extends ConsumerWidget {
   /// Held on its final frame behind the launch portal, so the rail does not
   /// slide in twice across the hand-over. See [CityCanvasScreen.inPortal].
   final bool still;
+
+  /// How long the lit edges keep moving after the screen arrives.
+  ///
+  /// Long enough to be seen and to say "these two are the controls", short
+  /// enough that a picker left open is a picker producing no frames. See
+  /// [BrandRing.dwell].
+  static const Duration _beamDwell = Duration(seconds: 7);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -302,32 +314,31 @@ class _TopBar extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          // The mark on the brand rather than beside it. The silhouette, not
-          // the full-colour mark: that one's pin is a hole, and on anything
-          // but a pale flat ground the hole fills with what is behind it.
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: AppGradients.vertical,
-              borderRadius: BorderRadius.circular(AppRadii.small),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.gradientBottom.withValues(alpha: 0.38),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Image.asset(
-              'assets/brand/mark_mono.png',
-              height: 17,
-              color: AppColors.onBrand,
-            ),
+          // **The mark on its own, at the height of the two lines beside
+          // it.** It used to sit on a little gradient tile, which is a logo
+          // wearing a badge: the plate was doing the work of being
+          // brand-coloured while the mark was reduced to a 17pt glyph
+          // inside it. Given the full height of the block it needs nothing
+          // under it.
+          //
+          // The silhouette, not the full-colour file: that one's pin is a
+          // hole, and here the hole is exactly right — it lets the map show
+          // through the middle of the pin.
+          Image.asset(
+            'assets/brand/mark_mono.png',
+            height: 42,
+            // One flat colour, and it is the surface's own text colour —
+            // white on the night sheet, ink on the pale one. §10 says the
+            // silhouette takes the on-colour of whatever it is standing on;
+            // a mark painted in the brand gradient over a blue map was the
+            // brand competing with itself.
+            color: colors.textPrimary,
           ),
           const SizedBox(width: AppSpacing.space1 + 4),
-          Flexible(
+          // Expanded, not Flexible: the text block has to absorb the slack
+          // or the button ends up wherever the title happens to stop, which
+          // is not a corner.
+          Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,20 +366,35 @@ class _TopBar extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.space1),
-          // The way into settings gets a quiet surface of its own: a bare
-          // glyph on a map is a smudge, and this is the only control up
-          // here.
-          Container(
-            decoration: BoxDecoration(
-              color: colors.surface.withValues(
-                alpha: Theme.of(context).brightness == Brightness.dark
-                    ? 0.5
-                    : 0.75,
+          // **The way in, in the corner it belongs in.** It used to sit
+          // immediately after the title, which put the one control on this
+          // rail in the middle of the rail, wherever the title happened to
+          // end. In the corner it is always in the same place, and the two
+          // things up here — what the screen is, and the way out of it —
+          // stop competing for the same spot.
+          //
+          // The lit ring is the auth flow's, and it means the same thing
+          // there and here: this is the control on the screen. It is the
+          // only thing on the picker that moves once the descent has
+          // landed, which is why it is allowed to move at all.
+          BrandRing(
+            shape: BoxShape.circle,
+            // The same weight as the key at the foot of the screen: two
+            // controls given the same treatment have to look like the same
+            // kind of thing.
+            width: 1.6,
+            dwell: _beamDwell,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface.withValues(
+                  alpha: Theme.of(context).brightness == Brightness.dark
+                      ? 0.5
+                      : 0.75,
+                ),
+                shape: BoxShape.circle,
               ),
-              shape: BoxShape.circle,
-              border: Border.all(color: colors.hairline),
+              child: const AccountButton(),
             ),
-            child: const AccountButton(),
           ),
         ],
       ),

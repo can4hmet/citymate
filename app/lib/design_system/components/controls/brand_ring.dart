@@ -18,8 +18,8 @@ import 'package:flutter/material.dart';
 /// top. One stroked path at a single width has no seams to disagree about.
 ///
 /// The travelling light is measured along that same path with
-/// `PathMetrics`, so it follows the corners exactly instead of being
-/// approximated by a rotating sweep gradient.
+/// `PathMetrics` — once, into a table of points — so it follows the corners
+/// exactly instead of being approximated by a rotating sweep gradient.
 ///
 /// **A beam, not a dot.** The first version drew a bright core with a glow
 /// around it and it read as a bead sliding along a wire — a hard object on
@@ -31,6 +31,15 @@ import 'package:flutter/material.dart';
 ///
 /// Endless by design; §1.5 wants a lit edge to stay lit rather than run once
 /// and stop. Stilled by reduced motion and by [AmbientMotion.debugStill].
+///
+/// **It had to be made cheap before it could be left running.** The first
+/// version rebuilt the ring's `PathMetrics` and called `extractPath`
+/// eighteen times on every frame — which is fine on a phone and not fine on
+/// a software rasteriser, where two of these on one screen measured at
+/// three quarters of a CPU with nobody touching anything. The path is now
+/// sampled once per size into a table of points, and a frame is eighteen
+/// short lines looked up out of it. Same ring, same beam, none of the
+/// per-frame geometry.
 class BrandRing extends StatefulWidget {
   const BrandRing({
     required this.child,
@@ -39,6 +48,7 @@ class BrandRing extends StatefulWidget {
     this.shape = BoxShape.rectangle,
     this.width = 1.2,
     this.enabled = true,
+    this.dwell,
   });
 
   final Widget child;
@@ -53,6 +63,21 @@ class BrandRing extends StatefulWidget {
   /// says "this is a control", the movement no longer says "press me".
   final bool enabled;
 
+  /// How long the beam travels before parking. Null keeps it going.
+  ///
+  /// **Endless is right on a screen you pass through and wrong on one you
+  /// sit on.** The auth flow is four fields and a button; the picker is a
+  /// map somebody reads. A light lapping a control forever behind that map
+  /// is §1.5's "runs forever" case, and it is not free: two of these at
+  /// sixty frames a second measured at four fifths of a CPU on the
+  /// entry-level hardware §1.9 names as the floor, with nobody touching
+  /// anything.
+  ///
+  /// Given a dwell, the beam runs its laps, comes round to the same
+  /// off-centre spot the reduce-motion path parks at, and stops there. The
+  /// edge stays lit; the screen stops producing frames.
+  final Duration? dwell;
+
   @override
   State<BrandRing> createState() => _BrandRingState();
 }
@@ -66,7 +91,17 @@ class _BrandRingState extends State<BrandRing>
     duration: const Duration(milliseconds: 4200),
   );
 
+  /// The sampled ring, kept across frames. See [_RingTable].
+  final _RingCache _cache = _RingCache();
+
+  /// Where a parked beam sits: across the top edge, off-centre, so a still
+  /// ring still looks lit rather than merely outlined.
+  static const double _parked = 0.32;
+
   bool _started = false;
+  bool _parking = false;
+  bool _beam = true;
+  Timer? _clock;
 
   @override
   void didChangeDependencies() {
@@ -76,15 +111,46 @@ class _BrandRingState extends State<BrandRing>
     if (context.reducedMotion || AmbientMotion.debugStill) {
       // Parked a third of the way round: across the top edge, off-centre, so
       // a still ring still looks lit rather than merely outlined.
-      _controller.value = 0.32;
+      _controller.value = _parked;
+      _beam = false;
       return;
     }
     unawaited(_controller.repeat());
+
+    final dwell = widget.dwell;
+    if (dwell == null) return;
+    _controller.addListener(_maybePark);
+    _clock = Timer(dwell, () {
+      if (mounted) _parking = true;
+    });
+  }
+
+  /// Stops on the next pass through the parking spot, and puts the beam
+  /// away with it.
+  ///
+  /// **A stopped beam is not a still beam, it is no beam.** The first
+  /// version parked it lit, on the reasoning that a still ring should still
+  /// look lit — and what that actually produced was a quarter of the ring
+  /// drawn half again as thick as the rest and frozen there, which reads
+  /// exactly like a ring somebody drew by hand. An even edge is what a
+  /// frame is.
+  void _maybePark() {
+    if (!_parking) return;
+    if ((_controller.value - _parked).abs() > 0.015) return;
+    _controller
+      ..removeListener(_maybePark)
+      ..stop()
+      ..value = _parked;
+    _parking = false;
+    if (mounted) setState(() => _beam = false);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _clock?.cancel();
+    _controller
+      ..removeListener(_maybePark)
+      ..dispose();
     super.dispose();
   }
 
@@ -101,8 +167,10 @@ class _BrandRingState extends State<BrandRing>
             width: widget.width,
             radius: widget.borderRadius,
             isCircle: widget.shape == BoxShape.circle,
-            showBeam: widget.enabled,
+            showBeam: widget.enabled && _beam,
+            enabled: widget.enabled,
             isDark: isDark,
+            cache: _cache,
           ),
           child: child,
         ),
@@ -112,6 +180,56 @@ class _BrandRingState extends State<BrandRing>
   }
 }
 
+/// The ring, sampled once: where it goes and how far along each sample is.
+///
+/// Sampling rather than measuring per frame is the whole optimisation. At
+/// these sizes the spacing between samples is about a pixel, so a straight
+/// line between two of them is the arc.
+class _RingTable {
+  _RingTable(this.path, this.points, this.total);
+
+  factory _RingTable.of(Path path) {
+    final metrics = path.computeMetrics().toList();
+    if (metrics.isEmpty) return _RingTable(path, const [], 0);
+    final metric = metrics.first;
+    final total = metric.length;
+    if (total <= 0) return _RingTable(path, const [], 0);
+
+    // One sample per pixel or so, and never fewer than enough to round a
+    // corner.
+    final count = total.ceil().clamp(48, 400);
+    final points = <Offset>[
+      for (var i = 0; i < count; i++)
+        metric.getTangentForOffset(total * i / count)?.position ?? Offset.zero,
+    ];
+    return _RingTable(path, points, total);
+  }
+
+  final Path path;
+  final List<Offset> points;
+  final double total;
+
+  bool get isEmpty => points.isEmpty;
+
+  /// Where the ring is, [distance] along it. Wraps.
+  Offset at(double distance) {
+    final n = points.length;
+    var t = (distance % total) / total * n;
+    if (t < 0) t += n;
+    final i = t.floor() % n;
+    final f = t - t.floor();
+    final a = points[i];
+    final b = points[(i + 1) % n];
+    return Offset(a.dx + (b.dx - a.dx) * f, a.dy + (b.dy - a.dy) * f);
+  }
+}
+
+/// Holds the sampled ring for one widget, across rebuilds.
+class _RingCache {
+  _RingTable? table;
+  Object? key;
+}
+
 class _RingPainter extends CustomPainter {
   const _RingPainter({
     required this.progress,
@@ -119,7 +237,9 @@ class _RingPainter extends CustomPainter {
     required this.radius,
     required this.isCircle,
     required this.showBeam,
+    required this.enabled,
     required this.isDark,
+    required this.cache,
   });
 
   final double progress;
@@ -127,7 +247,9 @@ class _RingPainter extends CustomPainter {
   final BorderRadius? radius;
   final bool isCircle;
   final bool showBeam;
+  final bool enabled;
   final bool isDark;
+  final _RingCache cache;
 
   /// The brand's light blue at the strength each theme needs.
   ///
@@ -138,31 +260,40 @@ class _RingPainter extends CustomPainter {
   /// sweep.
   Color get _edge => isDark ? AppColors.gradientTop : AppColors.gradientMid;
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  _RingTable _table(Size size) {
+    final key = Object.hash(size, width, radius, isCircle);
+    final existing = cache.table;
+    if (existing != null && cache.key == key) return existing;
+
     final bounds = (Offset.zero & size).deflate(width / 2);
     final rrect = isCircle
         ? RRect.fromRectAndRadius(bounds, Radius.circular(bounds.shortestSide))
         : (radius ?? BorderRadius.circular(999)).toRRect(bounds);
+    final table = _RingTable.of(Path()..addRRect(rrect));
+    cache
+      ..table = table
+      ..key = key;
+    return table;
+  }
 
-    final path = Path()..addRRect(rrect);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final table = _table(size);
 
     canvas.drawPath(
-      path,
+      table.path,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = width
-        ..color = _edge.withValues(alpha: showBeam ? 0.8 : 0.32),
+        // Only a *disabled* control dims its edge. A parked one keeps
+        // it: the ring is the control's outline, not the animation's
+        // leftovers.
+        ..color = _edge.withValues(alpha: enabled ? 0.8 : 0.32),
     );
 
-    if (!showBeam) return;
+    if (!showBeam || table.isEmpty) return;
 
-    final metrics = path.computeMetrics().toList();
-    if (metrics.isEmpty) return;
-    final metric = metrics.first;
-    final length = metric.length;
-    if (length <= 0) return;
-
+    final length = table.total;
     final head = length * progress;
     // A fraction of the perimeter rather than a fixed length, so the beam
     // reads the same on a 42px circle and a 160px pill.
@@ -172,10 +303,13 @@ class _RingPainter extends CustomPainter {
     // sizes, few enough to stay one cheap pass. Butt caps: a round cap on an
     // interior piece is a bulge, and bulges are what made the first version
     // look like a bead.
-    const pieces = 18;
+    // More pieces than before and barely wider than the ring: at 1.4×
+    // the beam reads as the edge getting fatter, which is the one thing it
+    // must not do.
+    const pieces = 28;
     final paint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = width * 1.4
+      ..strokeWidth = width * 1.12
       ..strokeCap = StrokeCap.butt;
 
     for (var i = 0; i < pieces; i++) {
@@ -190,27 +324,9 @@ class _RingPainter extends CustomPainter {
       final alpha = _peak * Curves.easeInOut.transform(fade.clamp(0.0, 1.0));
       if (alpha <= 0.01) continue;
 
-      var start = head - beamLength * (1 - from);
-      var end = head - beamLength * (1 - to);
-      // extractPath does not wrap, so a piece crossing the seam is drawn
-      // where it belongs rather than skipped — otherwise the beam goes
-      // briefly bald once per lap.
-      if (start < 0) start += length;
-      if (end <= 0) end += length;
-      if (end < start) {
-        canvas
-          ..drawPath(
-            metric.extractPath(start, length),
-            paint..color = _edge.withValues(alpha: alpha),
-          )
-          ..drawPath(
-            metric.extractPath(0, end),
-            paint..color = _edge.withValues(alpha: alpha),
-          );
-        continue;
-      }
-      canvas.drawPath(
-        metric.extractPath(start, end),
+      canvas.drawLine(
+        table.at(head - beamLength * (1 - from)),
+        table.at(head - beamLength * (1 - to)),
         paint..color = _edge.withValues(alpha: alpha),
       );
     }
@@ -218,9 +334,9 @@ class _RingPainter extends CustomPainter {
 
   /// How bright the beam gets at its brightest.
   ///
-  /// Deliberately under half. These rings sit on the two smallest controls
-  /// on the screen and the form is what the person is here for; a highlight
-  /// that competes with the submit button is a highlight in the wrong place.
+  /// Deliberately under half. These rings sit on the smallest controls on
+  /// the screen and what is behind them is what the person is here for; a
+  /// highlight that competes with the map is a highlight in the wrong place.
   static const double _peak = 0.45;
 
   @override
@@ -230,5 +346,6 @@ class _RingPainter extends CustomPainter {
       oldDelegate.radius != radius ||
       oldDelegate.isCircle != isCircle ||
       oldDelegate.showBeam != showBeam ||
+      oldDelegate.enabled != enabled ||
       oldDelegate.isDark != isDark;
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
+import 'package:citymate/design_system/components/controls/brand_ring.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_gradients.dart';
@@ -398,6 +399,12 @@ class SearchPill extends StatelessWidget {
 
 /// Map or list, as one key beside the field.
 ///
+/// **The lit ring is the auth flow's, and it says the same thing here.** A
+/// map fills the screen behind these two controls, and a plain hairline on
+/// a plain surface is what a map makes disappear. The brand edge with a
+/// light moving in it says "this is a control" at a glance, which is the
+/// job the border was failing at.
+///
 /// **It shows where it goes, and says so in a word.** An icon that toggles
 /// reads correctly to whoever built it and as a coin-flip to everyone else;
 /// a two-seat segmented control says it plainly but wants ninety-two points
@@ -440,52 +447,58 @@ class ViewSwitch extends StatelessWidget {
           unawaited(HapticFeedback.selectionClick());
           onChanged(goingToList);
         },
-        child: Container(
-          width: 64,
-          height: SearchPill.height,
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(AppRadii.control + 4),
-            border: Border.all(
-              color: colors.border.withValues(alpha: isDark ? 0.5 : 0.8),
-              width: 2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isDark
-                    ? Colors.black.withValues(alpha: 0.45)
-                    : const Color(0xFF122136).withValues(alpha: 0.14),
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: AnimatedSwitcher(
-            duration: still ? Duration.zero : const Duration(milliseconds: 220),
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(scale: animation, child: child),
-            ),
-            child: Column(
-              key: ValueKey(goingToList),
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  goingToList ? AppIcons.viewList : AppIcons.viewMap,
-                  size: 19,
-                  color: colors.textPrimary,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  goingToList ? 'LİSTE' : 'HARİTA',
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: colors.textTertiary,
-                    fontSize: 9,
-                    letterSpacing: 0.9,
-                    height: 1,
-                  ),
+        child: BrandRing(
+          borderRadius: BorderRadius.circular(AppRadii.control + 4),
+          width: 1.6,
+          // Runs on arrival, then parks lit. A map is a screen people sit
+          // on, and a light lapping a button forever behind one costs
+          // frames for nothing (§1.9).
+          dwell: const Duration(seconds: 7),
+          child: Container(
+            width: 64,
+            height: SearchPill.height,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(AppRadii.control + 4),
+              boxShadow: [
+                BoxShadow(
+                  color: isDark
+                      ? Colors.black.withValues(alpha: 0.45)
+                      : const Color(0xFF122136).withValues(alpha: 0.14),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
                 ),
               ],
+            ),
+            child: AnimatedSwitcher(
+              duration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: animation, child: child),
+              ),
+              child: Column(
+                key: ValueKey(goingToList),
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    goingToList ? AppIcons.viewList : AppIcons.viewMap,
+                    size: 19,
+                    color: colors.textPrimary,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    goingToList ? 'LİSTE' : 'HARİTA',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: colors.textTertiary,
+                      fontSize: 9,
+                      letterSpacing: 0.9,
+                      height: 1,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
