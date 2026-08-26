@@ -286,7 +286,24 @@ Küçük ve orta ölçekli işletme sahibi. Dijital menüsünü, çalışma saat
 ### Şehir Seçimi
 Kullanıcı Türkiye haritası üzerinden dokunarak veya arama yaparak şehrini seçer. Haritada 81 ilin tamamı gerçek sınırlarıyla görünür.
 
-**Haritada iller birbirinden ayrılmaz.** Seksen bir ilin dolgusu, kenarı ve adı birebir aynıdır; hangi ilin açık olduğu haritada renkle söylenmez. Renk burada tek bir anlam taşır: **dokunulan il**. Bir ile dokunulduğunda o il marka rengine döner ve kartı açılır; şehrin açık mı yoksa "yakında" mı olduğunu kart ve liste yazıyla söyler — bir şehir seçme ekranının kullanıcı sormadan bir şehri işaret etmesi, cevabı soru sorulmadan vermektir. Çevrimdışı indirilmiş şehirler ayrı bir işaretle belirtilir (Sürüm 3).
+**Haritada iller birbirinden ayrılmaz.** Seksen bir ilin dolgusu, kenarı ve adı birebir aynıdır; hangi ilin açık olduğu haritada renkle söylenmez. Renk burada tek bir anlam taşır: **dokunulan il**. Bir ile dokunulduğunda o il marka rengine döner ve kartı açılır; şehrin açık mı yoksa "yakında" mı olduğunu kart ve liste yazıyla söyler — bir şehir seçme ekranının kullanıcı sormadan bir şehri işaret etmesi, cevabı soru sorulmadan vermektir.
+
+**Bu kuralın tek istisnası bağlantısızlıktır (Sürüm 3).** Cihaz çevrimdışıyken
+"hangi şehir çalışır" artık kullanıcının sormadığı bir soru değil, sorduğu tek
+sorudur — o yüzden harita o anda, ve yalnızca o anda, cevabını verir:
+
+- **İndirilmiş iller net kalır;** indirilmemiş iller sönükleşir. Kaldırılmaz,
+  gizlenmez — ülke yine bütün görünür, sadece hangisinin elinde olduğu
+  okunur.
+- İndirilmiş ilin **adının yanında çevrimdışı simgesi** durur. Renk değil,
+  rozet değil; ikon setinin kendi tek renkli işareti (§10).
+- Çevrimiçi dönüldüğü anda harita eski hâline döner: sönüklük de simge de
+  kalkar. Bağlantı varken indirme durumu haritanın söyleyeceği bir şey
+  değildir; kart, liste ve Ayarlar söyler.
+- **Hiçbir şehir indirilmemişken hiçbir il sönükleşmez.** Seksen bir ili birden
+  soldurmak, haritayı bozuk gösterir; o durumda harita normal çizilir ve
+  çevrimdışı çalışan bir şehir olmadığını yazıyla söyleyen tek bir satır
+  görünür.
 
 İl adları haritanın kendi katmanında, ilin sınırları içinde ve sınırdan taşmadan çizilir; harita kaydırıldığında adlar sınırlarla birlikte, aynı karede hareket eder. Yazı tipi uygulamanın kendi ailesidir ve uygulamayla birlikte paketlenir — hiçbir yazı ağdan indirilmez, ekran uçak modunda da eksiksiz çalışır.
 
@@ -570,6 +587,40 @@ Favori bir işletmenin menüsü veya fiyatı güncellenince bildirim gider.
 
 ### İndirilen Paket Neleri Kapsar
 Harita görüntüsü, o şehirdeki tüm işletmeler ve bilgileri, çalışma saatleri, dijital menüler, işletme başına yorum özetleri, toplu taşıma hatları, duraklar ve sefer saatleri, şehir sınırı.
+
+### İndirme Nereden Başlar, Durum Nerede Görünür
+
+İndirme **şehir kartından** başlar — baktığın şehri indirirsin — ve
+**Ayarlar → Veri ve Depolama**'dan yönetilir: liste, boyut, son güncelleme,
+silme. İki ayrı yer değil, bir eylem ve bir defter.
+
+Ücretsiz kullanıcı satırı **görür**, yanında altın kilitle (§10); dokununca
+paywall açılır. §1.6 zaten beklemedeki bir maddenin görünür olmasını ve ne
+olduğunu yazmasını şart koşuyor, ve §8'e göre çevrimdışı erişim Premium'un
+en güçlü özelliği — saklanan bir özellik satılmaz.
+
+### Bir Paketin Durumları
+
+Her biri §1.6 gereği ayrı tasarlanır ve üç yerde de (kart, liste satırı,
+Ayarlar) kendi cümlesiyle görünür:
+
+| Durum | Kullanıcıya ne der |
+|---|---|
+| **Yok** | İndirilebilir; tahmini boyut yazılıdır |
+| **Sırada** | Bekliyor; sıradaki yerini ve iptal seçeneğini gösterir |
+| **İniyor** | Yüzde, kalan boyut, duraklat |
+| **Duraklatıldı** | Neden durduğu (kullanıcı / Wi-Fi bekleniyor) ve sürdür |
+| **Hazır** | Boyut ve **son güncelleme tarihi** |
+| **Eskimiş** | Hazır ama veri eski; tazele |
+| **Başarısız** | Ne olduğu ve yeniden dene |
+| **Parçalı** | Büyük şehirde hangi bölgeler inmiş, hangileri inmemiş |
+
+İşaretin söylediği şey "indirildi" değil, **tazeliktir**: kullanıcının sorusu
+"indirdim mi" değil, "uçakta açılır mı ve içindeki bilgi eski mi"dir.
+
+Listede indirilmiş şehirler en üstte kendi başlığı altında toplanır.
+İndirme yalnızca açık şehirlerde mümkündür; "yakında" bir şehrin indirilecek
+paketi yoktur.
 
 ### Sınırlar
 Paket boyutunu makul tutmak için harita detay seviyesi sınırlıdır. Çok büyük şehirlerde paket bölge bazlı parçalı indirilebilir.
