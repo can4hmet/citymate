@@ -6,6 +6,47 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// The area-weighted centroid of the largest ring, in degrees.
+///
+/// The largest ring rather than all of them: an island province's centroid
+/// taken across every ring lands between the mainland and the island, which
+/// is water.
+Offset? _centroidOf(List<List<Offset>> rings) {
+  List<Offset>? biggest;
+  var biggestArea = 0.0;
+  for (final ring in rings) {
+    final area = _signedArea(ring).abs();
+    if (area > biggestArea) {
+      biggestArea = area;
+      biggest = ring;
+    }
+  }
+  final ring = biggest;
+  if (ring == null || biggestArea == 0) return null;
+
+  var x = 0.0;
+  var y = 0.0;
+  for (var i = 0; i < ring.length; i++) {
+    final a = ring[i];
+    final b = ring[(i + 1) % ring.length];
+    final cross = a.dx * b.dy - b.dx * a.dy;
+    x += (a.dx + b.dx) * cross;
+    y += (a.dy + b.dy) * cross;
+  }
+  final area = _signedArea(ring);
+  return Offset(x / (6 * area), y / (6 * area));
+}
+
+double _signedArea(List<Offset> ring) {
+  var sum = 0.0;
+  for (var i = 0; i < ring.length; i++) {
+    final a = ring[i];
+    final b = ring[(i + 1) % ring.length];
+    sum += a.dx * b.dy - b.dx * a.dy;
+  }
+  return sum / 2;
+}
+
 /// One province as the canvas draws it: a closed path in world space.
 @immutable
 class ProvinceShape {
@@ -14,6 +55,7 @@ class ProvinceShape {
     required this.path,
     required this.bounds,
     required this.centre,
+    required this.centroid,
   });
 
   final String slug;
@@ -27,10 +69,17 @@ class ProvinceShape {
   /// are decided from.
   final Rect bounds;
 
-  /// The visual centre — the middle of [bounds] rather than the label point
-  /// off the atlas, because a name is hung inside the shape that is drawn
-  /// and the two disagree for the coastal provinces.
+  /// The middle of [bounds]. Fine for a rough distance test; useless as a
+  /// place to write a name — the bounding box of a crescent is centred on
+  /// the sea.
   final Offset centre;
+
+  /// The area-weighted centroid of the largest ring.
+  ///
+  /// Nearer the middle of the *shape* than [centre] is, and the first place
+  /// a label is offered — but still outside the province for a concave one,
+  /// which is why `labelAnchors` tests it rather than trusting it.
+  final Offset centroid;
 
   /// Rough size, used to decide which name wins when two collide. A big
   /// province keeps its label; Yalova gives way to Bursa.
@@ -118,6 +167,7 @@ ProvinceShapes buildProvinceShapes(Map<String, ProvinceOutline> outlines) {
     }
 
     final box = entry.value.bounds;
+    final centroid = _centroidOf(entry.value.rings);
     // Latitude counts north and world y counts south, so the corners swap.
     final bounds = Rect.fromLTRB(
       worldX(box.left),
@@ -133,6 +183,7 @@ ProvinceShapes buildProvinceShapes(Map<String, ProvinceOutline> outlines) {
         path: path,
         bounds: bounds,
         centre: bounds.center,
+        centroid: centroid == null ? bounds.center : projectDegrees(centroid),
       ),
     );
     left = left < bounds.left ? left : bounds.left;

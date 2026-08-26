@@ -7,6 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/geo_fixtures.dart';
 
 /// The country as the canvas holds it: paths, hits and names.
+CanvasFraming _framing(ProvinceShapes shapes) => CanvasFraming(
+  viewport: const Size(412, 915),
+  obscured: const EdgeInsets.only(top: 108, bottom: 120),
+  country: shapes.country,
+);
+
+Map<String, Offset> _preferred() => {
+  for (final province in testProvinceAtlas.provinces)
+    province.slug: projectDegrees(
+      Offset(province.centre.longitude, province.centre.latitude),
+    ),
+};
+
 void main() {
   // Paths belong to the engine, so this needs bindings — but nothing here
   // needs a frame.
@@ -112,35 +125,84 @@ void main() {
       expect(identical(plain, chosen), isFalse);
     });
 
-    test('mostly fit at the resting scale, and the biggest always do', () {
-      final framing = CanvasFraming(
-        viewport: const Size(412, 915),
-        obscured: const EdgeInsets.only(top: 108, bottom: 120),
-        country: shapes.country,
-      );
+    test('reach every one of the eighty-one provinces', () {
+      // "Bazı illerde hiç isim yok" was the old rule showing through: a
+      // name was only drawn where the name fitted inside the province, and
+      // at this scale most Turkish province names are wider than the
+      // province they belong to. Every one of them is on the map now —
+      // inside its own shape where there is room, and set beside it with a
+      // dot and a leader where there is not.
       final placed = placeLabels(
         shapes: shapes,
         labels: labels,
-        scale: framing.restingScale(),
+        scale: _framing(shapes).restingScale(),
+        preferred: _preferred(),
       );
-      final slugs = placed.map((label) => label.slug).toSet();
+      expect(placed.map((label) => label.slug).toSet(), hasLength(81));
+    });
 
-      // Not all eighty-one: Yalova is three millimetres across and its name
-      // is longer than it is. The list view carries every one of them.
-      expect(placed.length, greaterThan(40));
+    test('stand inside their own province when they stand alone', () {
+      // The other half of the complaint: names outside their province and
+      // names lying across a border. A name with no leader is a name
+      // claiming the shape it is written on, so it had better be on it.
+      final placed = placeLabels(
+        shapes: shapes,
+        labels: labels,
+        scale: _framing(shapes).restingScale(),
+        preferred: _preferred(),
+      );
+      for (final label in placed.where((label) => label.leader == null)) {
+        expect(
+          shapes.bySlug(label.slug)!.path.contains(label.world),
+          isTrue,
+          reason: label.slug,
+        );
+      }
+    });
+
+    test('put a leader on every name that had to be set outside', () {
+      final placed = placeLabels(
+        shapes: shapes,
+        labels: labels,
+        scale: _framing(shapes).restingScale(),
+        preferred: _preferred(),
+      );
+      final callouts = placed.where((label) => label.leader != null);
+      expect(callouts, isNotEmpty);
+      for (final label in callouts) {
+        // The dot belongs to the province; the word does not have to.
+        expect(
+          shapes.bySlug(label.slug)!.path.contains(label.leader!),
+          isTrue,
+          reason: label.slug,
+        );
+      }
+    });
+
+    test('write the big ones on themselves rather than beside themselves', () {
+      final placed = placeLabels(
+        shapes: shapes,
+        labels: labels,
+        scale: _framing(shapes).restingScale(),
+        preferred: _preferred(),
+      );
+      final inside = {
+        for (final label in placed)
+          if (label.leader == null) label.slug,
+      };
       for (final big in ['konya', 'ankara', 'sivas', 'erzurum', 'antalya']) {
-        expect(slugs, contains(big));
+        expect(inside, contains(big));
       }
     });
 
     test('never sit on top of one another', () {
-      final framing = CanvasFraming(
-        viewport: const Size(412, 915),
-        obscured: const EdgeInsets.only(top: 108, bottom: 120),
-        country: shapes.country,
+      final scale = _framing(shapes).restingScale();
+      final placed = placeLabels(
+        shapes: shapes,
+        labels: labels,
+        scale: scale,
+        preferred: _preferred(),
       );
-      final scale = framing.restingScale();
-      final placed = placeLabels(shapes: shapes, labels: labels, scale: scale);
 
       final boxes = placed
           .map(
@@ -179,24 +241,64 @@ void main() {
       },
     );
 
-    test('thin out rather than pile up when the country is drawn small', () {
-      final near = placeLabels(shapes: shapes, labels: labels, scale: 18);
-      final far = placeLabels(shapes: shapes, labels: labels, scale: 6);
-      expect(far.length, lessThan(near.length));
+    test('lean on the shape rather than the bounding box', () {
+      // Hatay is a hook and Mersin wraps a bay: the middle of the box
+      // around either of them is water, and anchoring a name there is what
+      // put names in the sea and across borders.
+      for (final slug in ['hatay', 'mersin', 'antalya']) {
+        final shape = shapes.bySlug(slug)!;
+        final anchor = labelAnchors(
+          shape,
+          null,
+        ).firstWhere(shape.path.contains);
+        expect(shape.path.contains(anchor), isTrue, reason: slug);
+      }
     });
   });
 
   group('the sheet', () {
-    test('is dusted the same way on every launch', () {
-      final ground = shapes.country.inflate(60);
-      expect(buildDustField(ground), buildDustField(ground));
+    test('is starred the same way on every launch', () {
+      final ground = shapes.country.inflate(45);
+      expect(
+        buildStarField(ground).map((star) => star.at),
+        buildStarField(ground).map((star) => star.at),
+      );
     });
 
-    test('keeps its dust inside the sheet', () {
-      final ground = shapes.country.inflate(60);
-      for (final point in buildDustField(ground)) {
-        expect(ground.contains(point), isTrue);
+    test('keeps its stars inside the sheet', () {
+      final ground = shapes.country.inflate(45);
+      for (final star in buildStarField(ground)) {
+        expect(ground.contains(star.at), isTrue);
       }
+    });
+
+    test('scatters them evenly rather than in heaps', () {
+      // Uniform random points clump — that is what uniform random does, and
+      // it is why the first field looked swept into piles with bald patches
+      // between them. One point per cell of a grid, jittered inside its own
+      // cell, keeps the density even without printing a lattice.
+      final ground = shapes.country.inflate(45);
+      final stars = buildStarField(ground);
+      expect(stars.length, greaterThan(200));
+
+      // Quarter the sheet and count: no quarter may hold less than half of
+      // what an even scatter would put there.
+      final counts = List<int>.filled(4, 0);
+      for (final star in stars) {
+        final column = star.at.dx < ground.center.dx ? 0 : 1;
+        final row = star.at.dy < ground.center.dy ? 0 : 1;
+        counts[row * 2 + column]++;
+      }
+      final even = stars.length / 4;
+      for (final count in counts) {
+        expect(count, greaterThan(even * 0.6));
+      }
+    });
+
+    test('gives them a spread of sizes, so the field has depth', () {
+      final stars = buildStarField(shapes.country.inflate(45));
+      final sizes = stars.map((star) => star.size).toList()..sort();
+      expect(sizes.last, greaterThan(sizes.first * 2));
     });
   });
 }

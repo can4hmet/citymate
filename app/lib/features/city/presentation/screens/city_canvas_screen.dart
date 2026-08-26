@@ -48,7 +48,19 @@ import 'package:go_router/go_router.dart';
 /// search, matches, and the card a tap opens — lives on one dock that morphs
 /// between them, rather than on panels that appear and disappear.
 class CityCanvasScreen extends ConsumerStatefulWidget {
-  const CityCanvasScreen({super.key});
+  const CityCanvasScreen({super.key, this.inPortal = false});
+
+  /// True for the copy the launch screen builds behind its opening dot.
+  ///
+  /// That copy is scenery: it exists so the portal opens onto the real
+  /// screen rather than a picture of one, and it is replaced by a freshly
+  /// built copy the moment the router moves on. Anything that animates on
+  /// arrival therefore plays twice — once unseen behind the portal, once in
+  /// front — and the map's opening descent played *backwards* across the
+  /// hand-over, because the hidden copy had finished it. Everything that
+  /// arrives is held still here, and arrives on the copy somebody is
+  /// actually looking at.
+  final bool inPortal;
 
   @override
   ConsumerState<CityCanvasScreen> createState() => _CityCanvasScreenState();
@@ -174,6 +186,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
           child: ProvinceCanvas(
             atlas: atlas,
             selected: _selected,
+            descend: !widget.inPortal,
             onProvinceTapped: _handleShapeTap,
             // What floats over the map. The camera frames the country
             // inside what is left, because the first version framed it
@@ -207,7 +220,12 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
               ),
             ),
           ),
-        const Positioned(top: 0, left: 0, right: 0, child: _TopBar()),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: _TopBar(still: widget.inPortal),
+        ),
         Positioned(
           left: 0,
           right: 0,
@@ -264,12 +282,16 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 /// that are — and a count of the provinces on a map of the provinces is a
 /// caption for what the reader is already looking at.
 class _TopBar extends ConsumerWidget {
-  const _TopBar();
+  const _TopBar({required this.still});
+
+  /// Held on its final frame behind the launch portal, so the rail does not
+  /// slide in twice across the hand-over. See [CityCanvasScreen.inPortal].
+  final bool still;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
-    final still = context.reducedMotion;
+    final held = still || context.reducedMotion;
 
     final bar = Padding(
       padding: EdgeInsets.fromLTRB(
@@ -352,7 +374,7 @@ class _TopBar extends ConsumerWidget {
       ),
     );
 
-    if (still) return bar;
+    if (held) return bar;
     return bar
         .animate()
         .fadeIn(duration: 300.ms, delay: 60.ms)

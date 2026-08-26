@@ -180,9 +180,15 @@ class CanvasFraming {
   /// deliberately left showing so the coast never looks cropped by the
   /// bezel.
   ///
+  /// **The margin is wide enough for a name to stand in.** Edirne and
+  /// Şırnak are too small to be labelled inside, so their names are set out
+  /// over the sheet beside them (see `placeLabels`) — and with twenty
+  /// pixels of slack the westernmost of those was permanently half off the
+  /// glass, unreachable because the camera would not travel that far.
+  ///
   /// If the country is narrower than the screen there is nothing to pan and
   /// the centre is pinned.
-  Offset clamp(Offset centre, double scale, {double bleed = 20}) {
+  Offset clamp(Offset centre, double scale, {double bleed = 64}) {
     final halfWidth = (visible.width / 2 - bleed) / scale;
     final west = country.left + halfWidth;
     final east = country.right - halfWidth;

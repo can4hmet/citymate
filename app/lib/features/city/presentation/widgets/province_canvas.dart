@@ -41,6 +41,7 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
     this.selected,
     this.onReady,
     this.obscured = EdgeInsets.zero,
+    this.descend = true,
     super.key,
   });
 
@@ -62,6 +63,19 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
   /// the Black Sea coast behind the dock, where they can be neither seen nor
   /// tapped.
   final EdgeInsets obscured;
+
+  /// Whether to play the opening descent, or hold still on its first frame.
+  ///
+  /// **False behind the launch portal.** The splash builds this screen live
+  /// behind the opening dot so that the portal opens onto the real thing —
+  /// and the splash runs for 3.6 seconds, more than twice the length of the
+  /// descent. So the copy behind the portal finished its zoom while it was
+  /// still a keyhole; the router then replaced it with a second, freshly
+  /// built copy, and that one started the descent again. The portal opened
+  /// onto a zoomed-in country, which jumped back out and zoomed in a second
+  /// time. Held on frame one, the two copies are identical at the hand-over
+  /// and the descent happens once, in front of somebody.
+  final bool descend;
 
   @override
   ConsumerState<ProvinceCanvas> createState() => _ProvinceCanvasState();
@@ -107,9 +121,18 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
   List<PlacedLabel> _placed = const [];
   Object? _placedFor;
 
-  /// The sheet's lit points, generated once. Rebuilding them in `build`
-  /// meant six hundred fresh `Offset`s every frame of the opening descent.
-  List<Offset>? _dust;
+  /// The sheet's stars, generated once. Rebuilding them in `build` meant
+  /// hundreds of fresh objects every frame of the opening descent.
+  List<Star>? _stars;
+
+  /// Where the atlas says each province's name belongs, projected. Offered
+  /// to the placer first, before anything is derived from the geometry.
+  late final Map<String, Offset> _preferred = {
+    for (final province in widget.atlas.provinces)
+      province.slug: projectDegrees(
+        Offset(province.centre.longitude, province.centre.latitude),
+      ),
+  };
 
   @override
   void initState() {
@@ -123,6 +146,12 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+
+    if (!widget.descend) {
+      // Scenery behind the portal: the first frame of the descent, held.
+      _drift.value = 0.18;
+      return;
+    }
 
     if (context.reducedMotion || AmbientMotion.debugStill) {
       // Straight to the resting frame. "Reduce motion" means the country is
@@ -245,23 +274,35 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     );
   }
 
-  List<PlacedLabel> _placementFor(
+  /// Works out where every name goes — **after** the frame, never in it.
+  ///
+  /// Placing eighty-one names means several thousand `Path.contains` calls
+  /// (see [placeLabels]), which is tens of milliseconds. Spending them
+  /// inside `build` would put the whole cost in the first frame of the
+  /// descent, which is the one frame on this screen that must not stutter.
+  /// The names are not due until well into the descent anyway.
+  void _ensurePlacement(
     ProvinceShapes shapes,
     ProvinceLabels labels,
     double scale,
   ) {
-    // Keyed on the type as well as the scale: a change of theme leaves the
-    // scale alone but hands over a different set of painters, and a change
-    // of text size changes how wide every name is without moving the
-    // camera at all.
+    // Keyed on the painters as well as the scale: a change of theme leaves
+    // the scale alone but hands over a different set, and a change of text
+    // size changes how wide every name is without moving the camera at all.
     final key = Object.hash(scale, identityHashCode(labels));
-    if (_placedFor == key) return _placed;
+    if (_placedFor == key) return;
     _placedFor = key;
-    return _placed = placeLabels(
-      shapes: shapes,
-      labels: labels,
-      scale: scale,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _placedFor != key) return;
+      final placed = placeLabels(
+        shapes: shapes,
+        labels: labels,
+        scale: scale,
+        preferred: _preferred,
+      );
+      if (!mounted || _placedFor != key) return;
+      setState(() => _placed = placed);
+    });
   }
 
   @override
@@ -297,11 +338,7 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
             ),
             palette,
           );
-          final placed = _placementFor(
-            shapes,
-            labels,
-            framing.restingScale(),
-          );
+          _ensurePlacement(shapes, labels, framing.restingScale());
 
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -321,9 +358,8 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
                       camera: _camera,
                       shapes: shapes,
                       palette: palette,
-                      dust: _dust ??= buildDustField(
+                      stars: _stars ??= buildStarField(
                         shapes.country.inflate(45),
-                        count: 620,
                       ),
                       selected: widget.selected?.slug,
                       detail: CanvasDescent.bordersAt(_intro.value),
@@ -335,7 +371,9 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
                   animation: _intro,
                   builder: (context, _) {
                     final opacity = CanvasDescent.namesAt(_intro.value);
-                    if (opacity <= 0.01) return const SizedBox.shrink();
+                    if (opacity <= 0.01 || _placed.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
                     return Opacity(
                       opacity: opacity,
                       child: CustomPaint(
@@ -343,7 +381,8 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
                           repaint: _camera,
                           camera: _camera,
                           labels: labels,
-                          placed: placed,
+                          placed: _placed,
+                          palette: palette,
                           selected: widget.selected?.slug,
                         ),
                         size: Size.infinite,
@@ -400,11 +439,7 @@ class _Sky extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: CustomPaint(
-      painter: _SkyPainter(
-        repaint: drift,
-        phase: drift,
-        palette: palette,
-      ),
+      painter: _SkyPainter(repaint: drift, phase: drift, palette: palette),
       size: Size.infinite,
     ),
   );
@@ -455,13 +490,13 @@ class _SkyPainter extends CustomPainter {
   bool shouldRepaint(_SkyPainter old) => old.palette != palette;
 }
 
-/// The country: its dust, its shadow, its provinces and its borders.
+/// The country: its stars, its shadow, its provinces and its borders.
 class _LandPainter extends CustomPainter {
   const _LandPainter({
     required this.camera,
     required this.shapes,
     required this.palette,
-    required this.dust,
+    required this.stars,
     required this.selected,
     required this.detail,
     required super.repaint,
@@ -470,7 +505,7 @@ class _LandPainter extends CustomPainter {
   final ValueNotifier<CanvasCamera> camera;
   final ProvinceShapes shapes;
   final ProvinceCanvasPalette palette;
-  final List<Offset> dust;
+  final List<Star> stars;
   final String? selected;
 
   /// How far in the internal borders are. Zero is the opening frame, where
@@ -483,7 +518,7 @@ class _LandPainter extends CustomPainter {
     final view = camera.value;
     final visible = view.visibleWorld(size).inflate(4);
 
-    _paintDust(canvas, view, visible);
+    _paintStars(canvas, view, visible);
 
     canvas
       ..save()
@@ -573,22 +608,31 @@ class _LandPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// The lit points on the sheet, drawn in screen space from world
-  /// positions: they travel with the country, which is what shows the sheet
-  /// is being pulled rather than the country moving on its own.
-  void _paintDust(Canvas canvas, CanvasCamera view, Rect visible) {
-    final core = Paint()..color = palette.dust;
-    final glow = Paint()..color = palette.dustGlow;
-    for (final point in dust) {
-      if (!visible.contains(point)) continue;
-      final at = view.toScreen(point);
-      // Two flat circles, not a radial shader each. Forty-odd points are on
-      // screen at any moment and a gradient shader per point is forty
-      // shaders built per frame for a texture nobody is meant to look at
-      // directly (§1.9).
+  /// The stars on the sheet, drawn in screen space from world positions:
+  /// they travel with the country, which is what shows the sheet is being
+  /// pulled rather than the country moving on its own.
+  ///
+  /// One reused `Paint` and one shared glyph under a transform, rather than
+  /// a radial shader per point — forty-odd are on screen at any moment, and
+  /// a shader each is forty shaders built per frame for a texture nobody is
+  /// meant to look at directly (§1.9).
+  void _paintStars(Canvas canvas, CanvasCamera view, Rect visible) {
+    final core = Paint();
+    final glow = Paint();
+    for (final star in stars) {
+      if (!visible.contains(star.at)) continue;
+      final at = view.toScreen(star.at);
+      glow.color = palette.dustGlow.withValues(
+        alpha: palette.dustGlow.a * star.glow,
+      );
+      core.color = palette.dust.withValues(alpha: palette.dust.a * star.glow);
       canvas
-        ..drawCircle(at, 4.5, glow)
-        ..drawCircle(at, 1.1, core);
+        ..drawCircle(at, star.size * 1.5, glow)
+        ..save()
+        ..translate(at.dx, at.dy)
+        ..scale(star.size)
+        ..drawPath(starGlyph, core)
+        ..restore();
     }
   }
 
@@ -596,6 +640,7 @@ class _LandPainter extends CustomPainter {
   bool shouldRepaint(_LandPainter old) =>
       old.shapes != shapes ||
       old.palette != palette ||
+      old.stars != stars ||
       old.selected != selected ||
       old.detail != detail;
 }
@@ -606,6 +651,7 @@ class _LabelPainter extends CustomPainter {
     required this.camera,
     required this.labels,
     required this.placed,
+    required this.palette,
     required this.selected,
     required super.repaint,
   });
@@ -613,6 +659,7 @@ class _LabelPainter extends CustomPainter {
   final ValueNotifier<CanvasCamera> camera;
   final ProvinceLabels labels;
   final List<PlacedLabel> placed;
+  final ProvinceCanvasPalette palette;
   final String? selected;
 
   @override
@@ -620,19 +667,56 @@ class _LabelPainter extends CustomPainter {
     final view = camera.value;
     final bounds = Offset.zero & size;
 
+    final leader = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = palette.labelInk.withValues(alpha: 0.45);
+    final dot = Paint()..color = palette.labelInk.withValues(alpha: 0.85);
+
     for (final label in placed) {
       final centre = view.toScreen(label.world);
+      // Culled against the screen by the middle of the word, so the margin
+      // has to be wider than the longest word: at 64 the "a" of
+      // Afyonkarahisar disappeared while the "hisar" was still on screen.
+      if (!bounds.inflate(140).contains(centre)) continue;
+
+      final anchor = label.leader;
+      if (anchor != null) {
+        // A name set beside its province has to say which one it belongs
+        // to, or it is a word floating over a neighbour. A dot on the
+        // province and a hairline to the edge of the word says it in the
+        // least ink a map can spend.
+        final from = view.toScreen(anchor);
+        canvas
+          ..drawLine(from, _edgeOf(centre, label.size, from), leader)
+          ..drawCircle(from, 2.2, dot);
+      }
+
       final at = centre - Offset(label.size.width / 2, label.size.height / 2);
-      // Culled against the screen, with a margin, so a name never pops in
-      // at the edge of the glass while its province is still arriving.
-      if (!bounds.inflate(48).contains(centre)) continue;
       labels
           .painter(label.slug, selected: label.slug == selected)
           ?.paint(canvas, at);
     }
   }
 
+  /// Where a line drawn towards the middle of a name should stop: on the
+  /// edge of the word, not under it.
+  static Offset _edgeOf(Offset centre, Size size, Offset from) {
+    final delta = from - centre;
+    if (delta == Offset.zero) return centre;
+    final halfWidth = size.width / 2 + 3;
+    final halfHeight = size.height / 2 + 2;
+    final scale = math.min(
+      delta.dx == 0 ? double.infinity : halfWidth / delta.dx.abs(),
+      delta.dy == 0 ? double.infinity : halfHeight / delta.dy.abs(),
+    );
+    return centre + delta * math.min(1, scale);
+  }
+
   @override
   bool shouldRepaint(_LabelPainter old) =>
-      old.labels != labels || old.placed != placed || old.selected != selected;
+      old.labels != labels ||
+      old.placed != placed ||
+      old.palette != palette ||
+      old.selected != selected;
 }

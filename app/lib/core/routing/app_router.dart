@@ -108,7 +108,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 // the style parse and the first tiles inside the launch
                 // animation instead of after it.
                 ? (city == null
-                      ? const CityCanvasScreen()
+                      ? const CityCanvasScreen(inPortal: true)
                       : CityScreen(slug: city))
                 : const FirstRunFlowScreen(),
           );
@@ -128,9 +128,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.citySelect,
-        pageBuilder: (context, state) => buildAppTransitionPage(
+        // **No transition, for the same reason the onboarding route has
+        // none.** The launch screen has been showing this exact screen
+        // through the portal; fading and scaling a second copy over the
+        // first draws the country twice, offset, for a fifth of a second.
+        // The swap is invisible precisely because both sides are identical
+        // — and the map's own opening descent then starts, once, on the
+        // copy that is in front of somebody.
+        pageBuilder: (context, state) => NoTransitionPage(
           key: state.pageKey,
-          reducedMotion: context.reducedMotion,
           child: const CityCanvasScreen(),
         ),
       ),
