@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
@@ -22,8 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// names rasterised into PNGs before the first frame was allowed to appear
 /// because a symbol layer cannot draw type without a glyph server the app
 /// deliberately cannot reach (§9). That is where the second of blank screen
-/// on launch came from, where the stall on every theme switch came from, and
-/// why names culled themselves at the edge of the viewport during a drag.
+/// on launch came from, and where the stall on every theme switch came from.
 ///
 /// Everything here is a `CustomPaint` over paths projected once at load. The
 /// canvas opens showing the whole country, then zooms to the scale it works
@@ -31,9 +31,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// screen's signature, and the answer to arriving on half a map with no
 /// explanation.
 ///
-/// The camera runs along one parallel: the country already fills the height,
-/// so there is nothing north or south to look at. Dragging sideways stops
-/// when the coast reaches the edge of the screen (see [CanvasFraming.clamp]).
+/// **Nothing here paints a frame it does not owe.** The sheet is rendered
+/// once and cached as an image; the country repaints only when the camera
+/// moves, and once the descent has landed it is a recorded `Picture` rather
+/// than three hundred path calls a frame. A picker nobody is touching
+/// produces no frames at all — measured at nought to four per cent of a CPU
+/// against the sixty-five the drifting version cost. That is what §1.9 means
+/// by a screen that does not stutter.
 class ProvinceCanvas extends ConsumerStatefulWidget {
   const ProvinceCanvas({
     required this.atlas,
@@ -89,14 +93,6 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     duration: CanvasDescent.duration,
   );
 
-  /// The light moving under the sheet. Finite, not `repeat()` — three
-  /// minutes is longer than anyone spends choosing a city, and §1.9 does not
-  /// count painting a frame every 16 ms forever as free.
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 180),
-  );
-
   /// Momentum after a drag. Unbounded because a friction simulation runs
   /// past its own end and is clamped by the cage rather than by the
   /// controller.
@@ -111,6 +107,11 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     const CanvasCamera(centre: Offset.zero, scale: 1, focus: Offset.zero),
   );
 
+  /// The country and the names, each recorded once they have stopped
+  /// changing. See [_LandCache].
+  final _LandCache _land = _LandCache();
+  final _LandCache _names = _LandCache();
+
   CanvasFraming? _framing;
   double _centreX = 0;
   bool _started = false;
@@ -119,6 +120,7 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
   ProvinceLabels? _labels;
   _LabelKey? _labelKey;
   List<PlacedLabel> _placed = const [];
+  LabelPlacer? _placer;
   Object? _placedFor;
 
   /// The sheet's stars, generated once. Rebuilding them in `build` meant
@@ -149,19 +151,15 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
 
     if (!widget.descend) {
       // Scenery behind the portal: the first frame of the descent, held.
-      _drift.value = 0.18;
       return;
     }
-
     if (context.reducedMotion || AmbientMotion.debugStill) {
       // Straight to the resting frame. "Reduce motion" means the country is
       // simply already there, never that the screen opens on a state the
       // animation was meant to leave.
       _intro.value = 1;
-      _drift.value = 0.18;
     } else {
       unawaited(_intro.forward());
-      unawaited(_drift.forward());
     }
   }
 
@@ -173,9 +171,10 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     _fling
       ..removeListener(_handleFling)
       ..dispose();
-    _drift.dispose();
     _camera.dispose();
     _labels?.dispose();
+    _land.dispose();
+    _names.dispose();
     super.dispose();
   }
 
@@ -235,8 +234,7 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
   void _handleDragEnd(DragEndDetails details) {
     final framing = _framing;
     if (framing == null) return;
-    final scale = _scale;
-    final velocity = -details.velocity.pixelsPerSecond.dx / scale;
+    final velocity = -details.velocity.pixelsPerSecond.dx / _scale;
     if (velocity.abs() < 1) return;
     unawaited(
       _fling.animateWith(
@@ -264,7 +262,7 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     if (_labelKey == key && _labels != null) return _labels!;
     _labels?.dispose();
     _labelKey = key;
-    return _labels = ProvinceLabels.of(
+    return _labels = ProvinceLabels(
       provinces: widget.atlas.provinces,
       ink: palette.labelInk,
       halo: palette.labelHalo,
@@ -274,13 +272,15 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     );
   }
 
-  /// Works out where every name goes — **after** the frame, never in it.
+  /// Works out where every name goes — after the frame, and a slice at a
+  /// time.
   ///
   /// Placing eighty-one names means several thousand `Path.contains` calls
-  /// (see [placeLabels]), which is tens of milliseconds. Spending them
-  /// inside `build` would put the whole cost in the first frame of the
-  /// descent, which is the one frame on this screen that must not stutter.
-  /// The names are not due until well into the descent anyway.
+  /// against shapes that may need the word shrunk or turned to fit. That is
+  /// tens of milliseconds, and the frame it used to land in whole was the
+  /// first frame of the opening descent. Run three milliseconds at a time it
+  /// never owns a frame, and the names are finished well before they are due
+  /// to fade in.
   void _ensurePlacement(
     ProvinceShapes shapes,
     ProvinceLabels labels,
@@ -292,16 +292,23 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     final key = Object.hash(scale, identityHashCode(labels));
     if (_placedFor == key) return;
     _placedFor = key;
+    _placer = LabelPlacer(
+      shapes: shapes,
+      labels: labels,
+      scale: scale,
+      preferred: _preferred,
+    );
+    _scheduleSlice(key);
+  }
+
+  void _scheduleSlice(Object key) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _placedFor != key) return;
-      final placed = placeLabels(
-        shapes: shapes,
-        labels: labels,
-        scale: scale,
-        preferred: _preferred,
-      );
-      if (!mounted || _placedFor != key) return;
-      setState(() => _placed = placed);
+      final placer = _placer;
+      if (placer == null) return;
+      placer.step(const Duration(milliseconds: 3));
+      setState(() => _placed = placer.placed);
+      if (!placer.done) _scheduleSlice(key);
     });
   }
 
@@ -316,10 +323,11 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
       child: LayoutBuilder(
         builder: (context, constraints) {
           final viewport = constraints.biggest;
+          final sky = _Sky(palette: palette);
           if (shapes == null || viewport.isEmpty) {
             // The sheet is already the colour it will be, so an empty frame
             // says everything a spinner would and costs nothing (§1.2).
-            return _Sky(palette: palette, drift: _drift);
+            return sky;
           }
 
           final framing = CanvasFraming(
@@ -349,7 +357,7 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _Sky(palette: palette, drift: _drift),
+                sky,
                 AnimatedBuilder(
                   animation: _intro,
                   builder: (context, _) => CustomPaint(
@@ -358,6 +366,7 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
                       camera: _camera,
                       shapes: shapes,
                       palette: palette,
+                      cache: _land,
                       stars: _stars ??= buildStarField(
                         shapes.country.inflate(45),
                       ),
@@ -382,8 +391,8 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
                           camera: _camera,
                           labels: labels,
                           placed: _placed,
-                          palette: palette,
                           selected: widget.selected?.slug,
+                          cache: _names,
                         ),
                         size: Size.infinite,
                       ),
@@ -424,70 +433,191 @@ class _LabelKey {
   int get hashCode => Object.hash(palette, textScaler);
 }
 
-/// The sheet, and the light moving under it.
+/// The sheet the country lies on.
 ///
-/// Its own repaint boundary: this is the one layer painting continuously,
-/// and it must not drag the country's layer into a repaint with it. It also
-/// does not move with the camera — the sheet is the room the country is in,
-/// not part of the projection.
-class _Sky extends StatelessWidget {
-  const _Sky({required this.palette, required this.drift});
+/// **Rendered once, and then it never repaints.** The field was four
+/// `RadialGradient` circles the better part of a screen across, painted
+/// straight onto the canvas on every vsync so they could drift. That was
+/// exactly "animasyon bittiği anda kasmaya başlıyor": while the descent ran
+/// everything was repainting anyway, and the moment it landed this was the
+/// only thing left running — measured at sixty-five per cent of a CPU with
+/// nobody touching the screen, against nought to four with it stopped.
+///
+/// Caching it into a picture and redrawing that a few times a second did not
+/// fix it either: on a software rasteriser a full-screen blit is expensive
+/// enough that three a second still cost the same sixty-five per cent. There
+/// is no version of a full-screen animated backdrop that is free, and §1.9
+/// does not trade frames for decoration.
+///
+/// So the light is still there and it no longer moves. What moves on this
+/// screen is the descent, and the sheet sliding under the country when it is
+/// dragged — motion that means something, which is what §1.5 asks for, as
+/// against a field wandering behind a map nobody is looking at.
+///
+/// The field is very low frequency, so it is rendered at half the screen's
+/// size and scaled back up: a fraction of the pixels, and no difference
+/// anyone can see.
+class _Sky extends StatefulWidget {
+  const _Sky({required this.palette});
 
   final ProvinceCanvasPalette palette;
-  final Animation<double> drift;
+
+  @override
+  State<_Sky> createState() => _SkyState();
+}
+
+class _SkyState extends State<_Sky> {
+  /// Where in the pools' orbits the still frame is taken. A quarter turn in,
+  /// where the composition happens to sit best — not zero, which is the one
+  /// arrangement that reads as "not started yet".
+  static const double _phase = 0.18;
+
+  final ValueNotifier<ui.Image?> _frame = ValueNotifier(null);
+  Size _size = Size.zero;
+
+  @override
+  void didUpdateWidget(_Sky oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.palette != widget.palette) _render();
+  }
+
+  @override
+  void dispose() {
+    _frame.value?.dispose();
+    _frame.dispose();
+    super.dispose();
+  }
+
+  void _adopt(Size size) {
+    if (_size == size) return;
+    _size = size;
+    _render();
+  }
+
+  void _render() {
+    if (_size.isEmpty) return;
+    // Half the logical size. The pools have no detail finer than a fifth of
+    // the screen, so there is nothing here for the extra pixels to carry.
+    final width = math.max(80, (_size.width / 2).round());
+    final height = math.max(80, (_size.height / 2).round());
+
+    final recorder = ui.PictureRecorder();
+    paintAuroraField(
+      Canvas(recorder),
+      Size(width.toDouble(), height.toDouble()),
+      widget.palette,
+      _phase,
+    );
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+
+    final previous = _frame.value;
+    _frame.value = image;
+    previous?.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      painter: _SkyPainter(repaint: drift, phase: drift, palette: palette),
-      size: Size.infinite,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (size != _size && !size.isEmpty) {
+          // Rendering during layout is safe: it writes a notifier and
+          // touches no element in the tree.
+          _adopt(size);
+        }
+        return CustomPaint(
+          painter: _SkyPainter(frame: _frame, ground: widget.palette.ground),
+          size: Size.infinite,
+        );
+      },
     ),
   );
 }
 
-class _SkyPainter extends CustomPainter {
-  const _SkyPainter({
-    required this.phase,
-    required this.palette,
-    required super.repaint,
-  });
+/// Paints the field at whatever size it is given.
+///
+/// Public to this library so the sheet can be rendered small and blown up;
+/// nothing about it assumes screen resolution.
+void paintAuroraField(
+  Canvas canvas,
+  Size size,
+  ProvinceCanvasPalette palette,
+  double phase,
+) {
+  canvas.drawRect(Offset.zero & size, Paint()..color = palette.ground);
 
-  final Animation<double> phase;
-  final ProvinceCanvasPalette palette;
+  for (final pool in palette.pools) {
+    final angle = phase * pool.speed * math.pi * 2;
+    final centre = Offset(
+      size.width * (pool.origin.dx + pool.sweep.dx * math.cos(angle)),
+      size.height * (pool.origin.dy + pool.sweep.dy * math.sin(angle * 0.83)),
+    );
+    final radius = size.longestSide * pool.radius;
+    canvas.drawCircle(
+      centre,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            pool.colour.withValues(alpha: pool.opacity),
+            pool.colour.withValues(alpha: pool.opacity * 0.5),
+            pool.colour.withValues(alpha: 0),
+          ],
+          // Held near strength through the middle, then a long tail: a
+          // linear falloff leaves a visible disc edge wherever two pools
+          // overlap, and four discs is a pattern rather than a field.
+          stops: const [0, 0.44, 1],
+        ).createShader(Rect.fromCircle(center: centre, radius: radius)),
+    );
+  }
+}
+
+class _SkyPainter extends CustomPainter {
+  _SkyPainter({required this.frame, required this.ground})
+    : super(repaint: frame);
+
+  final ValueNotifier<ui.Image?> frame;
+  final Color ground;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = palette.ground);
-
-    final t = phase.value;
-    for (final pool in palette.pools) {
-      final angle = t * pool.speed * math.pi * 2;
-      final centre = Offset(
-        size.width * (pool.origin.dx + pool.sweep.dx * math.cos(angle)),
-        size.height * (pool.origin.dy + pool.sweep.dy * math.sin(angle * 0.83)),
-      );
-      final radius = size.longestSide * pool.radius;
-      canvas.drawCircle(
-        centre,
-        radius,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              pool.colour.withValues(alpha: pool.opacity),
-              pool.colour.withValues(alpha: pool.opacity * 0.5),
-              pool.colour.withValues(alpha: 0),
-            ],
-            // Held near strength through the middle, then a long tail: a
-            // linear falloff leaves a visible disc edge wherever two pools
-            // overlap, and four discs is a pattern rather than a field.
-            stops: const [0, 0.44, 1],
-          ).createShader(Rect.fromCircle(center: centre, radius: radius)),
-      );
-    }
+    // Under the picture, not instead of it: the first frame arrives a beat
+    // after layout, and a transparent hole would show the scaffold through.
+    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+    final image = frame.value;
+    if (image == null) return;
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      Offset.zero & size,
+      Paint()..filterQuality = FilterQuality.low,
+    );
   }
 
   @override
-  bool shouldRepaint(_SkyPainter old) => old.palette != palette;
+  bool shouldRepaint(_SkyPainter old) =>
+      old.frame != frame || old.ground != ground;
+}
+
+/// The country, recorded once it has stopped changing.
+///
+/// While the descent runs, the internal borders are fading in and the scale
+/// is moving, so every frame is genuinely different and the paths are drawn
+/// live. The moment it lands, all three hundred-odd path calls become one
+/// `Picture` — and a pan is then a transform over a recording rather than
+/// eighty-one shadows, eighty-one coasts, eighty-one fills and eighty-one
+/// borders walked through the canvas bindings again.
+class _LandCache {
+  ui.Picture? picture;
+  Object? key;
+
+  void dispose() {
+    picture?.dispose();
+    picture = null;
+    key = null;
+  }
 }
 
 /// The country: its stars, its shadow, its provinces and its borders.
@@ -496,6 +626,7 @@ class _LandPainter extends CustomPainter {
     required this.camera,
     required this.shapes,
     required this.palette,
+    required this.cache,
     required this.stars,
     required this.selected,
     required this.detail,
@@ -505,6 +636,7 @@ class _LandPainter extends CustomPainter {
   final ValueNotifier<CanvasCamera> camera;
   final ProvinceShapes shapes;
   final ProvinceCanvasPalette palette;
+  final _LandCache cache;
   final List<Star> stars;
   final String? selected;
 
@@ -518,66 +650,20 @@ class _LandPainter extends CustomPainter {
     final view = camera.value;
     final visible = view.visibleWorld(size).inflate(4);
 
-    _paintStars(canvas, view, visible);
-
     canvas
       ..save()
       ..translate(view.focus.dx, view.focus.dy)
       ..scale(view.scale)
       ..translate(-view.centre.dx, -view.centre.dy);
 
-    // The country's shadow, and it is a real one: the same geometry in a
-    // darker tone, pushed down and to the right. Every internal border is
-    // then covered by the province drawn on top of it, so all that survives
-    // is a soft edge along the coast — the country reading as a cut sheet
-    // lying on the sheet rather than a shape painted into it.
-    final drop = 5 / view.scale;
-    final shadow = Paint()
-      ..color = palette.shadow.withValues(alpha: 0.5)
-      ..style = PaintingStyle.fill;
-    canvas
-      ..save()
-      ..translate(1.5 / view.scale, drop);
-    for (final shape in shapes.byArea) {
-      if (!shape.bounds.overlaps(visible)) continue;
-      canvas.drawPath(shape.path, shadow);
-    }
-    canvas.restore();
-
-    // **The country's own outline, and only its own.** Every province is
-    // stroked before any of them is filled: a stroke sits half inside its
-    // province and half outside, so along a shared border both halves end
-    // up under a fill and vanish, and the only stroke that survives is the
-    // outer half of the coast. That is what the opening frame needs — §4
-    // asks for Turkey's own borders while the camera is still descending,
-    // and the internal ones would say nothing until a province can be
-    // picked out.
-    final coast = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4 / view.scale
-      ..strokeJoin = StrokeJoin.round
-      ..color = palette.landEdge;
-    for (final shape in shapes.byArea) {
-      if (!shape.bounds.overlaps(visible)) continue;
-      canvas.drawPath(shape.path, coast);
-    }
-
-    final land = Paint()..color = palette.land;
-    for (final shape in shapes.byArea) {
-      if (!shape.bounds.overlaps(visible)) continue;
-      canvas.drawPath(shape.path, land);
-    }
-
-    if (detail > 0.01) {
-      final edge = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9 / view.scale
-        ..strokeJoin = StrokeJoin.round
-        ..color = palette.landEdge.withValues(alpha: detail);
-      for (final shape in shapes.byArea) {
-        if (!shape.bounds.overlaps(visible)) continue;
-        canvas.drawPath(shape.path, edge);
-      }
+    if (detail >= 1) {
+      // Stars and country in one recording: a drag is then a transform over
+      // a picture instead of three hundred paths and three hundred stars
+      // walked through the canvas bindings again, every frame.
+      canvas.drawPicture(_recording(view.scale));
+    } else {
+      _paintStars(canvas, view.scale, visible);
+      _paintCountry(canvas, view.scale, visible);
     }
 
     final chosen = selected == null ? null : shapes.bySlug(selected!);
@@ -608,29 +694,105 @@ class _LandPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// The stars on the sheet, drawn in screen space from world positions:
-  /// they travel with the country, which is what shows the sheet is being
-  /// pulled rather than the country moving on its own.
+  /// The finished country, recorded once per palette and scale.
+  ui.Picture _recording(double scale) {
+    final key = Object.hash(palette, shapes, scale);
+    final existing = cache.picture;
+    if (existing != null && cache.key == key) return existing;
+
+    final recorder = ui.PictureRecorder();
+    // No culling in the recording: it is drawn under a transform and Skia
+    // clips what falls off the glass far more cheaply than Dart can decide
+    // not to send it.
+    final canvas = Canvas(recorder);
+    _paintStars(canvas, scale, null);
+    _paintCountry(canvas, scale, null);
+    cache.picture?.dispose();
+    cache
+      ..picture = recorder.endRecording()
+      ..key = key;
+    return cache.picture!;
+  }
+
+  /// Everything about the country that does not depend on the selection.
   ///
-  /// One reused `Paint` and one shared glyph under a transform, rather than
-  /// a radial shader per point — forty-odd are on screen at any moment, and
-  /// a shader each is forty shaders built per frame for a texture nobody is
-  /// meant to look at directly (§1.9).
-  void _paintStars(Canvas canvas, CanvasCamera view, Rect visible) {
+  /// [visible] culls when it is given; the recorded version passes null.
+  void _paintCountry(Canvas canvas, double scale, Rect? visible) {
+    bool wanted(ProvinceShape shape) =>
+        visible == null || shape.bounds.overlaps(visible);
+
+    // The country's shadow, and it is a real one: the same geometry in a
+    // darker tone, pushed down and to the right. Every internal border is
+    // then covered by the province drawn on top of it, so all that survives
+    // is a soft edge along the coast — the country reading as a cut sheet
+    // lying on the sheet rather than a shape painted into it.
+    final shadow = Paint()
+      ..color = palette.shadow.withValues(alpha: 0.5)
+      ..style = PaintingStyle.fill;
+    canvas
+      ..save()
+      ..translate(1.5 / scale, 5 / scale);
+    for (final shape in shapes.byArea) {
+      if (wanted(shape)) canvas.drawPath(shape.path, shadow);
+    }
+    canvas.restore();
+
+    // **The country's own outline, and only its own.** Every province is
+    // stroked before any of them is filled: a stroke sits half inside its
+    // province and half outside, so along a shared border both halves end
+    // up under a fill and vanish, and the only stroke that survives is the
+    // outer half of the coast. That is what the opening frame needs — §4
+    // asks for Turkey's own borders while the camera is still descending.
+    final coast = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4 / scale
+      ..strokeJoin = StrokeJoin.round
+      ..color = palette.landEdge;
+    for (final shape in shapes.byArea) {
+      if (wanted(shape)) canvas.drawPath(shape.path, coast);
+    }
+
+    final land = Paint()..color = palette.land;
+    for (final shape in shapes.byArea) {
+      if (wanted(shape)) canvas.drawPath(shape.path, land);
+    }
+
+    if (detail > 0.01) {
+      final edge = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.9 / scale
+        ..strokeJoin = StrokeJoin.round
+        ..color = palette.landEdge.withValues(alpha: detail);
+      for (final shape in shapes.byArea) {
+        if (wanted(shape)) canvas.drawPath(shape.path, edge);
+      }
+    }
+  }
+
+  /// The stars printed on the sheet.
+  ///
+  /// They exist so that a map which can only be dragged shows the ground
+  /// moving: the country sliding against an even fill reads as the country
+  /// moving on its own, and against a field of points it reads as a sheet
+  /// being pulled.
+  ///
+  /// Drawn in world space but sized in screen pixels — the texture travels
+  /// with the country without growing when it does — so they can go into the
+  /// same recording the country does and cost nothing to drag.
+  void _paintStars(Canvas canvas, double scale, Rect? visible) {
     final core = Paint();
     final glow = Paint();
     for (final star in stars) {
-      if (!visible.contains(star.at)) continue;
-      final at = view.toScreen(star.at);
+      if (visible != null && !visible.contains(star.at)) continue;
       glow.color = palette.dustGlow.withValues(
         alpha: palette.dustGlow.a * star.glow,
       );
       core.color = palette.dust.withValues(alpha: palette.dust.a * star.glow);
       canvas
-        ..drawCircle(at, star.size * 1.5, glow)
+        ..drawCircle(star.at, star.size * 1.5 / scale, glow)
         ..save()
-        ..translate(at.dx, at.dy)
-        ..scale(star.size)
+        ..translate(star.at.dx, star.at.dy)
+        ..scale(star.size / scale)
         ..drawPath(starGlyph, core)
         ..restore();
     }
@@ -646,77 +808,81 @@ class _LandPainter extends CustomPainter {
 }
 
 /// The names, drawn by the same canvas as the borders under them.
+///
+/// Every one of them is inside its own province — written smaller where the
+/// province is small, and turned where turning is what makes it fit. There
+/// are no leaders and no dots: see [placeLabels].
+///
+/// Recorded once, like the country. Eighty-one paragraphs walked through the
+/// canvas bindings on every frame of a drag is the same waste the paths
+/// were, and the answer is the same: record them in world space at the
+/// resting scale, then drag a transform over the recording.
 class _LabelPainter extends CustomPainter {
   const _LabelPainter({
     required this.camera,
     required this.labels,
     required this.placed,
-    required this.palette,
     required this.selected,
+    required this.cache,
     required super.repaint,
   });
 
   final ValueNotifier<CanvasCamera> camera;
   final ProvinceLabels labels;
   final List<PlacedLabel> placed;
-  final ProvinceCanvasPalette palette;
   final String? selected;
+  final _LandCache cache;
 
   @override
   void paint(Canvas canvas, Size size) {
     final view = camera.value;
-    final bounds = Offset.zero & size;
-
-    final leader = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..color = palette.labelInk.withValues(alpha: 0.45);
-    final dot = Paint()..color = palette.labelInk.withValues(alpha: 0.85);
-
-    for (final label in placed) {
-      final centre = view.toScreen(label.world);
-      // Culled against the screen by the middle of the word, so the margin
-      // has to be wider than the longest word: at 64 the "a" of
-      // Afyonkarahisar disappeared while the "hisar" was still on screen.
-      if (!bounds.inflate(140).contains(centre)) continue;
-
-      final anchor = label.leader;
-      if (anchor != null) {
-        // A name set beside its province has to say which one it belongs
-        // to, or it is a word floating over a neighbour. A dot on the
-        // province and a hairline to the edge of the word says it in the
-        // least ink a map can spend.
-        final from = view.toScreen(anchor);
-        canvas
-          ..drawLine(from, _edgeOf(centre, label.size, from), leader)
-          ..drawCircle(from, 2.2, dot);
-      }
-
-      final at = centre - Offset(label.size.width / 2, label.size.height / 2);
-      labels
-          .painter(label.slug, selected: label.slug == selected)
-          ?.paint(canvas, at);
-    }
+    if (view.scale <= 0) return;
+    canvas
+      ..save()
+      ..translate(view.focus.dx, view.focus.dy)
+      ..scale(view.scale)
+      ..translate(-view.centre.dx, -view.centre.dy)
+      ..drawPicture(_recording(view.scale))
+      ..restore();
   }
 
-  /// Where a line drawn towards the middle of a name should stop: on the
-  /// edge of the word, not under it.
-  static Offset _edgeOf(Offset centre, Size size, Offset from) {
-    final delta = from - centre;
-    if (delta == Offset.zero) return centre;
-    final halfWidth = size.width / 2 + 3;
-    final halfHeight = size.height / 2 + 2;
-    final scale = math.min(
-      delta.dx == 0 ? double.infinity : halfWidth / delta.dx.abs(),
-      delta.dy == 0 ? double.infinity : halfHeight / delta.dy.abs(),
-    );
-    return centre + delta * math.min(1, scale);
+  ui.Picture _recording(double scale) {
+    final key = Object.hash(labels, placed, selected, scale);
+    final existing = cache.picture;
+    if (existing != null && cache.key == key) return existing;
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (final label in placed) {
+      final painter = labels.painter(
+        label.slug,
+        label.step,
+        selected: label.slug == selected,
+      );
+      if (painter == null) continue;
+      canvas
+        ..save()
+        ..translate(label.world.dx, label.world.dy)
+        // Sized in screen pixels: type does not grow when the country does.
+        // Undoing the camera's scale here is what lets the whole layer live
+        // in one world-space recording.
+        ..scale(1 / scale);
+      if (label.angle != 0) canvas.rotate(label.angle);
+      painter.paint(
+        canvas,
+        Offset(-label.size.width / 2, -label.size.height / 2),
+      );
+      canvas.restore();
+    }
+
+    cache.picture?.dispose();
+    cache
+      ..picture = recorder.endRecording()
+      ..key = key;
+    return cache.picture!;
   }
 
   @override
   bool shouldRepaint(_LabelPainter old) =>
-      old.labels != labels ||
-      old.placed != placed ||
-      old.palette != palette ||
-      old.selected != selected;
+      old.labels != labels || old.placed != placed || old.selected != selected;
 }

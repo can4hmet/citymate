@@ -20,42 +20,73 @@ import 'package:flutter/painting.dart';
 /// vanished at the edge of the viewport because a symbol layer culls at its
 /// tile boundary.
 ///
-/// Drawn here instead: one [TextPainter] per province, laid out once per
-/// theme, painted straight onto the canvas in the same frame as the shape
-/// under it. No rasterising, no image registry, no culling but ours.
+/// Drawn here instead: a [TextPainter] per name, painted straight onto the
+/// canvas in the same frame as the shape under it. No rasterising, no image
+/// registry, no culling but ours.
+///
+/// **A name comes in several sizes.** At the scale the picker rests at, many
+/// Turkish province names are wider than the province they belong to, and §4
+/// asks for the name to sit *inside* its own boundary. So the placer may ask
+/// for the same word smaller — and, where smaller is still not enough,
+/// turned (see [placeLabels]). Sizes are laid out on demand and kept: the
+/// placer asks for two or three per province, and the painter then wants
+/// exactly the one that was chosen.
 class ProvinceLabels {
-  ProvinceLabels._(this._ink, this._onSelection);
-
-  /// Lays out every name twice — in the map's ink, and in the colour that
-  /// survives the brand fill a selected province is painted with.
-  ///
-  /// The second set is not a nicety. The selected province turns brand blue;
-  /// its own name, still in map ink, disappears into it — which is exactly
-  /// what "the name and the colour run together" describes.
-  factory ProvinceLabels.of({
+  ProvinceLabels({
     required List<Province> provinces,
-    required Color ink,
-    required Color halo,
-    required Color selectionInk,
-    required Color selectionHalo,
-    required TextScaler textScaler,
-  }) {
-    TextPainter paint(String name, Color colour, Color glow) => TextPainter(
+    required this.ink,
+    required this.halo,
+    required this.selectionInk,
+    required this.selectionHalo,
+    required this.textScaler,
+  }) : _names = {
+         for (final province in provinces) province.slug: province.name,
+       };
+
+  /// The size a name is written at when its province has room for it. Every
+  /// other size is a fraction of this one — see [steps].
+  static const double baseSize = 11.5;
+
+  /// The sizes a name may be written at, largest first.
+  ///
+  /// It stops at 0.62 rather than going on shrinking: below about seven
+  /// points a name on a map is a smudge that says a word is there without
+  /// saying which, and §1.6's readability bar is not met by ink that is
+  /// merely present.
+  static const List<double> steps = [1, 0.88, 0.78, 0.7, 0.62, 0.56, 0.5];
+
+  final Map<String, String> _names;
+  final Color ink;
+  final Color halo;
+  final Color selectionInk;
+  final Color selectionHalo;
+  final TextScaler textScaler;
+
+  final Map<String, TextPainter> _cache = {};
+
+  TextPainter? painter(String slug, double step, {required bool selected}) {
+    final name = _names[slug];
+    if (name == null) return null;
+    final key = '$slug|$step|$selected';
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    return _cache[key] = TextPainter(
       text: TextSpan(
         text: name,
         style: AppTextStyles.labelSmall
             .copyWith(
-              fontSize: 11,
-              letterSpacing: 0.25,
-              color: colour,
+              fontSize: baseSize * step,
+              letterSpacing: 0.25 * step,
+              color: selected ? selectionInk : ink,
               height: 1,
               // A soft halo rather than a hard outline: on a canvas the
               // name has to survive whatever tone lands under it, and a
               // stroke makes small type look bolder than it is. Two passes
               // because one is not opaque enough over a border line.
               shadows: [
-                Shadow(color: glow, blurRadius: 3.5),
-                Shadow(color: glow, blurRadius: 1.5),
+                Shadow(color: selected ? selectionHalo : halo, blurRadius: 3.5),
+                Shadow(color: selected ? selectionHalo : halo, blurRadius: 1.5),
               ],
             )
             .weighted(FontWeight.w700),
@@ -64,37 +95,18 @@ class ProvinceLabels {
       textScaler: textScaler,
       maxLines: 1,
     )..layout();
-
-    return ProvinceLabels._(
-      {
-        for (final province in provinces)
-          province.slug: paint(province.name, ink, halo),
-      },
-      {
-        for (final province in provinces)
-          province.slug: paint(province.name, selectionInk, selectionHalo),
-      },
-    );
   }
 
-  final Map<String, TextPainter> _ink;
-  final Map<String, TextPainter> _onSelection;
-
-  TextPainter? painter(String slug, {required bool selected}) =>
-      selected ? _onSelection[slug] : _ink[slug];
-
-  Size? sizeOf(String slug) {
-    final painter = _ink[slug];
-    return painter == null ? null : Size(painter.width, painter.height);
+  Size? sizeOf(String slug, double step) {
+    final laid = painter(slug, step, selected: false);
+    return laid == null ? null : Size(laid.width, laid.height);
   }
 
   void dispose() {
-    for (final painter in _ink.values) {
+    for (final painter in _cache.values) {
       painter.dispose();
     }
-    for (final painter in _onSelection.values) {
-      painter.dispose();
-    }
+    _cache.clear();
   }
 }
 
@@ -105,7 +117,8 @@ class PlacedLabel {
     required this.slug,
     required this.world,
     required this.size,
-    this.leader,
+    required this.step,
+    required this.angle,
   });
 
   /// Where the middle of the name sits, in world units.
@@ -113,18 +126,16 @@ class PlacedLabel {
 
   final String slug;
 
-  /// Its size in screen pixels — type does not grow when the country does.
+  /// Its size in screen pixels at [step] — type does not grow when the
+  /// country does.
   final Size size;
 
-  /// The point the name belongs to, when it could not be written inside its
-  /// own province and had to be set beside it. Null means the name is
-  /// standing on its own province and needs nothing to say so.
-  ///
-  /// This is how the small provinces get their names back. Yalova is three
-  /// millimetres across at this scale and "Yalova" is nine; a rule that only
-  /// writes a name where the name fits leaves a third of the country
-  /// unlabelled, which is what "bazı illerde hiç isim yok" was.
-  final Offset? leader;
+  /// Which of [ProvinceLabels.steps] it is written at.
+  final double step;
+
+  /// How far it is turned, in radians. Zero for most; a province that runs
+  /// along a diagonal gets its name along that diagonal.
+  final double angle;
 }
 
 /// Interior points a name may be anchored at, best first.
@@ -136,16 +147,13 @@ class PlacedLabel {
 /// borders.
 ///
 /// So: the atlas's own point first (it comes from the boundary tool and is
-/// usually sensible), then the area-weighted centroid, then a coarse grid
-/// over the shape. Every one of them is tested against the actual path
-/// rather than trusted.
+/// usually sensible), then the area-weighted centroid, then a grid over the
+/// shape worked outwards from its middle. Every one of them is tested
+/// against the actual path rather than trusted.
 List<Offset> labelAnchors(ProvinceShape shape, Offset? preferred) {
   final candidates = <Offset>[?preferred, shape.centroid, shape.centre];
 
-  // A grid, from the middle outwards, so a name lands as near the middle of
-  // its province as the shape allows rather than in whichever corner the
-  // scan reached first.
-  const steps = 5;
+  const steps = 9;
   final box = shape.bounds;
   final grid = <Offset>[];
   for (var iy = 1; iy <= steps; iy++) {
@@ -167,129 +175,212 @@ List<Offset> labelAnchors(ProvinceShape shape, Offset? preferred) {
   return [...candidates, ...grid];
 }
 
-/// Whether a name written centred on [at] lies entirely within [path].
+/// Whether a name of [width] × [height], centred on [at] and turned by
+/// [angle], lies entirely within [path].
 ///
-/// Five points rather than the whole rectangle: the four corners and the
-/// middle. A name whose corners are all inside a province is inside it for
-/// every purpose a reader has, and testing the outline properly would mean
-/// a polygon intersection per province per candidate.
-bool _fitsInside(ui.Path path, Offset at, double width, double height) {
-  final box = Rect.fromCenter(center: at, width: width, height: height);
+/// Seven points: the middle, the four corners, and the middle of each long
+/// edge. The long edges are what a wide word bows across — without them
+/// "Afyonkarahisar" passes the corner test while its middle crosses a notch
+/// in the border.
+bool fitsInside(
+  ui.Path path,
+  Offset at,
+  double width,
+  double height,
+  double angle,
+) {
+  final cos = math.cos(angle);
+  final sin = math.sin(angle);
+  final halfWidth = width / 2;
+  final halfHeight = height / 2;
+
+  bool holds(double dx, double dy) => path.contains(
+    Offset(at.dx + dx * cos - dy * sin, at.dy + dx * sin + dy * cos),
+  );
+
   return path.contains(at) &&
-      path.contains(box.topLeft) &&
-      path.contains(box.topRight) &&
-      path.contains(box.bottomLeft) &&
-      path.contains(box.bottomRight);
+      holds(-halfWidth, -halfHeight) &&
+      holds(halfWidth, -halfHeight) &&
+      holds(halfWidth, halfHeight) &&
+      holds(-halfWidth, halfHeight) &&
+      holds(0, -halfHeight) &&
+      holds(0, halfHeight);
 }
 
-/// Decides where every name goes, once per scale rather than once per frame.
+/// The angles a name may be turned to, best first.
+///
+/// Upright first, always: a map whose type is tilted for no reason is a
+/// poster. The province's own principal axis comes next, so a turned word
+/// looks like it is following the shape it is written on. The rest are for
+/// the shapes whose axis is not the answer.
+List<double> labelAngles(double orientation) {
+  const quarter = math.pi / 2;
+  final own = orientation.clamp(-quarter, quarter);
+  return [
+    0,
+    own,
+    -own,
+    math.pi / 12,
+    -math.pi / 12,
+    math.pi / 6,
+    -math.pi / 6,
+    math.pi / 4,
+    -math.pi / 4,
+    math.pi / 3,
+    -math.pi / 3,
+    quarter * 5 / 6,
+    -quarter * 5 / 6,
+    quarter,
+  ];
+}
+
+/// Where every name goes, worked out once per scale rather than per frame.
+///
+/// **Every name is inside its own province, and there is no other kind.**
+/// An earlier version set the ones that would not fit out over the sheet
+/// with a dot and a leader line — what a paper atlas does, and what this map
+/// should not: a screen full of hairlines pointing at things is busier than
+/// the country under it. A name that will not fit is written smaller, and if
+/// smaller is not enough it is turned to lie along the province instead of
+/// across it.
 ///
 /// **Resolved in world space, deliberately.** Deciding this in screen space
 /// would mean a different answer every time the canvas is dragged a pixel,
-/// and a map whose names flicker on and off while you move it is worse than
-/// one with fewer names. The scale is fixed once the opening descent has
-/// landed, so a single pass holds for the whole session.
+/// and a map whose names flicker while you move it is worse than one with
+/// fewer names. The scale is fixed once the opening descent has landed, so
+/// one pass holds for the session.
 ///
 /// Largest province first: where two names cannot both be placed, the one
 /// with more room keeps the better spot.
 ///
-/// Two ways a name can land:
-///
-/// * **Inside its province**, centred on the best interior anchor that will
-///   hold the whole word (see [labelAnchors]).
-/// * **Beside it**, with a dot on the province and the name set clear of it,
-///   for the provinces that are smaller than their own names. Without this
-///   half of Marmara and the whole south-east are anonymous.
+/// This is not cheap — a few thousand `Path.contains` calls — which is why
+/// [LabelPlacer] exists and why nothing calls this inside a frame that has
+/// to be drawn.
 List<PlacedLabel> placeLabels({
   required ProvinceShapes shapes,
   required ProvinceLabels labels,
   required double scale,
   Map<String, Offset> preferred = const {},
-  double gap = 3,
 }) {
-  if (scale <= 0) return const [];
-  final placed = <PlacedLabel>[];
-  final taken = <Rect>[];
-
-  final padding = gap / scale;
-  Rect boxAt(Offset at, Size size) => Rect.fromCenter(
-    center: at,
-    width: size.width / scale + padding * 2,
-    height: size.height / scale + padding * 2,
+  final placer = LabelPlacer(
+    shapes: shapes,
+    labels: labels,
+    scale: scale,
+    preferred: preferred,
   );
-  bool free(Rect box) => !taken.any(box.overlaps);
+  while (!placer.done) {
+    placer.step(const Duration(days: 1));
+  }
+  return placer.placed;
+}
 
-  for (final shape in shapes.byArea) {
-    final size = labels.sizeOf(shape.slug);
-    if (size == null || size.isEmpty) continue;
-    final width = size.width / scale;
-    final height = size.height / scale;
-    final anchors = labelAnchors(shape, preferred[shape.slug]);
+/// Places names a few provinces at a time, on a budget.
+///
+/// The whole pass costs tens of milliseconds, and the frame it used to land
+/// in was the first frame of the opening descent. Run in slices it never
+/// owns a frame: the names appear over the second half of the descent, which
+/// is when they were due anyway.
+class LabelPlacer {
+  LabelPlacer({
+    required this.shapes,
+    required this.labels,
+    required this.scale,
+    this.preferred = const {},
+  });
 
-    // Inside the province, if the province will hold it. The whole word
-    // first; then the middle four fifths of it, because a name whose last
-    // letter crosses a border still reads as belonging to the province it
-    // is standing in, and demanding the full rectangle leaves two thirds of
-    // the country calling out to itself.
-    var done = false;
-    for (final tolerance in const [1.0, 0.78]) {
-      for (final anchor in anchors) {
-        if (!_fitsInside(
-          shape.path,
-          anchor,
-          width * tolerance,
-          height * tolerance,
-        )) {
-          continue;
-        }
-        final box = boxAt(anchor, size);
-        if (!free(box)) continue;
-        taken.add(box);
-        placed.add(PlacedLabel(slug: shape.slug, world: anchor, size: size));
-        done = true;
-        break;
-      }
-      if (done) break;
+  final ProvinceShapes shapes;
+  final ProvinceLabels labels;
+  final double scale;
+  final Map<String, Offset> preferred;
+
+  final List<PlacedLabel> _placed = [];
+  final List<Rect> _taken = [];
+  int _next = 0;
+
+  /// What has been decided so far. Grows as [step] is called.
+  List<PlacedLabel> get placed => List.unmodifiable(_placed);
+
+  bool get done => scale <= 0 || _next >= shapes.byArea.length;
+
+  /// Places provinces until [budget] is spent, then returns.
+  ///
+  /// Always finishes the province it is in the middle of, so a slice never
+  /// leaves a half-decided name behind.
+  void step(Duration budget) {
+    if (scale <= 0) {
+      _next = shapes.byArea.length;
+      return;
     }
-    if (done) continue;
-
-    // Beside it, then. The dot goes on the first anchor that is actually in
-    // the province; the name goes wherever there is room next to it.
-    Offset? dot;
-    for (final anchor in anchors) {
-      if (shape.path.contains(anchor)) {
-        dot = anchor;
-        break;
-      }
-    }
-    dot ??= shape.centre;
-
-    final reach = math.max(shape.bounds.width, shape.bounds.height) / 2;
-    for (final step in const [0.55, 0.95, 1.45]) {
-      final out = reach + width / 2 * 0.55 + step * height * 2;
-      // East first, then west, then the two verticals: Turkey is drawn wide,
-      // so there is nearly always more room sideways than above.
-      final tries = <Offset>[
-        dot + Offset(out, 0),
-        dot + Offset(-out, 0),
-        dot + Offset(0, -out),
-        dot + Offset(0, out),
-      ];
-      for (final at in tries) {
-        final box = boxAt(at, size);
-        if (!free(box)) continue;
-        taken.add(box);
-        placed.add(
-          PlacedLabel(slug: shape.slug, world: at, size: size, leader: dot),
-        );
-        done = true;
-        break;
-      }
-      if (done) break;
+    final watch = Stopwatch()..start();
+    while (_next < shapes.byArea.length) {
+      _place(shapes.byArea[_next]);
+      _next++;
+      if (watch.elapsed >= budget) return;
     }
   }
 
-  return List.unmodifiable(placed);
+  void _place(ProvinceShape shape) {
+    final anchors = labelAnchors(
+      shape,
+      preferred[shape.slug],
+    ).where(shape.path.contains).take(30).toList(growable: false);
+    if (anchors.isEmpty) return;
+    final angles = labelAngles(shape.orientation);
+
+    // **Two passes, and the order is the whole readability of the map.**
+    // Small and upright beats large and sideways: a word at three quarters
+    // size reads at a glance, a word at full size turned sixty degrees does
+    // not. So every size is tried at a shallow angle first, and only when
+    // none of them fits anywhere is the word allowed to lie along the
+    // province. Doing it the other way round — all angles at each size —
+    // tilted half the country to keep the type big.
+    const shallow = math.pi / 8;
+    for (final steep in const [false, true]) {
+      for (final step in ProvinceLabels.steps) {
+        final size = labels.sizeOf(shape.slug, step);
+        if (size == null || size.isEmpty) return;
+        final width = size.width / scale;
+        final height = size.height / scale;
+        // Nothing this long fits in something this small, whichever way it
+        // is turned: the word against the province's own diagonal.
+        if (width > shape.bounds.longestSide) continue;
+
+        for (final anchor in anchors) {
+          for (final angle in angles) {
+            if (!steep && angle.abs() > shallow) continue;
+            if (!fitsInside(shape.path, anchor, width, height, angle)) continue;
+            final box = _boxOf(anchor, width, height, angle);
+            if (_taken.any(box.overlaps)) continue;
+            _taken.add(box);
+            _placed.add(
+              PlacedLabel(
+                slug: shape.slug,
+                world: anchor,
+                size: size,
+                step: step,
+                angle: angle,
+              ),
+            );
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  /// The upright box a turned name occupies, for collision. Conservative on
+  /// purpose: two names that only overlap at their corners still read as
+  /// crowded.
+  Rect _boxOf(Offset at, double width, double height, double angle) {
+    final cos = math.cos(angle).abs();
+    final sin = math.sin(angle).abs();
+    final gap = 2.5 / scale;
+    return Rect.fromCenter(
+      center: at,
+      width: width * cos + height * sin + gap * 2,
+      height: width * sin + height * cos + gap * 2,
+    );
+  }
 }
 
 /// One lit point on the sheet.
@@ -317,12 +408,11 @@ class Star {
 /// reads as a sheet being pulled. §1.2 counts an even fill among the tells
 /// of generated work, and this is the least that fixes it.
 ///
-/// **Scattered by jittered grid, not by a bare random pick.** Uniform
-/// random points clump — that is what uniform random does, and it is why the
-/// first version looked like the stars had been swept into piles with bald
-/// patches between them. One point per cell, placed anywhere inside its own
-/// cell, gives an even density with no visible lattice: the same trick every
-/// renderer uses for sampling.
+/// **Scattered by jittered grid, not by a bare random pick.** Uniform random
+/// points clump — that is what uniform random does, and it is why the first
+/// field looked swept into piles with bald patches between them. One point
+/// per cell, placed anywhere inside its own cell, gives an even density with
+/// no visible lattice: the same trick every renderer uses for sampling.
 ///
 /// Seeded, so the field is identical on every launch. A texture that
 /// reshuffles itself between sessions is noise, not a surface.

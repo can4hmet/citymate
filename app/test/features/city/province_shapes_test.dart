@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:citymate/features/city/data/province_labels.dart';
 import 'package:citymate/features/city/data/province_shapes.dart';
 import 'package:citymate/features/city/domain/canvas_camera.dart';
@@ -94,7 +96,7 @@ void main() {
   group('the names', () {
     late ProvinceLabels labels;
     setUpAll(() {
-      labels = ProvinceLabels.of(
+      labels = ProvinceLabels(
         provinces: testProvinceAtlas.provinces,
         ink: const Color(0xFFFFFFFF),
         halo: const Color(0x88000000),
@@ -105,121 +107,142 @@ void main() {
     });
     tearDownAll(() => labels.dispose());
 
-    test('are laid out for every province, in both inks', () {
+    List<PlacedLabel> place() => placeLabels(
+      shapes: shapes,
+      labels: labels,
+      scale: _framing(shapes).restingScale(),
+      preferred: _preferred(),
+    );
+
+    test('are laid out for every province, at every size', () {
       for (final province in testProvinceAtlas.provinces) {
-        expect(labels.sizeOf(province.slug), isNotNull, reason: province.slug);
-        expect(
-          labels.painter(province.slug, selected: true),
-          isNotNull,
-          reason: province.slug,
-        );
+        for (final step in ProvinceLabels.steps) {
+          expect(
+            labels.sizeOf(province.slug, step),
+            isNotNull,
+            reason: '${province.slug} at $step',
+          );
+        }
       }
+    });
+
+    test('get smaller as the step does', () {
+      final big = labels.sizeOf('kahramanmaras', 1)!;
+      final small = labels.sizeOf('kahramanmaras', ProvinceLabels.steps.last)!;
+      expect(small.width, lessThan(big.width));
+      expect(small.height, lessThan(big.height));
     });
 
     test('are drawn in a different colour over a selected province', () {
       // The bug this fixes: the province you touch turns brand blue and its
       // own name stays in map ink, so the one province you can definitely
       // identify becomes the one you cannot read.
-      final plain = labels.painter('mersin', selected: false)!;
-      final chosen = labels.painter('mersin', selected: true)!;
+      final plain = labels.painter('mersin', 1, selected: false)!;
+      final chosen = labels.painter('mersin', 1, selected: true)!;
       expect(identical(plain, chosen), isFalse);
     });
 
     test('reach every one of the eighty-one provinces', () {
-      // "Bazı illerde hiç isim yok" was the old rule showing through: a
-      // name was only drawn where the name fitted inside the province, and
-      // at this scale most Turkish province names are wider than the
-      // province they belong to. Every one of them is on the map now —
-      // inside its own shape where there is room, and set beside it with a
-      // dot and a leader where there is not.
-      final placed = placeLabels(
-        shapes: shapes,
-        labels: labels,
-        scale: _framing(shapes).restingScale(),
-        preferred: _preferred(),
-      );
-      expect(placed.map((label) => label.slug).toSet(), hasLength(81));
+      // "Bazi illerde hic isim yok" was the old rule showing through: a name
+      // was only drawn where the name fitted inside the province, and at
+      // this scale most Turkish province names are wider than the province
+      // they belong to. Shrinking and turning them gets all of them on.
+      expect(place().map((label) => label.slug).toSet(), hasLength(81));
     });
 
-    test('stand inside their own province when they stand alone', () {
-      // The other half of the complaint: names outside their province and
-      // names lying across a border. A name with no leader is a name
-      // claiming the shape it is written on, so it had better be on it.
-      final placed = placeLabels(
-        shapes: shapes,
-        labels: labels,
-        scale: _framing(shapes).restingScale(),
-        preferred: _preferred(),
-      );
-      for (final label in placed.where((label) => label.leader == null)) {
+    test('are every one of them inside their own province', () {
+      // The hard requirement, and the only one on this screen that is not a
+      // matter of taste: a name outside its province is a name pointing at
+      // the wrong place. Tested the way the placer decides it — the whole
+      // rectangle the word occupies, turned as it will be drawn.
+      final scale = _framing(shapes).restingScale();
+      for (final label in place()) {
+        final shape = shapes.bySlug(label.slug)!;
         expect(
-          shapes.bySlug(label.slug)!.path.contains(label.world),
+          fitsInside(
+            shape.path,
+            label.world,
+            label.size.width / scale,
+            label.size.height / scale,
+            label.angle,
+          ),
           isTrue,
           reason: label.slug,
         );
       }
     });
 
-    test('put a leader on every name that had to be set outside', () {
-      final placed = placeLabels(
-        shapes: shapes,
-        labels: labels,
-        scale: _framing(shapes).restingScale(),
-        preferred: _preferred(),
-      );
-      final callouts = placed.where((label) => label.leader != null);
-      expect(callouts, isNotEmpty);
-      for (final label in callouts) {
-        // The dot belongs to the province; the word does not have to.
-        expect(
-          shapes.bySlug(label.slug)!.path.contains(label.leader!),
-          isTrue,
-          reason: label.slug,
-        );
-      }
-    });
-
-    test('write the big ones on themselves rather than beside themselves', () {
-      final placed = placeLabels(
-        shapes: shapes,
-        labels: labels,
-        scale: _framing(shapes).restingScale(),
-        preferred: _preferred(),
-      );
-      final inside = {
-        for (final label in placed)
-          if (label.leader == null) label.slug,
-      };
+    test('leave the big ones upright and full size', () {
+      // Shrinking and turning are what a small province costs, not a house
+      // style. Konya has room for its own name written plainly.
+      final placed = {for (final label in place()) label.slug: label};
       for (final big in ['konya', 'ankara', 'sivas', 'erzurum', 'antalya']) {
-        expect(inside, contains(big));
+        expect(placed[big]!.step, 1, reason: big);
+        expect(placed[big]!.angle, 0, reason: big);
       }
+    });
+
+    test('turn a name rather than leave the province anonymous', () {
+      // If nothing is ever turned, the angles are decoration and the
+      // smallest provinces go unlabelled — which is the state this replaced.
+      expect(place().where((label) => label.angle != 0), isNotEmpty);
+    });
+
+    test('write most of the country at full size', () {
+      // Shrinking is what a small province costs, not the house style. If
+      // the map is mostly small type, the sizes are being used to dodge the
+      // problem rather than to solve it.
+      final placed = place();
+      final full = placed.where((label) => label.step == 1);
+      expect(full.length, greaterThan(placed.length / 2));
+    });
+
+    test('never shrink past what can be read', () {
+      // A word that is technically present and too small to make out is not
+      // a label (§1.6). The floor is declared once, in the steps.
+      for (final label in place()) {
+        expect(
+          ProvinceLabels.steps,
+          contains(label.step),
+          reason: label.slug,
+        );
+        expect(label.step, greaterThanOrEqualTo(ProvinceLabels.steps.last));
+      }
+    });
+
+    test('would rather write a name small than write it sideways', () {
+      // Two passes, and the order is the whole readability of the map: every
+      // size is tried at a shallow angle before any size is tried at a steep
+      // one. Trying all angles at each size instead tilted half the country
+      // to keep the type big, which is the wrong trade — a word at three
+      // quarters size reads at a glance and a word turned sixty degrees does
+      // not.
+      final steep = place().where(
+        (label) => label.angle.abs() > 25 * math.pi / 180,
+      );
+      expect(steep.length, lessThan(10));
     });
 
     test('never sit on top of one another', () {
       final scale = _framing(shapes).restingScale();
-      final placed = placeLabels(
-        shapes: shapes,
-        labels: labels,
-        scale: scale,
-        preferred: _preferred(),
-      );
-
-      final boxes = placed
+      final boxes = place()
           .map(
             (label) => Rect.fromCenter(
               center: label.world,
-              width: label.size.width / scale,
-              height: label.size.height / scale,
+              width:
+                  (label.size.width * math.cos(label.angle).abs() +
+                      label.size.height * math.sin(label.angle).abs()) /
+                  scale,
+              height:
+                  (label.size.width * math.sin(label.angle).abs() +
+                      label.size.height * math.cos(label.angle).abs()) /
+                  scale,
             ),
           )
           .toList();
       for (var i = 0; i < boxes.length; i++) {
         for (var j = i + 1; j < boxes.length; j++) {
-          expect(
-            boxes[i].overlaps(boxes[j]),
-            isFalse,
-            reason: '${placed[i].slug} and ${placed[j].slug}',
-          );
+          expect(boxes[i].overlaps(boxes[j]), isFalse);
         }
       }
     });
@@ -227,11 +250,11 @@ void main() {
     test(
       'are decided once for a scale, so a drag cannot make them flicker',
       () {
-        // Placement is resolved in world units. The same scale therefore
-        // gives the same answer wherever the camera happens to be looking —
-        // which is the difference between a map with fewer names and a map
-        // whose names blink on and off while it moves.
-        const scale = 18.0;
+        // Placement is resolved in world units. The same scale therefore gives
+        // the same answer wherever the camera happens to be looking — which is
+        // the difference between a map with fewer names and a map whose names
+        // blink on and off while it moves.
+        const scale = 22.0;
         final first = placeLabels(shapes: shapes, labels: labels, scale: scale);
         final again = placeLabels(shapes: shapes, labels: labels, scale: scale);
         expect(
@@ -241,10 +264,33 @@ void main() {
       },
     );
 
+    test('can be placed a slice at a time, to the same answer', () {
+      // The screen runs the placer on a three-millisecond budget so it never
+      // owns a frame. Sliced or not, it has to decide the same thing.
+      final whole = place();
+      final placer = LabelPlacer(
+        shapes: shapes,
+        labels: labels,
+        scale: _framing(shapes).restingScale(),
+        preferred: _preferred(),
+      );
+      var slices = 0;
+      while (!placer.done) {
+        placer.step(const Duration(microseconds: 300));
+        slices++;
+        expect(slices, lessThan(200), reason: 'the placer never finished');
+      }
+      expect(placer.placed.length, whole.length);
+      expect(
+        placer.placed.map((label) => label.slug),
+        whole.map((label) => label.slug),
+      );
+    });
+
     test('lean on the shape rather than the bounding box', () {
-      // Hatay is a hook and Mersin wraps a bay: the middle of the box
-      // around either of them is water, and anchoring a name there is what
-      // put names in the sea and across borders.
+      // Hatay is a hook and Mersin wraps a bay: the middle of the box around
+      // either of them is water, and anchoring a name there is what put
+      // names in the sea and across borders.
       for (final slug in ['hatay', 'mersin', 'antalya']) {
         final shape = shapes.bySlug(slug)!;
         final anchor = labelAnchors(
@@ -253,6 +299,14 @@ void main() {
         ).firstWhere(shape.path.contains);
         expect(shape.path.contains(anchor), isTrue, reason: slug);
       }
+    });
+
+    test('offer the province its own axis before any arbitrary angle', () {
+      // A turned name should look like it is following the shape it is
+      // written on, not tilted for effect.
+      final angles = labelAngles(0.4);
+      expect(angles.first, 0);
+      expect(angles[1], closeTo(0.4, 0.0001));
     });
   });
 

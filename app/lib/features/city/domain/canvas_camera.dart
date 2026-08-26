@@ -163,7 +163,7 @@ class CanvasFraming {
   /// fitting the width leaves provinces a thin band, too small to name or to
   /// hit. Fitting a fraction of the height gives shapes worth touching and a
   /// map that is dragged sideways, the way an atlas page is.
-  double restingScale({double heightFraction = 0.68}) {
+  double restingScale({double heightFraction = 0.78}) {
     if (country.height <= 0) return 1;
     return visible.height * heightFraction / country.height;
   }

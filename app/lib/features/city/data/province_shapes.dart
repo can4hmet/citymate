@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:citymate/features/city/data/province_outline.dart';
@@ -37,6 +38,51 @@ Offset? _centroidOf(List<List<Offset>> rings) {
   return Offset(x / (6 * area), y / (6 * area));
 }
 
+/// The principal axis of the largest ring, in radians.
+///
+/// Plain covariance of the ring's own points: the direction the shape is
+/// most spread along. Longitude is squeezed by the cosine of the latitude
+/// first, so a province is measured the shape it is drawn, not the shape
+/// raw degrees make it.
+double _orientationOf(List<List<Offset>> rings) {
+  List<Offset>? biggest;
+  var biggestArea = 0.0;
+  for (final ring in rings) {
+    final area = _signedArea(ring).abs();
+    if (area > biggestArea) {
+      biggestArea = area;
+      biggest = ring;
+    }
+  }
+  final ring = biggest;
+  if (ring == null || ring.length < 3) return 0;
+
+  var meanX = 0.0;
+  var meanY = 0.0;
+  for (final point in ring) {
+    meanX += point.dx;
+    meanY += point.dy;
+  }
+  meanX /= ring.length;
+  meanY /= ring.length;
+  final squeeze = math.cos(meanY * math.pi / 180);
+
+  var xx = 0.0;
+  var yy = 0.0;
+  var xy = 0.0;
+  for (final point in ring) {
+    final dx = (point.dx - meanX) * squeeze;
+    // World y counts south while latitude counts north, and the label is
+    // turned in world space.
+    final dy = -(point.dy - meanY);
+    xx += dx * dx;
+    yy += dy * dy;
+    xy += dx * dy;
+  }
+  if (xx == 0 && yy == 0) return 0;
+  return 0.5 * math.atan2(2 * xy, xx - yy);
+}
+
 double _signedArea(List<Offset> ring) {
   var sum = 0.0;
   for (var i = 0; i < ring.length; i++) {
@@ -56,6 +102,7 @@ class ProvinceShape {
     required this.bounds,
     required this.centre,
     required this.centroid,
+    required this.orientation,
   });
 
   final String slug;
@@ -73,6 +120,15 @@ class ProvinceShape {
   /// place to write a name — the bounding box of a crescent is centred on
   /// the sea.
   final Offset centre;
+
+  /// Which way the province lies, in radians, from its own points.
+  ///
+  /// A name that will not fit across a province often fits along it —
+  /// Karabük, Bartın and Kilis are all longer one way than the other. This
+  /// is the first angle a name is offered before any arbitrary one, so a
+  /// turned word follows the shape it is written on rather than looking
+  /// tilted for the sake of it.
+  final double orientation;
 
   /// The area-weighted centroid of the largest ring.
   ///
@@ -168,6 +224,7 @@ ProvinceShapes buildProvinceShapes(Map<String, ProvinceOutline> outlines) {
 
     final box = entry.value.bounds;
     final centroid = _centroidOf(entry.value.rings);
+    final orientation = _orientationOf(entry.value.rings);
     // Latitude counts north and world y counts south, so the corners swap.
     final bounds = Rect.fromLTRB(
       worldX(box.left),
@@ -184,6 +241,7 @@ ProvinceShapes buildProvinceShapes(Map<String, ProvinceOutline> outlines) {
         bounds: bounds,
         centre: bounds.center,
         centroid: centroid == null ? bounds.center : projectDegrees(centroid),
+        orientation: orientation,
       ),
     );
     left = left < bounds.left ? left : bounds.left;
