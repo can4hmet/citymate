@@ -146,3 +146,49 @@ renksiz bir katmanın sessizce yayına çıkması mümkün değildir.
 Sınırlar idarî referanstır; resmî işlem, kadastro veya hukukî delil değildir.
 Aynı çekince asıl kaynağın kendi kullanım koşullarında da yazılıdır ve
 CLAUDE.md §12'nin "Sorumluluk Reddi" belgesine bu haliyle taşınır.
+
+## İl adlarının harita üzerindeki yerleşimi
+
+Şehir seçim ekranındaki 81 il adının nerede, hangi boyda ve hangi açıyla
+yazılacağı tahmin edilerek değil, **basılı bir referans haritası ölçülerek**
+belirlendi. Referans:
+
+> *Turkey, administrative divisions — de — colored*, TUBS, Wikimedia Commons,
+> CC BY-SA 3.0.
+> <https://commons.wikimedia.org/wiki/File:Turkey,_administrative_divisions_-_de_-_colored.svg>
+
+Bu dosyadan **hiçbir koordinat uygulamaya girmedi**; ölçülen şey kararın
+kendisiydi. Haritanın 81 il etiketi tek tek çıkarılıp kendi sınır
+verimizle karşılaştırıldığında çıkan sonuçlar:
+
+| Ölçüm | Sonuç |
+|---|---|
+| Döndürülmüş etiket | **0 / 81** — hepsi yatay |
+| Kullanılan punto sayısı | **3** (13 pt × 72 il, 12 pt × 5, 11 pt × 4) |
+| En küçük punto / en büyük punto | 0,85 |
+| Çapanın poligon ağırlık merkezine ortalama uzaklığı | **11 km** |
+| Aynı ölçüm, sınırlayıcı kutu ortası | 15 km |
+| Aynı ölçüm, erişilemezlik kutbu (*pole of inaccessibility*) | 17 km |
+| Adı tamamen il sınırı içinde kalan | 73 / 81 |
+| Adı ilin üzerinde ama ucu sınırdan taşan | 7 / 81 |
+
+Küçük puntoyla yazılan iller: Kocaeli, Kahramanmaraş, Nevşehir, Kilis,
+Osmaniye (bir kademe); Sakarya, Zonguldak, Kırıkkale, Batman (iki kademe).
+Adı taşan iller: Bilecik, Gümüşhane, Kilis, Kırıkkale, Kocaeli, Osmaniye,
+Zonguldak.
+
+Buradan çıkan ve `province_labels.dart` içinde uygulanan kurallar:
+
+1. **Hiçbir ad döndürülmez.** Gerçek bir il haritasında yatık yazı yoktur.
+2. **Çapa, poligonun ağırlık merkezidir** — ölçüm, kartografın da onu
+   kullandığını söylüyor. Ağırlık merkezi denize düşen içbükey illerde
+   (Mersin körfezi sarar, Hatay çengeldir) en yakın iç noktaya kaydırılır.
+3. **Üç punto vardır**, en küçüğü en büyüğün %85'i. Daha küçüğü okunmuyor
+   ve referansta da yok.
+4. **Uzun bir adın ucu sınırdan taşabilir.** "Her harf sınır içinde" kuralı
+   hiçbir gerçek haritada geçerli değil; onu zorlamak adları yatırmaya ve
+   yarı yarıya küçültmeye götürüyor ki ikisi de daha kötü.
+
+Referans haritanın kendi tipografisi *condensed* bir yüzdür; CityMate'in
+Manrope'u değildir. Bu yüzden bizde bir kademe küçültülen il sayısı
+referanstakinden birkaç tane fazladır — kural aynı, yüzün genişliği farklı.

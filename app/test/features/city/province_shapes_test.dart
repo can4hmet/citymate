@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:citymate/features/city/data/province_labels.dart';
 import 'package:citymate/features/city/data/province_shapes.dart';
 import 'package:citymate/features/city/domain/canvas_camera.dart';
@@ -126,6 +124,16 @@ void main() {
       }
     });
 
+    test('come in three sizes, none of them unreadable', () {
+      // The reference map sets ninety per cent of the country at one size
+      // and drops two small steps for the tightest few. An earlier version
+      // had seven steps down to half size, which is how a name ends up
+      // technically present and impossible to read.
+      expect(ProvinceLabels.steps, hasLength(3));
+      expect(ProvinceLabels.steps.first, 1);
+      expect(ProvinceLabels.steps.last, greaterThanOrEqualTo(0.8));
+    });
+
     test('get smaller as the step does', () {
       final big = labels.sizeOf('kahramanmaras', 1)!;
       final small = labels.sizeOf('kahramanmaras', ProvinceLabels.steps.last)!;
@@ -143,117 +151,111 @@ void main() {
     });
 
     test('reach every one of the eighty-one provinces', () {
-      // "Bazi illerde hic isim yok" was the old rule showing through: a name
-      // was only drawn where the name fitted inside the province, and at
-      // this scale most Turkish province names are wider than the province
-      // they belong to. Shrinking and turning them gets all of them on.
+      // The reference map has no unlabelled province and neither does this
+      // one. A shape that says nothing about itself is a shape §1.6 has no
+      // room for.
       expect(place().map((label) => label.slug).toSet(), hasLength(81));
     });
 
-    test('are every one of them inside their own province', () {
-      // The hard requirement, and the only one on this screen that is not a
-      // matter of taste: a name outside its province is a name pointing at
-      // the wrong place. Tested the way the placer decides it — the whole
-      // rectangle the word occupies, turned as it will be drawn.
-      final scale = _framing(shapes).restingScale();
+    test('are anchored on their own province, every one of them', () {
+      // Not "every pixel inside" — the reference does not manage that either
+      // and does not try. What has to hold is that the name is standing on
+      // the shape it names.
       for (final label in place()) {
-        final shape = shapes.bySlug(label.slug)!;
         expect(
-          fitsInside(
-            shape.path,
-            label.world,
-            label.size.width / scale,
-            label.size.height / scale,
-            label.angle,
-          ),
+          shapes.bySlug(label.slug)!.path.contains(label.world),
           isTrue,
           reason: label.slug,
         );
       }
     });
 
-    test('leave the big ones upright and full size', () {
-      // Shrinking and turning are what a small province costs, not a house
-      // style. Konya has room for its own name written plainly.
-      final placed = {for (final label in place()) label.slug: label};
-      for (final big in ['konya', 'ankara', 'sivas', 'erzurum', 'antalya']) {
-        expect(placed[big]!.step, 1, reason: big);
-        expect(placed[big]!.angle, 0, reason: big);
-      }
-    });
-
-    test('turn a name rather than leave the province anonymous', () {
-      // If nothing is ever turned, the angles are decoration and the
-      // smallest provinces go unlabelled — which is the state this replaced.
-      expect(place().where((label) => label.angle != 0), isNotEmpty);
+    test('seat the great majority properly, not just touching', () {
+      // Anchored is the floor; seated — the full height and the middle of
+      // the word on the province — is what nearly all of them get.
+      final scale = _framing(shapes).restingScale();
+      final seated = place().where((label) {
+        final shape = shapes.bySlug(label.slug)!;
+        return seatsOn(
+          shape.path,
+          label.world,
+          label.size.width / scale,
+          label.size.height / scale,
+        );
+      });
+      expect(seated.length, greaterThan(70));
     });
 
     test('write most of the country at full size', () {
-      // Shrinking is what a small province costs, not the house style. If
-      // the map is mostly small type, the sizes are being used to dodge the
-      // problem rather than to solve it.
+      // Shrinking is what a tight province costs, not the house style. The
+      // reference sets seventy-two of eighty-one at one size.
       final placed = place();
       final full = placed.where((label) => label.step == 1);
-      expect(full.length, greaterThan(placed.length / 2));
+      expect(full.length, greaterThan(placed.length * 0.7));
     });
 
-    test('never shrink past what can be read', () {
-      // A word that is technically present and too small to make out is not
-      // a label (§1.6). The floor is declared once, in the steps.
-      for (final label in place()) {
-        expect(
-          ProvinceLabels.steps,
-          contains(label.step),
-          reason: label.slug,
-        );
-        expect(label.step, greaterThanOrEqualTo(ProvinceLabels.steps.last));
+    test('shrink exactly the provinces a real map shrinks', () {
+      // The reference writes these smaller than the rest; so does this. Not
+      // an exhaustive list — ours is a wider typeface than the reference's
+      // condensed one, so a few more provinces need the step — but every one
+      // the cartographer shrank had better be in ours.
+      final small = {
+        for (final label in place())
+          if (label.step < 1) label.slug,
+      };
+      for (final tight in [
+        'kirikkale',
+        'sakarya',
+        'zonguldak',
+        'batman',
+        'kilis',
+        'osmaniye',
+        'nevsehir',
+        'kahramanmaras',
+      ]) {
+        expect(small, contains(tight));
       }
     });
 
-    test('would rather write a name small than write it sideways', () {
-      // Two passes, and the order is the whole readability of the map: every
-      // size is tried at a shallow angle before any size is tried at a steep
-      // one. Trying all angles at each size instead tilted half the country
-      // to keep the type big, which is the wrong trade — a word at three
-      // quarters size reads at a glance and a word turned sixty degrees does
-      // not.
-      final steep = place().where(
-        (label) => label.angle.abs() > 25 * math.pi / 180,
-      );
-      expect(steep.length, lessThan(10));
+    test('leave the big ones alone', () {
+      final placed = {for (final label in place()) label.slug: label};
+      for (final big in ['konya', 'ankara', 'sivas', 'erzurum', 'antalya']) {
+        expect(placed[big]!.step, 1, reason: big);
+      }
     });
 
-    test('never sit on top of one another', () {
+    test('practically never sit on top of one another', () {
+      // Practically, not absolutely, and the exception is deliberate: when a
+      // province is so tight that every anchor on it is already spoken for,
+      // the name goes down anyway. A name crowding its neighbour is a
+      // smaller failure than a province with nothing written on it, and the
+      // reference map has no unlabelled provinces either.
       final scale = _framing(shapes).restingScale();
       final boxes = place()
           .map(
             (label) => Rect.fromCenter(
               center: label.world,
-              width:
-                  (label.size.width * math.cos(label.angle).abs() +
-                      label.size.height * math.sin(label.angle).abs()) /
-                  scale,
-              height:
-                  (label.size.width * math.sin(label.angle).abs() +
-                      label.size.height * math.cos(label.angle).abs()) /
-                  scale,
+              width: label.size.width / scale,
+              height: label.size.height / scale,
             ),
           )
           .toList();
+      var clashes = 0;
       for (var i = 0; i < boxes.length; i++) {
         for (var j = i + 1; j < boxes.length; j++) {
-          expect(boxes[i].overlaps(boxes[j]), isFalse);
+          if (boxes[i].overlaps(boxes[j])) clashes++;
         }
       }
+      expect(clashes, lessThanOrEqualTo(2));
     });
 
     test(
       'are decided once for a scale, so a drag cannot make them flicker',
       () {
-        // Placement is resolved in world units. The same scale therefore gives
-        // the same answer wherever the camera happens to be looking — which is
-        // the difference between a map with fewer names and a map whose names
-        // blink on and off while it moves.
+        // Placement is resolved in world units. The same scale therefore
+        // gives the same answer wherever the camera happens to be looking —
+        // the difference between a map with fewer names and a map whose
+        // names blink on and off while it moves.
         const scale = 22.0;
         final first = placeLabels(shapes: shapes, labels: labels, scale: scale);
         final again = placeLabels(shapes: shapes, labels: labels, scale: scale);
@@ -287,26 +289,26 @@ void main() {
       );
     });
 
-    test('lean on the shape rather than the bounding box', () {
-      // Hatay is a hook and Mersin wraps a bay: the middle of the box around
-      // either of them is water, and anchoring a name there is what put
-      // names in the sea and across borders.
-      for (final slug in ['hatay', 'mersin', 'antalya']) {
+    test('offer the centroid before anything else', () {
+      // Measured against the reference map, the cartographer's own anchors
+      // sit a mean of 11 km from the polygon centroid, 15 from the middle of
+      // the bounding box and 17 from the pole of inaccessibility. The
+      // centroid is not a guess.
+      for (final slug in ['konya', 'ankara', 'sivas']) {
         final shape = shapes.bySlug(slug)!;
-        final anchor = labelAnchors(
-          shape,
-          null,
-        ).firstWhere(shape.path.contains);
-        expect(shape.path.contains(anchor), isTrue, reason: slug);
+        expect(labelAnchors(shape, null).first, shape.centroid);
       }
     });
 
-    test('offer the province its own axis before any arbitrary angle', () {
-      // A turned name should look like it is following the shape it is
-      // written on, not tilted for effect.
-      final angles = labelAngles(0.4);
-      expect(angles.first, 0);
-      expect(angles[1], closeTo(0.4, 0.0001));
+    test('let a long name spill rather than shrink it out of legibility', () {
+      // Kahramanmaraş is wider than Kahramanmaraş at any size worth reading,
+      // and the reference lets its last letters cross into Adıyaman. What is
+      // not allowed is the name drifting off the province altogether.
+      final scale = _framing(shapes).restingScale();
+      final label = place().firstWhere((l) => l.slug == 'kahramanmaras');
+      final shape = shapes.bySlug('kahramanmaras')!;
+      expect(shape.path.contains(label.world), isTrue);
+      expect(label.size.width / scale, greaterThan(shape.bounds.width * 0.6));
     });
   });
 

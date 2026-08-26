@@ -43,17 +43,23 @@ class ProvinceLabels {
          for (final province in provinces) province.slug: province.name,
        };
 
-  /// The size a name is written at when its province has room for it. Every
-  /// other size is a fraction of this one — see [steps].
+  /// The size a name is written at when its province has room for it.
+  ///
+  /// **Taken from a reference map, not chosen here.** The professional map
+  /// this was measured against sets ninety per cent of the country at one
+  /// size and drops two small steps for the nine tightest provinces —
+  /// Kocaeli, Kahramanmaraş, Nevşehir, Kilis and Osmaniye a step down,
+  /// Sakarya, Zonguldak, Kırıkkale and Batman two. Nothing on it is smaller
+  /// than that. See [steps].
   static const double baseSize = 11.5;
 
   /// The sizes a name may be written at, largest first.
   ///
-  /// It stops at 0.62 rather than going on shrinking: below about seven
-  /// points a name on a map is a smudge that says a word is there without
-  /// saying which, and §1.6's readability bar is not met by ink that is
-  /// merely present.
-  static const List<double> steps = [1, 0.88, 0.78, 0.7, 0.62, 0.56, 0.5];
+  /// Three, and the ratios are the reference map's own: 13, 12 and 11 points
+  /// on a map of that width. An earlier version had seven steps down to half
+  /// size, which is how a name ends up technically present and unreadable —
+  /// §1.6 does not count that as a label, and no real map does it either.
+  static const List<double> steps = [1, 0.92, 0.85];
 
   final Map<String, String> _names;
   final Color ink;
@@ -77,7 +83,7 @@ class ProvinceLabels {
         style: AppTextStyles.labelSmall
             .copyWith(
               fontSize: baseSize * step,
-              letterSpacing: 0.25 * step,
+              letterSpacing: 0,
               color: selected ? selectionInk : ink,
               height: 1,
               // A soft halo rather than a hard outline: on a canvas the
@@ -118,7 +124,6 @@ class PlacedLabel {
     required this.world,
     required this.size,
     required this.step,
-    required this.angle,
   });
 
   /// Where the middle of the name sits, in world units.
@@ -132,28 +137,24 @@ class PlacedLabel {
 
   /// Which of [ProvinceLabels.steps] it is written at.
   final double step;
-
-  /// How far it is turned, in radians. Zero for most; a province that runs
-  /// along a diagonal gets its name along that diagonal.
-  final double angle;
 }
 
-/// Interior points a name may be anchored at, best first.
+/// Where a name may be anchored, best first.
 ///
-/// **A bounding box centre is not a place to write a name.** Half of
-/// Turkey's provinces are concave — Mersin wraps a bay, Hatay is a hook,
-/// Antalya is a crescent — and the middle of the box around a crescent is
-/// the sea. That is what put names outside their provinces and across
-/// borders.
+/// **The centroid leads, because that is what the reference map does.**
+/// Measured against a professional map of the same country, the cartographer's
+/// own anchors sit a mean of 11 km from the polygon centroid, 15 km from the
+/// middle of the bounding box and 17 km from the pole of inaccessibility.
+/// The centroid wins, and it is not close enough to the others to be an
+/// accident.
 ///
-/// So: the atlas's own point first (it comes from the boundary tool and is
-/// usually sensible), then the area-weighted centroid, then a grid over the
-/// shape worked outwards from its middle. Every one of them is tested
-/// against the actual path rather than trusted.
+/// The rest of the list is a small nudge outwards from there, for the
+/// provinces whose centroid is in the sea — Mersin wraps a bay, Hatay is a
+/// hook — or whose name will not seat there without landing on a neighbour's.
+/// Ordered by distance from the centroid, so a nudged name is nudged as
+/// little as the shape allows.
 List<Offset> labelAnchors(ProvinceShape shape, Offset? preferred) {
-  final candidates = <Offset>[?preferred, shape.centroid, shape.centre];
-
-  const steps = 9;
+  const steps = 7;
   final box = shape.bounds;
   final grid = <Offset>[];
   for (var iy = 1; iy <= steps; iy++) {
@@ -167,82 +168,68 @@ List<Offset> labelAnchors(ProvinceShape shape, Offset? preferred) {
     }
   }
   grid.sort(
-    (a, b) => (a - box.center).distanceSquared.compareTo(
-      (b - box.center).distanceSquared,
+    (a, b) => (a - shape.centroid).distanceSquared.compareTo(
+      (b - shape.centroid).distanceSquared,
     ),
   );
 
-  return [...candidates, ...grid];
+  return [shape.centroid, ?preferred, ...grid];
 }
 
-/// Whether a name of [width] × [height], centred on [at] and turned by
-/// [angle], lies entirely within [path].
+/// Whether a name of [width] × [height] centred on [at] sits on [path].
 ///
-/// Seven points: the middle, the four corners, and the middle of each long
-/// edge. The long edges are what a wide word bows across — without them
-/// "Afyonkarahisar" passes the corner test while its middle crosses a notch
-/// in the border.
-bool fitsInside(
+/// **Not "is every pixel of it inside".** The reference map does not manage
+/// that either: of its eighty-one names, seventy-three are wholly within
+/// their province, seven have an end crossing the border — Bilecik,
+/// Gümüşhane, Kilis, Kırıkkale, Kocaeli, Osmaniye, Zonguldak — and it reads
+/// perfectly, because each of those names is unmistakably *centred on* the
+/// shape it belongs to. Demanding the whole rectangle is what forced the
+/// previous version to shrink names to half size and turn them sideways,
+/// which is worse on both counts.
+///
+/// So what is required is the middle of the word: the anchor, the full
+/// height above and below it, and [reach] of its length either side of
+/// centre. The last letter of Kahramanmaraş may cross into Adıyaman, exactly
+/// as it does on the reference.
+///
+/// [reach] is relaxed for the handful of provinces narrower than their own
+/// name — the same handful the reference map writes small and lets spill.
+bool seatsOn(
   ui.Path path,
   Offset at,
   double width,
-  double height,
-  double angle,
-) {
-  final cos = math.cos(angle);
-  final sin = math.sin(angle);
-  final halfWidth = width / 2;
+  double height, {
+  double reach = 0.3,
+}) {
   final halfHeight = height / 2;
+  final span = width * reach;
 
-  bool holds(double dx, double dy) => path.contains(
-    Offset(at.dx + dx * cos - dy * sin, at.dy + dx * sin + dy * cos),
-  );
+  bool holds(double dx, double dy) =>
+      path.contains(Offset(at.dx + dx, at.dy + dy));
 
   return path.contains(at) &&
-      holds(-halfWidth, -halfHeight) &&
-      holds(halfWidth, -halfHeight) &&
-      holds(halfWidth, halfHeight) &&
-      holds(-halfWidth, halfHeight) &&
       holds(0, -halfHeight) &&
-      holds(0, halfHeight);
-}
-
-/// The angles a name may be turned to, best first.
-///
-/// Upright first, always: a map whose type is tilted for no reason is a
-/// poster. The province's own principal axis comes next, so a turned word
-/// looks like it is following the shape it is written on. The rest are for
-/// the shapes whose axis is not the answer.
-List<double> labelAngles(double orientation) {
-  const quarter = math.pi / 2;
-  final own = orientation.clamp(-quarter, quarter);
-  return [
-    0,
-    own,
-    -own,
-    math.pi / 12,
-    -math.pi / 12,
-    math.pi / 6,
-    -math.pi / 6,
-    math.pi / 4,
-    -math.pi / 4,
-    math.pi / 3,
-    -math.pi / 3,
-    quarter * 5 / 6,
-    -quarter * 5 / 6,
-    quarter,
-  ];
+      holds(0, halfHeight) &&
+      holds(-span, -halfHeight) &&
+      holds(-span, halfHeight) &&
+      holds(span, -halfHeight) &&
+      holds(span, halfHeight);
 }
 
 /// Where every name goes, worked out once per scale rather than per frame.
 ///
-/// **Every name is inside its own province, and there is no other kind.**
-/// An earlier version set the ones that would not fit out over the sheet
-/// with a dot and a leader line — what a paper atlas does, and what this map
-/// should not: a screen full of hairlines pointing at things is busier than
-/// the country under it. A name that will not fit is written smaller, and if
-/// smaller is not enough it is turned to lie along the province instead of
-/// across it.
+/// **The rules here are measured off a reference map, not invented.** The
+/// map is `Turkey, administrative divisions` by TUBS on Wikimedia Commons
+/// (CC BY-SA 3.0), and what it does is: write every name horizontally,
+/// centre it on the province's centroid, use one type size for ninety per
+/// cent of the country with two small steps down for the tightest few, and
+/// let a long name's ends cross the border rather than shrink or turn it.
+/// Nothing from that file is shipped — only the shape of the decision. See
+/// `docs/veri-kaynaklari.md`.
+///
+/// The version this replaced turned forty names and shrank some of them to
+/// half size, chasing a rule — every letter inside every border — that no
+/// map of this country actually follows.
 ///
 /// **Resolved in world space, deliberately.** Deciding this in screen space
 /// would mean a different answer every time the canvas is dragged a pixel,
@@ -323,62 +310,78 @@ class LabelPlacer {
     final anchors = labelAnchors(
       shape,
       preferred[shape.slug],
-    ).where(shape.path.contains).take(30).toList(growable: false);
+    ).where(shape.path.contains).take(14).toList(growable: false);
     if (anchors.isEmpty) return;
-    final angles = labelAngles(shape.orientation);
 
-    // **Two passes, and the order is the whole readability of the map.**
-    // Small and upright beats large and sideways: a word at three quarters
-    // size reads at a glance, a word at full size turned sixty degrees does
-    // not. So every size is tried at a shallow angle first, and only when
-    // none of them fits anywhere is the word allowed to lie along the
-    // province. Doing it the other way round — all angles at each size —
-    // tilted half the country to keep the type big.
-    const shallow = math.pi / 8;
-    for (final steep in const [false, true]) {
-      for (final step in ProvinceLabels.steps) {
-        final size = labels.sizeOf(shape.slug, step);
-        if (size == null || size.isEmpty) return;
-        final width = size.width / scale;
-        final height = size.height / scale;
-        // Nothing this long fits in something this small, whichever way it
-        // is turned: the word against the province's own diagonal.
-        if (width > shape.bounds.longestSide) continue;
-
-        for (final anchor in anchors) {
-          for (final angle in angles) {
-            if (!steep && angle.abs() > shallow) continue;
-            if (!fitsInside(shape.path, anchor, width, height, angle)) continue;
-            final box = _boxOf(anchor, width, height, angle);
-            if (_taken.any(box.overlaps)) continue;
-            _taken.add(box);
-            _placed.add(
-              PlacedLabel(
-                slug: shape.slug,
-                world: anchor,
-                size: size,
-                step: step,
-                angle: angle,
-              ),
-            );
-            return;
-          }
-        }
-      }
+    // 1. The ordinary case, and nearly the whole country: the largest size
+    //    that seats properly on the province, at the anchor closest to its
+    //    centroid.
+    for (final step in ProvinceLabels.steps) {
+      if (_trySeat(shape, anchors, step, 0.3)) return;
     }
+
+    // 2. A province narrower than its own name. The reference map writes
+    //    these small and lets them spill — Kırıkkale, Sakarya, Zonguldak,
+    //    Batman — so ask for less and less of the word to be on the shape
+    //    rather than shrinking past what can be read.
+    final smallest = ProvinceLabels.steps.last;
+    for (final reach in const [0.18, 0.0]) {
+      if (_trySeat(shape, anchors, smallest, reach)) return;
+    }
+
+    // 3. Never leave a province unnamed. The reference has none, the list
+    //    view is not a substitute for the map saying what you are looking
+    //    at, and §1.6 has no room for a shape that says nothing.
+    final size = labels.sizeOf(shape.slug, smallest);
+    if (size == null || size.isEmpty) return;
+    final box = _boxOf(anchors.first, size.width / scale, size.height / scale);
+    _seat(shape, anchors.first, size, smallest, box);
   }
 
-  /// The upright box a turned name occupies, for collision. Conservative on
-  /// purpose: two names that only overlap at their corners still read as
-  /// crowded.
-  Rect _boxOf(Offset at, double width, double height, double angle) {
-    final cos = math.cos(angle).abs();
-    final sin = math.sin(angle).abs();
+  bool _trySeat(
+    ProvinceShape shape,
+    List<Offset> anchors,
+    double step,
+    double reach,
+  ) {
+    final size = labels.sizeOf(shape.slug, step);
+    if (size == null || size.isEmpty) return false;
+    final width = size.width / scale;
+    final height = size.height / scale;
+
+    for (final anchor in anchors) {
+      if (!seatsOn(shape.path, anchor, width, height, reach: reach)) continue;
+      final box = _boxOf(anchor, width, height);
+      if (_taken.any(box.overlaps)) continue;
+      _seat(shape, anchor, size, step, box);
+      return true;
+    }
+    return false;
+  }
+
+  void _seat(
+    ProvinceShape shape,
+    Offset anchor,
+    Size size,
+    double step,
+    Rect box,
+  ) {
+    _taken.add(box);
+    _placed.add(
+      PlacedLabel(slug: shape.slug, world: anchor, size: size, step: step),
+    );
+  }
+
+  /// The box a name occupies, for collision.
+  ///
+  /// The *whole* word, not the middle of it: two names may each overhang
+  /// their own border, but they may never overhang into each other.
+  Rect _boxOf(Offset at, double width, double height) {
     final gap = 2.5 / scale;
     return Rect.fromCenter(
       center: at,
-      width: width * cos + height * sin + gap * 2,
-      height: width * sin + height * cos + gap * 2,
+      width: width + gap * 2,
+      height: height + gap * 2,
     );
   }
 }

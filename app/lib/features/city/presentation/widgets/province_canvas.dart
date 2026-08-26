@@ -198,7 +198,20 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
   void _handleFling() {
     final framing = _framing;
     if (framing == null) return;
-    _centreX = framing.clamp(Offset(_fling.value, 0), _scale).dx;
+    final scale = _scale;
+    final settled = framing.clamp(Offset(_fling.value, 0), scale).dx;
+
+    // **Stop when it has stopped.** A friction simulation decays
+    // exponentially and Flutter only calls it done when its velocity is
+    // under 1e-4 — which, from a real throw, is about eight seconds of
+    // ticking after the country has visibly come to rest, and eight seconds
+    // of frames nobody asked for. Half a pixel a second is stopped.
+    if ((_fling.velocity * scale).abs() < 0.5 || settled == _centreX) {
+      _fling.stop();
+      return;
+    }
+
+    _centreX = settled;
     _syncCamera();
   }
 
@@ -809,9 +822,9 @@ class _LandPainter extends CustomPainter {
 
 /// The names, drawn by the same canvas as the borders under them.
 ///
-/// Every one of them is inside its own province — written smaller where the
-/// province is small, and turned where turning is what makes it fit. There
-/// are no leaders and no dots: see [placeLabels].
+/// Every one of them is horizontal and centred on its own province, at one
+/// of three sizes. No leaders, no dots, nothing turned: see [placeLabels]
+/// for where those rules came from.
 ///
 /// Recorded once, like the country. Eighty-one paragraphs walked through the
 /// canvas bindings on every frame of a drag is the same waste the paths
@@ -867,7 +880,6 @@ class _LabelPainter extends CustomPainter {
         // Undoing the camera's scale here is what lets the whole layer live
         // in one world-space recording.
         ..scale(1 / scale);
-      if (label.angle != 0) canvas.rotate(label.angle);
       painter.paint(
         canvas,
         Offset(-label.size.width / 2, -label.size.height / 2),
