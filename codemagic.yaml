@@ -75,6 +75,50 @@ workflows:
           success: false
           failure: true
 
+  # ------------------------------------------------------- onboarding probe
+  # Same build as ios-unsigned, with the first-run flow forced on so it can be
+  # walked through repeatedly on a real phone. Without this the only way to see
+  # onboarding twice is to delete and re-sideload the app.
+  #
+  # Its artifact is named apart from the normal one so the two cannot be
+  # confused on the way to the phone — this build is not what anyone should be
+  # testing anything else against.
+  ios-onboarding-test:
+    name: iOS build (onboarding forced on every launch)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: app
+    environment:
+      flutter: 3.38.4
+      xcode: latest
+      cocoapods: default
+      groups:
+        - supabase
+    scripts:
+      - name: Fetch packages
+        script: flutter pub get
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: flutter test
+      - name: Build iOS (unsigned, onboarding forced)
+        script: |
+          flutter build ios --release --no-codesign \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY \
+            --dart-define=ALWAYS_ONBOARDING=true
+      - name: Package .ipa
+        script: |
+          cd build/ios/iphoneos
+          rm -rf Payload
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry CityMate-onboarding-test.ipa Payload
+          ls -lh CityMate-onboarding-test.ipa
+    artifacts:
+      - build/ios/iphoneos/CityMate-onboarding-test.ipa
+      - /tmp/xcodebuild_logs/*.log
+
   # ------------------------------------------------------------ distributed
   ios-testflight:
     name: iOS release to TestFlight
