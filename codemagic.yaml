@@ -1,17 +1,24 @@
 # CityMate — Codemagic CI
 #
-# Two workflows:
+# Four workflows, none of them triggered automatically. Builds are started by
+# hand from the Codemagic UI; pushing to master only updates the repository.
 #
-#   ios-unsigned    Compiles the iOS app with no Apple account at all. Use it to
-#                   prove the iOS side builds and keep it building. What it
-#                   produces is NOT installable on a phone.
+#   ios-unsigned         The everyday build. Needs no Apple account and packages
+#                        an .ipa for sideloading. Not installable as-is — the
+#                        signing happens on the way to the phone.
 #
-#   ios-testflight  Produces a signed .ipa and ships it to TestFlight. Requires
-#                   an Apple Developer Program membership and an App Store
-#                   Connect integration configured in the Codemagic UI.
+#   ios-onboarding-test  The same build with the first-run flow forced on, for
+#                        walking through onboarding repeatedly on a device.
+#
+#   preview              The iOS simulator .app that App Preview launches in the
+#                        browser. Team accounts only.
+#
+#   ios-testflight       A signed .ipa shipped to TestFlight. Requires an Apple
+#                        Developer Program membership and an App Store Connect
+#                        integration configured in the Codemagic UI.
 #
 # The Flutter project lives in app/, not at the repo root — hence
-# working_directory on both workflows.
+# working_directory on every workflow.
 #
 # dart_define.json is gitignored, so the Supabase values are injected from a
 # Codemagic environment group named "supabase" rather than read from the file.
@@ -120,18 +127,18 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
 
   # ------------------------------------------------------------- app preview
-  # Artifacts for Codemagic's in-browser simulator/emulator ("App Preview"):
-  # an iOS simulator .app and an Android debug .apk. Both come out of one
-  # build so the two Quick Launch buttons appear together.
+  # The iOS simulator .app that Codemagic's in-browser simulator ("App
+  # Preview") launches. A release build will not install on a simulator, so
+  # this is deliberately left as the default debug build.
   #
-  # NOTE: App Preview itself is a team-account feature. On a personal account
-  # this workflow still builds and still tells you the app compiles for the
-  # simulator, but no Quick Launch button appears next to the artifacts.
-  #
-  # The simulator build is a debug build by default, which is what App Preview
-  # wants — a release .app is not installable on a simulator.
+  # Android is not built here. Its Quick Launch wants a debug .apk, but this
+  # project pins compileSdk = 37 and the build image installs that platform
+  # as `android-37.0` while Gradle asks for `android-37`, so the APK step
+  # fails on CI while building fine locally. Chasing that does not belong in
+  # the workflow whose job is getting an iOS simulator into the browser —
+  # Android already runs on a real emulator on the developer's machine.
   preview:
-    name: App Preview artifacts (iOS simulator + Android debug)
+    name: App Preview artifact (iOS simulator)
     instance_type: mac_mini_m2
     max_build_duration: 60
     working_directory: app
@@ -139,7 +146,6 @@ workflows:
       flutter: 3.38.4
       xcode: latest
       cocoapods: default
-      java: 17
       groups:
         - supabase
     scripts:
@@ -150,18 +156,10 @@ workflows:
           flutter build ios --simulator \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
-      - name: Build Android debug .apk
-        script: |
-          flutter build apk --debug \
-            --dart-define=SUPABASE_URL=$SUPABASE_URL \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
       - name: List what came out
-        script: |
-          ls -lh build/ios/iphonesimulator/Runner.app 2>/dev/null || true
-          ls -lh build/app/outputs/flutter-apk/app-debug.apk 2>/dev/null || true
+        script: ls -lh build/ios/iphonesimulator/Runner.app
     artifacts:
       - build/ios/iphonesimulator/Runner.app
-      - build/app/outputs/flutter-apk/app-debug.apk
       - /tmp/xcodebuild_logs/*.log
 
   # ------------------------------------------------------------ distributed
