@@ -119,6 +119,51 @@ workflows:
       - build/ios/iphoneos/CityMate-onboarding-test.ipa
       - /tmp/xcodebuild_logs/*.log
 
+  # ------------------------------------------------------------- app preview
+  # Artifacts for Codemagic's in-browser simulator/emulator ("App Preview"):
+  # an iOS simulator .app and an Android debug .apk. Both come out of one
+  # build so the two Quick Launch buttons appear together.
+  #
+  # NOTE: App Preview itself is a team-account feature. On a personal account
+  # this workflow still builds and still tells you the app compiles for the
+  # simulator, but no Quick Launch button appears next to the artifacts.
+  #
+  # The simulator build is a debug build by default, which is what App Preview
+  # wants — a release .app is not installable on a simulator.
+  preview:
+    name: App Preview artifacts (iOS simulator + Android debug)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: app
+    environment:
+      flutter: 3.38.4
+      xcode: latest
+      cocoapods: default
+      java: 17
+      groups:
+        - supabase
+    scripts:
+      - name: Fetch packages
+        script: flutter pub get
+      - name: Build iOS simulator .app
+        script: |
+          flutter build ios --simulator \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+      - name: Build Android debug .apk
+        script: |
+          flutter build apk --debug \
+            --dart-define=SUPABASE_URL=$SUPABASE_URL \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+      - name: List what came out
+        script: |
+          ls -lh build/ios/iphonesimulator/Runner.app 2>/dev/null || true
+          ls -lh build/app/outputs/flutter-apk/app-debug.apk 2>/dev/null || true
+    artifacts:
+      - build/ios/iphonesimulator/Runner.app
+      - build/app/outputs/flutter-apk/app-debug.apk
+      - /tmp/xcodebuild_logs/*.log
+
   # ------------------------------------------------------------ distributed
   ios-testflight:
     name: iOS release to TestFlight
