@@ -255,3 +255,52 @@ abstract final class CanvasDescent {
   /// How far in the names are at [t].
   static double namesAt(double t) => _names.transform(t);
 }
+
+/// How the country answers a finger.
+///
+/// **The map moves further than the hand, and keeps going after it.** A
+/// one-to-one drag is correct for a document you are reading and wrong for
+/// a country you are travelling across: Turkey is two and a half screens
+/// wide at the resting scale, so an honest 1:1 means three full swipes to
+/// get from Edirne to Van, and each of them stops dead the instant the
+/// finger lifts. What that reads as is a heavy sheet being shoved. What it
+/// should read as is a carriage on a rail — it takes the push, it overruns
+/// a little, and it coasts.
+///
+/// Both numbers here are that one idea. Neither is Flutter's default,
+/// deliberately: a scrollable list wants 1:1 and a short glide because you
+/// are aiming at rows, and nobody is aiming at anything on this map.
+abstract final class CanvasDrag {
+  const CanvasDrag._();
+
+  /// How far the country travels for a given finger movement.
+  ///
+  /// A quarter more than the hand. Enough to feel light under the finger,
+  /// not so much that the country outruns it and the map feels slippery —
+  /// past about 1.4 the shape you were aiming at is gone before you stop.
+  static const double gain = 1.25;
+
+  /// The friction the glide decays against.
+  ///
+  /// Flutter's scroll physics uses 0.135. This is looser, so a throw
+  /// carries about half again as far: the distance a friction simulation
+  /// travels is its velocity over the natural log of this, and going from
+  /// 0.135 to 0.28 changes that divisor from 2.0 to 1.27.
+  static const double friction = 0.28;
+
+  /// Below this, in screen pixels a second, the glide has stopped.
+  ///
+  /// A friction simulation is only *done* at a velocity of 1e-4, which from
+  /// a real throw is several seconds of ticking after the country has
+  /// visibly come to rest — several seconds of frames nobody asked for
+  /// (§1.9).
+  static const double stillness = 1.5;
+
+  /// The world distance a finger movement of [delta] screen pixels moves
+  /// the camera at [scale].
+  static double pan(double delta, double scale) => delta * gain / scale;
+
+  /// The world velocity a throw of [pixelsPerSecond] starts the glide at.
+  static double throwAt(double pixelsPerSecond, double scale) =>
+      pixelsPerSecond * gain / scale;
+}

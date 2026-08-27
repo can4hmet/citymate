@@ -214,12 +214,11 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     final scale = _scale;
     final settled = framing.clamp(Offset(_fling.value, 0), scale).dx;
 
-    // **Stop when it has stopped.** A friction simulation decays
-    // exponentially and Flutter only calls it done when its velocity is
-    // under 1e-4 — which, from a real throw, is about eight seconds of
-    // ticking after the country has visibly come to rest, and eight seconds
-    // of frames nobody asked for. Half a pixel a second is stopped.
-    if ((_fling.velocity * scale).abs() < 0.5 || settled == _centreX) {
+    // **Stop when it has stopped.** See [CanvasDrag.stillness]: a friction
+    // simulation is only *done* long after the country has visibly come to
+    // rest, and every one of those frames is a frame nobody asked for.
+    if ((_fling.velocity * scale).abs() < CanvasDrag.stillness ||
+        settled == _centreX) {
       _fling.stop();
       return;
     }
@@ -255,9 +254,13 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     final framing = _framing;
     if (framing == null) return;
     final scale = _scale;
-    // Drag right, the country goes right, so the camera goes left.
+    // Drag right, the country goes right, so the camera goes left — and it
+    // goes a little further than the finger did. See [CanvasDrag.gain].
     _centreX = framing
-        .clamp(Offset(_centreX - details.delta.dx / scale, 0), scale)
+        .clamp(
+          Offset(_centreX - CanvasDrag.pan(details.delta.dx, scale), 0),
+          scale,
+        )
         .dx;
     _syncCamera();
   }
@@ -265,14 +268,18 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
   void _handleDragEnd(DragEndDetails details) {
     final framing = _framing;
     if (framing == null) return;
-    final velocity = -details.velocity.pixelsPerSecond.dx / _scale;
+    final velocity = -CanvasDrag.throwAt(
+      details.velocity.pixelsPerSecond.dx,
+      _scale,
+    );
     if (velocity.abs() < 1) return;
     unawaited(
       _fling.animateWith(
-        // 0.135 is Flutter's own scroll friction. A dragged atlas page that
-        // stops dead the instant a finger leaves it is the one thing that
-        // makes a hand-built canvas feel hand-built.
-        FrictionSimulation(0.135, _centreX, velocity),
+        // A country coasts. A page that stops dead the instant a finger
+        // leaves it is the one thing that makes a hand-built canvas feel
+        // hand-built — see [CanvasDrag.friction] for why this is looser
+        // than the number a scrollable list uses.
+        FrictionSimulation(CanvasDrag.friction, _centreX, velocity),
       ),
     );
   }

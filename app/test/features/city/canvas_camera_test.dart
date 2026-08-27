@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:citymate/features/city/domain/canvas_camera.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -201,6 +203,54 @@ void main() {
       expect(CanvasDescent.namesAt(0.5), 0);
       expect(CanvasDescent.bordersAt(0.5), greaterThan(0));
       expect(CanvasDescent.namesAt(1), 1);
+    });
+  });
+
+  group('the feel of a drag', () {
+    test('moves the country further than the finger', () {
+      // A one-to-one drag is right for a document and wrong for a country
+      // two and a half screens wide: it takes three full swipes to cross
+      // and each one stops dead.
+      expect(CanvasDrag.gain, greaterThan(1));
+      expect(CanvasDrag.pan(100, 1), greaterThan(100));
+    });
+
+    test('but not so far that the map outruns the hand', () {
+      // Past about 1.4 the shape you were aiming at is gone before you
+      // stop, which reads as slippery rather than light.
+      expect(CanvasDrag.gain, lessThanOrEqualTo(1.4));
+    });
+
+    test('scales the pan, so a drag covers the same ground at any zoom', () {
+      expect(
+        CanvasDrag.pan(100, 20),
+        closeTo(CanvasDrag.pan(100, 10) / 2, 1e-9),
+      );
+    });
+
+    test('throws with the same gain it drags with', () {
+      // Otherwise a flick would be slower than the drag that preceded it,
+      // and the country would appear to brake as the finger leaves.
+      expect(CanvasDrag.throwAt(600, 3), closeTo(CanvasDrag.pan(600, 3), 1e-9));
+    });
+
+    test('coasts further than a scrollable list would', () {
+      // The distance a friction simulation covers is its velocity over the
+      // natural log of its drag coefficient. Flutter's scroll physics uses
+      // 0.135; anything looser carries further.
+      const flutterScroll = 0.135;
+      expect(CanvasDrag.friction, greaterThan(flutterScroll));
+      expect(CanvasDrag.friction, lessThan(1));
+
+      double reach(double drag) => 1 / -math.log(drag);
+      expect(reach(CanvasDrag.friction), greaterThan(reach(flutterScroll)));
+    });
+
+    test('calls the glide over long before the simulation does', () {
+      // A friction simulation is only done at 1e-4 pixels a second, which
+      // is seconds of frames after the country has visibly stopped (§1.9).
+      expect(CanvasDrag.stillness, greaterThan(0));
+      expect(CanvasDrag.stillness, lessThan(4));
     });
   });
 }
