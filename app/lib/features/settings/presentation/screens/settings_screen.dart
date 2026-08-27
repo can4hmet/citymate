@@ -45,10 +45,6 @@ class SettingsScreen extends ConsumerWidget {
     final user = ref.watch(authControllerProvider).user;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // The route guard means a guest never gets here, so this is a
-    // belt-and-braces frame rather than a real state.
-    if (user == null) return const SizedBox.shrink();
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // The header is the brand gradient in both themes, so the glyphs over
       // it are light in both themes.
@@ -71,7 +67,10 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _AccountGroup(user: user),
+                  if (user == null)
+                    const _GuestGroup()
+                  else
+                    _AccountGroup(user: user),
                   const _Gap(),
                   const _PrivacyGroup(),
                   const _Gap(),
@@ -156,7 +155,9 @@ class _Gap extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({required this.user});
 
-  final AppUser user;
+  /// Null for a guest. The header still draws — this screen is mostly about
+  /// the device, and a visitor is entitled to all of it.
+  final AppUser? user;
 
   @override
   Widget build(BuildContext context) {
@@ -210,46 +211,141 @@ class _Header extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.space3),
-                  Row(
-                    children: [
-                      _Avatar(user: user, still: still),
-                      const SizedBox(width: AppSpacing.space2),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user.displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.headingLarge.copyWith(
-                                color: AppColors.onBrand,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              user.email ?? '—',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.onBrand.withValues(
-                                  alpha: 0.78,
+                  if (user case final signedIn?)
+                    Row(
+                      children: [
+                        _Avatar(user: signedIn, still: still),
+                        const SizedBox(width: AppSpacing.space2),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                signedIn.displayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.headingLarge.copyWith(
+                                  color: AppColors.onBrand,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: AppSpacing.space1),
-                            _AccountChip(type: user.accountType),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                signedIn.email ?? '—',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.onBrand.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.space1),
+                              _AccountChip(type: signedIn.accountType),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    )
+                  else
+                    const _GuestIdentity(),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Who the header says you are when nobody has said.
+///
+/// Not an empty avatar and a blank name. "Misafir" is a real answer, and
+/// the line under it says the one thing an account buys that a guest can
+/// feel the absence of — that what you write and save follows you.
+class _GuestIdentity extends StatelessWidget {
+  const _GuestIdentity();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.onBrand.withValues(alpha: 0.16),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.onBrand.withValues(alpha: 0.42),
+              width: 1.4,
+            ),
+          ),
+          child: const Icon(AppIcons.guest, size: 26, color: AppColors.onBrand),
+        ),
+        const SizedBox(width: AppSpacing.space2),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Misafir',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.headingLarge.copyWith(
+                  color: AppColors.onBrand,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Yorumlarınız ve favorileriniz bu cihazda kalır',
+                maxLines: 2,
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.onBrand.withValues(alpha: 0.78),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// What stands where the account group would be, for a visitor.
+///
+/// **An invitation, not a locked door.** Every row in the real account
+/// group is about something that only exists once there is an account, so
+/// showing them greyed out would be eight dead controls (§1.6). One row
+/// that says what an account is for, and takes you there, is the whole
+/// group's content for somebody who has not got one.
+class _GuestGroup extends StatelessWidget {
+  const _GuestGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    return SettingsGroup(
+      title: 'Hesap',
+      icon: AppIcons.person,
+      children: [
+        SettingsRow(
+          icon: AppIcons.person,
+          label: 'Giriş yapın',
+          subtitle:
+              'Yorumlarınız, favorileriniz ve randevularınız sizinle '
+              'taşınsın',
+          onTap: () => context.push(
+            AppRoutes.signInPathReturningTo(AppRoutes.settings),
+          ),
+        ),
+        SettingsRow(
+          icon: AppIcons.business,
+          label: 'İşletme hesabı başvurusu',
+          subtitle: 'İşletmenizi CityMate üzerinde yönetin',
+          onTap: () => _showBusinessApplication(context),
+        ),
+      ],
     );
   }
 }

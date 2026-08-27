@@ -5,6 +5,7 @@ import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/backdrop/grain_overlay.dart';
 import 'package:citymate/design_system/components/controls/brand_ring.dart';
+import 'package:citymate/design_system/components/controls/theme_toggle.dart';
 import 'package:citymate/design_system/components/feedback/app_empty_state.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -108,6 +109,23 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 
   void _clearSelection() => setState(() => _selected = null);
 
+  /// A tap on the sheet, where there is no province.
+  ///
+  /// It closes whatever is open — the card, the matches, the keyboard — and
+  /// does nothing at all when nothing is. §1.6 wants every control to
+  /// answer; the ground answering "never mind" is the other half of that.
+  void _handleEmptyTap() {
+    final focus = FocusManager.instance.primaryFocus;
+    final hadFocus = focus != null && focus.hasFocus;
+    if (_selected == null && _query.isEmpty && !hadFocus) return;
+    if (hadFocus) focus.unfocus();
+    setState(() {
+      _selected = null;
+      _query = '';
+      _search.clear();
+    });
+  }
+
   void _handleRowTap(Province province) {
     if (province.isOpen) {
       unawaited(_open(province));
@@ -199,6 +217,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
             selected: _selected,
             descend: !widget.inPortal,
             onProvinceTapped: _handleShapeTap,
+            onEmptyTap: _handleEmptyTap,
             // What floats over the map. The camera frames the country
             // inside what is left, because the first version framed it
             // inside the whole screen and put İstanbul and the Black Sea
@@ -384,6 +403,16 @@ class _TopBar extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.space1),
+          // The theme shortcut, beside the way in rather than buried three
+          // taps deep in Ayarlar → Görünüm. It is the setting people change
+          // most and the one that changes the whole screen, so it is worth
+          // a control on the rail.
+          //
+          // No ring on this one. Two lit edges side by side is two things
+          // shouting; the ring marks the door out of the screen, and this
+          // is a switch on it.
+          const ThemeToggle(),
+          const SizedBox(width: AppSpacing.half),
           // **The way in, in the corner it belongs in.** It used to sit
           // immediately after the title, which put the one control on this
           // rail in the middle of the rail, wherever the title happened to

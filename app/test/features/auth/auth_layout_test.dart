@@ -138,6 +138,10 @@ void main() {
     ),
     'phone sign-in': (location: AppRoutes.phoneSignIn, signedIn: false),
     'account': (location: AppRoutes.settings, signedIn: true),
+    // Open to guests now, and a guest sees a different header and a
+    // different first group — a state §1.6 wants checked in both themes and
+    // at both text sizes like any other.
+    'settings as a guest': (location: AppRoutes.settings, signedIn: false),
     'legal document': (
       location: AppRoutes.legalDocumentPath(LegalDocuments.kvkkId),
       signedIn: false,

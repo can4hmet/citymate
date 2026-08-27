@@ -44,6 +44,7 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
     required this.onProvinceTapped,
     this.selected,
     this.onReady,
+    this.onEmptyTap,
     this.obscured = EdgeInsets.zero,
     this.descend = true,
     super.key,
@@ -60,6 +61,13 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
 
   /// Called once the country is on screen.
   final VoidCallback? onReady;
+
+  /// Called when a tap lands on the sheet rather than on a province.
+  ///
+  /// The empty ground is the "outside" of everything floating over the map,
+  /// so a tap on it is how a card gets closed and a keyboard gets put away
+  /// — the same gesture people already use on every map they own.
+  final VoidCallback? onEmptyTap;
 
   /// How much of the canvas is covered by things floating over it — the rail
   /// above, the dock below. The country is framed inside what is left, not
@@ -116,6 +124,11 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
   double _centreX = 0;
   bool _started = false;
   bool _ready = false;
+
+  /// The palette the recordings were warmed for. A theme change makes
+  /// every one of them wrong, and the frame that notices is the frame that
+  /// would otherwise rebuild them.
+  ProvinceCanvasPalette? _warmedFor;
 
   ProvinceLabels? _labels;
   _LabelKey? _labelKey;
@@ -226,7 +239,12 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
       // After the frame: the callback usually lands in a `setState` on the
       // screen above, and a screen may not be marked dirty while it builds.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) widget.onReady?.call();
+        if (!mounted) return;
+        widget.onReady?.call();
+        // While the descent is still holding its opening frame — the first
+        // tenth of it does not move — is the cheapest moment in the whole
+        // sequence to spend ten milliseconds.
+        _warm();
       });
     }
   }
@@ -266,7 +284,10 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     // second chance, aiming at a small province lands on the sheet and the
     // screen appears not to have noticed (§1.6).
     slug ??= shapes.nearest(world, 22 / _camera.value.scale);
-    if (slug == null) return;
+    if (slug == null) {
+      widget.onEmptyTap?.call();
+      return;
+    }
     final province = widget.atlas.bySlug(slug);
     if (province != null) widget.onProvinceTapped(province);
   }
@@ -319,10 +340,62 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
       if (!mounted || _placedFor != key) return;
       final placer = _placer;
       if (placer == null) return;
-      placer.step(const Duration(milliseconds: 3));
+      // A millisemi-second, not three. In a debug build a frame is already
+      // most of its budget, and three more on top of it is a dropped frame
+      // — twenty of them in a row, landing over the second half of the
+      // descent, which is precisely where the stutter was.
+      placer.step(const Duration(milliseconds: 1, microseconds: 500));
       setState(() => _placed = placer.placed);
-      if (!placer.done) _scheduleSlice(key);
+      if (!placer.done) {
+        _scheduleSlice(key);
+        return;
+      }
+      _warmNames();
     });
+  }
+
+  /// Builds the two recordings before the frame that first draws them.
+  ///
+  /// **This is what the stutter at the end of the descent was.** The camera
+  /// lands, `detail` reaches one, and in that single frame the country
+  /// stopped being three hundred live path calls and became a `Picture` —
+  /// recorded right there, in the last frame of the animation. The names
+  /// did the same a moment later. Both are made in advance now: the country
+  /// while the opening frame is still being held, the names as soon as the
+  /// placer finishes, both well before anything asks to draw them.
+  void _warm() {
+    final framing = _framing;
+    final shapes = ref.read(provinceShapesProvider);
+    if (framing == null || shapes == null) return;
+    final palette = ProvinceCanvasPalette.of(Theme.of(context).brightness);
+    if (_warmedFor == palette) return;
+    _warmedFor = palette;
+    final scale = framing.restingScale();
+    _land.obtain(
+      Object.hash(palette, shapes, scale),
+      () => recordCountry(
+        shapes: shapes,
+        palette: palette,
+        stars: _stars ??= buildStarField(shapes.country.inflate(45)),
+        scale: scale,
+      ),
+    );
+  }
+
+  void _warmNames() {
+    final framing = _framing;
+    final labels = _labels;
+    if (framing == null || labels == null || _placed.isEmpty) return;
+    final scale = framing.restingScale();
+    _names.obtain(
+      Object.hash(labels, _placed, widget.selected?.slug, scale),
+      () => recordNames(
+        labels: labels,
+        placed: _placed,
+        selected: widget.selected?.slug,
+        scale: scale,
+      ),
+    );
   }
 
   @override
@@ -360,6 +433,15 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
             palette,
           );
           _ensurePlacement(shapes, labels, framing.restingScale());
+          // A theme change swaps every colour in both recordings. Rebuild
+          // them after this frame rather than inside the one that draws.
+          if (_warmedFor != palette) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              _warm();
+              _warmNames();
+            });
+          }
 
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -626,10 +708,174 @@ class _LandCache {
   ui.Picture? picture;
   Object? key;
 
+  /// The recording for [key], made by [build] the first time it is asked
+  /// for and kept until the key changes.
+  ui.Picture obtain(Object key, ui.Picture Function() build) {
+    final existing = picture;
+    if (existing != null && this.key == key) return existing;
+    picture?.dispose();
+    final made = build();
+    picture = made;
+    this.key = key;
+    return made;
+  }
+
   void dispose() {
     picture?.dispose();
     picture = null;
     key = null;
+  }
+}
+
+/// Records the finished country: its stars, its shadow, its provinces and
+/// its borders, in world space at [scale].
+///
+/// Top-level so the screen can make it *before* the frame that needs it.
+/// The descent ends by swapping three hundred live path calls for this one
+/// picture, and building it in that frame is a stutter exactly where the
+/// animation lands — see [_ProvinceCanvasState._warm].
+ui.Picture recordCountry({
+  required ProvinceShapes shapes,
+  required ProvinceCanvasPalette palette,
+  required List<Star> stars,
+  required double scale,
+}) {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  // No culling in the recording: it is drawn under a transform and Skia
+  // clips what falls off the glass far more cheaply than Dart can decide
+  // not to send it.
+  paintStars(canvas, palette, stars, scale, null);
+  paintCountry(canvas, shapes, palette, scale, 1, null);
+  return recorder.endRecording();
+}
+
+/// Records every name, in world space at [scale].
+ui.Picture recordNames({
+  required ProvinceLabels labels,
+  required List<PlacedLabel> placed,
+  required String? selected,
+  required double scale,
+}) {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  for (final label in placed) {
+    final painter = labels.painter(
+      label.slug,
+      label.step,
+      selected: label.slug == selected,
+    );
+    if (painter == null) continue;
+    canvas
+      ..save()
+      ..translate(label.world.dx, label.world.dy)
+      // Sized in screen pixels: type does not grow when the country does.
+      // Undoing the camera's scale here is what lets the whole layer live
+      // in one world-space recording.
+      ..scale(1 / scale);
+    painter.paint(
+      canvas,
+      Offset(-label.size.width / 2, -label.size.height / 2),
+    );
+    canvas.restore();
+  }
+  return recorder.endRecording();
+}
+
+/// The stars printed on the sheet.
+///
+/// They exist so that a map which can only be dragged shows the ground
+/// moving: the country sliding against an even fill reads as the country
+/// moving on its own, and against a field of points it reads as a sheet
+/// being pulled.
+///
+/// Drawn in world space but sized in screen pixels — the texture travels
+/// with the country without growing when it does — so they can go into the
+/// same recording the country does and cost nothing to drag.
+void paintStars(
+  Canvas canvas,
+  ProvinceCanvasPalette palette,
+  List<Star> stars,
+  double scale,
+  Rect? visible,
+) {
+  final core = Paint();
+  final glow = Paint();
+  for (final star in stars) {
+    if (visible != null && !visible.contains(star.at)) continue;
+    glow.color = palette.dustGlow.withValues(
+      alpha: palette.dustGlow.a * star.glow,
+    );
+    core.color = palette.dust.withValues(alpha: palette.dust.a * star.glow);
+    canvas
+      ..drawCircle(star.at, star.size * 1.5 / scale, glow)
+      ..save()
+      ..translate(star.at.dx, star.at.dy)
+      ..scale(star.size / scale)
+      ..drawPath(starGlyph, core)
+      ..restore();
+  }
+}
+
+/// Everything about the country that does not depend on the selection.
+///
+/// [visible] culls when it is given; a recording passes null.
+void paintCountry(
+  Canvas canvas,
+  ProvinceShapes shapes,
+  ProvinceCanvasPalette palette,
+  double scale,
+  double detail,
+  Rect? visible,
+) {
+  bool wanted(ProvinceShape shape) =>
+      visible == null || shape.bounds.overlaps(visible);
+
+  // The country's shadow, and it is a real one: the same geometry in a
+  // darker tone, pushed down and to the right. Every internal border is
+  // then covered by the province drawn on top of it, so all that survives
+  // is a soft edge along the coast — the country reading as a cut sheet
+  // lying on the sheet rather than a shape painted into it.
+  final shadow = Paint()
+    ..color = palette.shadow.withValues(alpha: 0.5)
+    ..style = PaintingStyle.fill;
+  canvas
+    ..save()
+    ..translate(1.5 / scale, 5 / scale);
+  for (final shape in shapes.byArea) {
+    if (wanted(shape)) canvas.drawPath(shape.path, shadow);
+  }
+  canvas.restore();
+
+  // **The country's own outline, and only its own.** Every province is
+  // stroked before any of them is filled: a stroke sits half inside its
+  // province and half outside, so along a shared border both halves end up
+  // under a fill and vanish, and the only stroke that survives is the outer
+  // half of the coast. That is what the opening frame needs — §4 asks for
+  // Turkey's own borders while the camera is still descending.
+  final coast = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.4 / scale
+    ..strokeJoin = StrokeJoin.round
+    ..color = palette.landEdge;
+  for (final shape in shapes.byArea) {
+    if (wanted(shape)) canvas.drawPath(shape.path, coast);
+  }
+
+  final land = Paint()..color = palette.land;
+  for (final shape in shapes.byArea) {
+    if (wanted(shape)) canvas.drawPath(shape.path, land);
+  }
+
+  if (detail > 0.01) {
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9 / scale
+      ..strokeJoin = StrokeJoin.round
+      ..color = palette.landEdge.withValues(alpha: detail);
+    for (final shape in shapes.byArea) {
+      if (wanted(shape)) canvas.drawPath(shape.path, edge);
+    }
   }
 }
 
@@ -675,8 +921,8 @@ class _LandPainter extends CustomPainter {
       // walked through the canvas bindings again, every frame.
       canvas.drawPicture(_recording(view.scale));
     } else {
-      _paintStars(canvas, view.scale, visible);
-      _paintCountry(canvas, view.scale, visible);
+      paintStars(canvas, palette, stars, view.scale, visible);
+      paintCountry(canvas, shapes, palette, view.scale, detail, visible);
     }
 
     final chosen = selected == null ? null : shapes.bySlug(selected!);
@@ -708,108 +954,15 @@ class _LandPainter extends CustomPainter {
   }
 
   /// The finished country, recorded once per palette and scale.
-  ui.Picture _recording(double scale) {
-    final key = Object.hash(palette, shapes, scale);
-    final existing = cache.picture;
-    if (existing != null && cache.key == key) return existing;
-
-    final recorder = ui.PictureRecorder();
-    // No culling in the recording: it is drawn under a transform and Skia
-    // clips what falls off the glass far more cheaply than Dart can decide
-    // not to send it.
-    final canvas = Canvas(recorder);
-    _paintStars(canvas, scale, null);
-    _paintCountry(canvas, scale, null);
-    cache.picture?.dispose();
-    cache
-      ..picture = recorder.endRecording()
-      ..key = key;
-    return cache.picture!;
-  }
-
-  /// Everything about the country that does not depend on the selection.
-  ///
-  /// [visible] culls when it is given; the recorded version passes null.
-  void _paintCountry(Canvas canvas, double scale, Rect? visible) {
-    bool wanted(ProvinceShape shape) =>
-        visible == null || shape.bounds.overlaps(visible);
-
-    // The country's shadow, and it is a real one: the same geometry in a
-    // darker tone, pushed down and to the right. Every internal border is
-    // then covered by the province drawn on top of it, so all that survives
-    // is a soft edge along the coast — the country reading as a cut sheet
-    // lying on the sheet rather than a shape painted into it.
-    final shadow = Paint()
-      ..color = palette.shadow.withValues(alpha: 0.5)
-      ..style = PaintingStyle.fill;
-    canvas
-      ..save()
-      ..translate(1.5 / scale, 5 / scale);
-    for (final shape in shapes.byArea) {
-      if (wanted(shape)) canvas.drawPath(shape.path, shadow);
-    }
-    canvas.restore();
-
-    // **The country's own outline, and only its own.** Every province is
-    // stroked before any of them is filled: a stroke sits half inside its
-    // province and half outside, so along a shared border both halves end
-    // up under a fill and vanish, and the only stroke that survives is the
-    // outer half of the coast. That is what the opening frame needs — §4
-    // asks for Turkey's own borders while the camera is still descending.
-    final coast = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4 / scale
-      ..strokeJoin = StrokeJoin.round
-      ..color = palette.landEdge;
-    for (final shape in shapes.byArea) {
-      if (wanted(shape)) canvas.drawPath(shape.path, coast);
-    }
-
-    final land = Paint()..color = palette.land;
-    for (final shape in shapes.byArea) {
-      if (wanted(shape)) canvas.drawPath(shape.path, land);
-    }
-
-    if (detail > 0.01) {
-      final edge = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9 / scale
-        ..strokeJoin = StrokeJoin.round
-        ..color = palette.landEdge.withValues(alpha: detail);
-      for (final shape in shapes.byArea) {
-        if (wanted(shape)) canvas.drawPath(shape.path, edge);
-      }
-    }
-  }
-
-  /// The stars printed on the sheet.
-  ///
-  /// They exist so that a map which can only be dragged shows the ground
-  /// moving: the country sliding against an even fill reads as the country
-  /// moving on its own, and against a field of points it reads as a sheet
-  /// being pulled.
-  ///
-  /// Drawn in world space but sized in screen pixels — the texture travels
-  /// with the country without growing when it does — so they can go into the
-  /// same recording the country does and cost nothing to drag.
-  void _paintStars(Canvas canvas, double scale, Rect? visible) {
-    final core = Paint();
-    final glow = Paint();
-    for (final star in stars) {
-      if (visible != null && !visible.contains(star.at)) continue;
-      glow.color = palette.dustGlow.withValues(
-        alpha: palette.dustGlow.a * star.glow,
-      );
-      core.color = palette.dust.withValues(alpha: palette.dust.a * star.glow);
-      canvas
-        ..drawCircle(star.at, star.size * 1.5 / scale, glow)
-        ..save()
-        ..translate(star.at.dx, star.at.dy)
-        ..scale(star.size / scale)
-        ..drawPath(starGlyph, core)
-        ..restore();
-    }
-  }
+  ui.Picture _recording(double scale) => cache.obtain(
+    Object.hash(palette, shapes, scale),
+    () => recordCountry(
+      shapes: shapes,
+      palette: palette,
+      stars: stars,
+      scale: scale,
+    ),
+  );
 
   @override
   bool shouldRepaint(_LandPainter old) =>
@@ -859,40 +1012,15 @@ class _LabelPainter extends CustomPainter {
       ..restore();
   }
 
-  ui.Picture _recording(double scale) {
-    final key = Object.hash(labels, placed, selected, scale);
-    final existing = cache.picture;
-    if (existing != null && cache.key == key) return existing;
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    for (final label in placed) {
-      final painter = labels.painter(
-        label.slug,
-        label.step,
-        selected: label.slug == selected,
-      );
-      if (painter == null) continue;
-      canvas
-        ..save()
-        ..translate(label.world.dx, label.world.dy)
-        // Sized in screen pixels: type does not grow when the country does.
-        // Undoing the camera's scale here is what lets the whole layer live
-        // in one world-space recording.
-        ..scale(1 / scale);
-      painter.paint(
-        canvas,
-        Offset(-label.size.width / 2, -label.size.height / 2),
-      );
-      canvas.restore();
-    }
-
-    cache.picture?.dispose();
-    cache
-      ..picture = recorder.endRecording()
-      ..key = key;
-    return cache.picture!;
-  }
+  ui.Picture _recording(double scale) => cache.obtain(
+    Object.hash(labels, placed, selected, scale),
+    () => recordNames(
+      labels: labels,
+      placed: placed,
+      selected: selected,
+      scale: scale,
+    ),
+  );
 
   @override
   bool shouldRepaint(_LabelPainter old) =>

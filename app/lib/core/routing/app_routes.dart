@@ -59,8 +59,14 @@ abstract final class AppRoutes {
   /// "settings" are the same thing under two names, and nobody can guess
   /// which of them holds the theme switch.
   ///
-  /// Requires an account. Guests reaching it are sent to [signIn] and
-  /// returned here afterwards.
+  /// **Open to guests.** It used to be guarded, and that made the one
+  /// button on the map a trapdoor: a visitor who tapped it to change the
+  /// theme, read the privacy policy or check what the app collects was
+  /// asked to sign in first. Most of this tree is about the device, not the
+  /// account — appearance, location, storage, language, accessibility, the
+  /// legal documents — and none of it needs to know who you are. The rows
+  /// that genuinely do are guarded individually and send you to sign-in
+  /// with a way back, which is the difference between a door and a wall.
   static const String settings = '/ayarlar';
 
   static const String legalDocument = '/hukuki/:documentId';
@@ -115,5 +121,5 @@ abstract final class AppRoutes {
   /// is the right default for this product: §1.11 says a visitor explores
   /// freely and is only stopped at the moment they try to review, book or
   /// favourite something.
-  static const Set<String> guarded = {settings, newPassword};
+  static const Set<String> guarded = {newPassword};
 }

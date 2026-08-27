@@ -63,8 +63,22 @@ void main() {
     test('are sent to sign-in when they open a screen that needs an account, '
         'carrying where they were going', () {
       expect(
+        _redirect(
+          state: const AuthState.guest(),
+          location: AppRoutes.newPassword,
+        ),
+        AppRoutes.signInPathReturningTo(AppRoutes.newPassword),
+      );
+    });
+
+    test('walk into settings, because most of it is about the device', () {
+      // It used to be guarded, and that made the one button on the map a
+      // trapdoor: a visitor who tapped it to change the theme or read the
+      // privacy policy was asked to sign in first. The rows that need an
+      // account are guarded one by one instead.
+      expect(
         _redirect(state: const AuthState.guest(), location: AppRoutes.settings),
-        AppRoutes.signInPathReturningTo(AppRoutes.settings),
+        isNull,
       );
     });
 
@@ -138,9 +152,9 @@ void main() {
       expect(
         _redirect(
           state: const AuthState.authenticated(_user),
-          location: AppRoutes.signInPathReturningTo(AppRoutes.settings),
+          location: AppRoutes.signInPathReturningTo(AppRoutes.newPassword),
         ),
-        AppRoutes.settings,
+        AppRoutes.newPassword,
       );
     });
 

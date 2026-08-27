@@ -27,6 +27,25 @@ class CityMateApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // **A tap on nothing puts the keyboard away, on every screen.**
+      // Flutter does not do this for you: a keyboard raised by a text field
+      // stays up until something takes the focus off it, so without this
+      // every form in the app has half its content under a keyboard the
+      // user has no obvious way to dismiss. Here rather than per screen,
+      // because the one place it is guaranteed to be forgotten is a screen
+      // added later.
+      //
+      // Translucent, so the tap still reaches whatever is underneath: a
+      // button deeper in the tree wins the arena and this never steals a
+      // press. It only ever fires for a tap nothing else wanted.
+      builder: (context, child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () {
+          final focus = FocusManager.instance.primaryFocus;
+          if (focus != null && focus.hasFocus) focus.unfocus();
+        },
+        child: child,
+      ),
     );
   }
 }

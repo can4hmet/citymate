@@ -14,9 +14,16 @@
          debug build worked. No plugin declares it for us, so it is declared
          here. Not a runtime permission — no prompt, granted at install. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Predictive back (Android 13+). Without this the system back
+         gesture cuts straight to the previous screen; with it, the drag
+         previews what is behind and can be abandoned halfway, which is the
+         Android half of what iOS gets from its edge swipe (see
+         core/routing/app_route_transitions.dart). Older versions ignore the
+         flag and keep the plain gesture. -->
     <application
         android:label="citymate"
         android:name="${applicationName}"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
