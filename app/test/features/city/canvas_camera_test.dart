@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:citymate/features/city/domain/canvas_camera.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -208,9 +206,8 @@ void main() {
 
   group('the feel of a drag', () {
     test('moves the country further than the finger', () {
-      // A one-to-one drag is right for a document and wrong for a country
-      // two and a half screens wide: it takes three full swipes to cross
-      // and each one stops dead.
+      // A strict one-to-one is right for a document and wrong for a country
+      // two and a half screens wide: it takes three full swipes to cross.
       expect(CanvasDrag.gain, greaterThan(1));
       expect(CanvasDrag.pan(100, 1), greaterThan(100));
     });
@@ -231,26 +228,52 @@ void main() {
     test('throws with the same gain it drags with', () {
       // Otherwise a flick would be slower than the drag that preceded it,
       // and the country would appear to brake as the finger leaves.
-      expect(CanvasDrag.throwAt(600, 3), closeTo(CanvasDrag.pan(600, 3), 1e-9));
+      expect(
+        CanvasDrag.throwAt(600).abs(),
+        closeTo(CanvasDrag.pan(600, 1), 1e-9),
+      );
     });
 
-    test('coasts further than a scrollable list would', () {
-      // The distance a friction simulation covers is its velocity over the
-      // natural log of its drag coefficient. Flutter's scroll physics uses
-      // 0.135; anything looser carries further.
-      const flutterScroll = 0.135;
-      expect(CanvasDrag.friction, greaterThan(flutterScroll));
-      expect(CanvasDrag.friction, lessThan(1));
+    test('throws against the drag, because scroll offsets run the other '
+        'way', () {
+      // A finger moving right pulls the country right, which walks the
+      // camera west — a decreasing scroll offset.
+      expect(CanvasDrag.throwAt(600), isNegative);
+      expect(CanvasDrag.throwAt(-600), isPositive);
+    });
+  });
 
-      double reach(double drag) => 1 / -math.log(drag);
-      expect(reach(CanvasDrag.friction), greaterThan(reach(flutterScroll)));
+  group('the pannable range', () {
+    test('is the same arithmetic the clamp uses', () {
+      // One source for "how far west and how far east", so a drag and a
+      // throw can never disagree about where the country ends.
+      final frame = framing();
+      final scale = frame.restingScale();
+      final range = frame.panRange(scale);
+
+      expect(
+        frame.clamp(Offset(country.left - 999, 0), scale).dx,
+        closeTo(range.min / scale, 1e-9),
+      );
+      expect(
+        frame.clamp(Offset(country.right + 999, 0), scale).dx,
+        closeTo(range.max / scale, 1e-9),
+      );
     });
 
-    test('calls the glide over long before the simulation does', () {
-      // A friction simulation is only done at 1e-4 pixels a second, which
-      // is seconds of frames after the country has visibly stopped (§1.9).
-      expect(CanvasDrag.stillness, greaterThan(0));
-      expect(CanvasDrag.stillness, lessThan(4));
+    test('is in scroll pixels, which is what a scroll physics wants', () {
+      // The camera lives in world units and a ballistic simulation lives in
+      // screen pixels; this is the one place the two meet.
+      final frame = framing();
+      final scale = frame.restingScale();
+      final range = frame.panRange(scale);
+      expect(range.max - range.min, greaterThan(frame.visible.width));
+    });
+
+    test('collapses when the country is narrower than the screen', () {
+      // Nothing to pan, so nothing to throw: the physics is never asked.
+      final frame = framing(viewport: const Size(4000, 900));
+      expect(frame.panRange(frame.openingScale()).isEmpty, isTrue);
     });
   });
 }

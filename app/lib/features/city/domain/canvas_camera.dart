@@ -189,11 +189,24 @@ class CanvasFraming {
   /// If the country is narrower than the screen there is nothing to pan and
   /// the centre is pinned.
   Offset clamp(Offset centre, double scale, {double bleed = 64}) {
-    final halfWidth = (visible.width / 2 - bleed) / scale;
-    final west = country.left + halfWidth;
-    final east = country.right - halfWidth;
-    final x = west >= east ? country.center.dx : centre.dx.clamp(west, east);
+    final range = panRange(scale, bleed: bleed);
+    final x = range.isEmpty
+        ? country.center.dx
+        : centre.dx.clamp(range.min / scale, range.max / scale);
     return Offset(x, country.center.dy);
+  }
+
+  /// How far the camera may travel, in scroll pixels.
+  ///
+  /// The same arithmetic [clamp] does, in the units a `ScrollPhysics` wants
+  /// — one source for "how far west and how far east", so a drag and a
+  /// throw can never disagree about where the country ends.
+  CanvasPanRange panRange(double scale, {double bleed = 64}) {
+    final halfWidth = (visible.width / 2 - bleed) / scale;
+    return CanvasPanRange(
+      min: (country.left + halfWidth) * scale,
+      max: (country.right - halfWidth) * scale,
+    );
   }
 
   @override
@@ -256,51 +269,62 @@ abstract final class CanvasDescent {
   static double namesAt(double t) => _names.transform(t);
 }
 
+/// The pannable range, in the scroll pixels a scroll physics understands.
+///
+/// A camera centre is a world coordinate and a scroll offset is a number of
+/// screen pixels; this is the one place the two are the same thing.
+@immutable
+class CanvasPanRange {
+  const CanvasPanRange({required this.min, required this.max});
+
+  /// The westmost and eastmost the camera may look, in screen pixels.
+  final double min;
+  final double max;
+
+  bool get isEmpty => max <= min;
+}
+
 /// How the country answers a finger.
 ///
-/// **The map moves further than the hand, and keeps going after it.** A
-/// one-to-one drag is correct for a document you are reading and wrong for
-/// a country you are travelling across: Turkey is two and a half screens
-/// wide at the resting scale, so an honest 1:1 means three full swipes to
-/// get from Edirne to Van, and each of them stops dead the instant the
-/// finger lifts. What that reads as is a heavy sheet being shoved. What it
-/// should read as is a carriage on a rail — it takes the push, it overruns
-/// a little, and it coasts.
+/// **It scrolls.** Not "it has momentum like scrolling" — it is driven by
+/// the platform's own `ScrollPhysics`, given the same metrics a list gives
+/// it, so a throw here decelerates on exactly the curve a throw anywhere
+/// else on the device does. Android clamps at the coast and glows; iOS
+/// carries past it and springs back. Neither is a number chosen in this
+/// file.
 ///
-/// Both numbers here are that one idea. Neither is Flutter's default,
-/// deliberately: a scrollable list wants 1:1 and a short glide because you
-/// are aiming at rows, and nobody is aiming at anything on this map.
+/// **This replaced a hand-rolled `FrictionSimulation` and the replacement
+/// is not a matter of taste.** The bespoke version needed its own friction
+/// constant, its own idea of when a glide had ended, and its own handling
+/// of what happens at the edge of the cage — and the stop condition was
+/// wrong in a way that killed nine throws in ten on their opening frame
+/// (see the tests). A scroll simulation knows when it is done, knows what
+/// the end of its extent means, and has been right on every phone for a
+/// decade.
+///
+/// One number is still ours: the gain, below.
 abstract final class CanvasDrag {
   const CanvasDrag._();
 
   /// How far the country travels for a given finger movement.
   ///
-  /// A quarter more than the hand. Enough to feel light under the finger,
-  /// not so much that the country outruns it and the map feels slippery —
-  /// past about 1.4 the shape you were aiming at is gone before you stop.
-  static const double gain = 1.25;
-
-  /// The friction the glide decays against.
+  /// A third more than the hand. Turkey is two and a half screens wide at
+  /// the resting scale, so a strict one-to-one means three full swipes to
+  /// cross it; more than about 1.4 and the shape you were aiming at is gone
+  /// before you stop, which reads as slippery rather than light.
   ///
-  /// Flutter's scroll physics uses 0.135. This is looser, so a throw
-  /// carries about half again as far: the distance a friction simulation
-  /// travels is its velocity over the natural log of this, and going from
-  /// 0.135 to 0.28 changes that divisor from 2.0 to 1.27.
-  static const double friction = 0.28;
-
-  /// Below this, in screen pixels a second, the glide has stopped.
-  ///
-  /// A friction simulation is only *done* at a velocity of 1e-4, which from
-  /// a real throw is several seconds of ticking after the country has
-  /// visibly come to rest — several seconds of frames nobody asked for
-  /// (§1.9).
-  static const double stillness = 1.5;
+  /// It applies to the throw as well as the drag, or a flick would be
+  /// slower than the drag before it and the country would appear to brake
+  /// as the finger leaves.
+  static const double gain = 1.35;
 
   /// The world distance a finger movement of [delta] screen pixels moves
   /// the camera at [scale].
   static double pan(double delta, double scale) => delta * gain / scale;
 
-  /// The world velocity a throw of [pixelsPerSecond] starts the glide at.
-  static double throwAt(double pixelsPerSecond, double scale) =>
-      pixelsPerSecond * gain / scale;
+  /// The scroll velocity a throw of [pixelsPerSecond] hands the physics.
+  ///
+  /// Negated: a finger moving right pulls the country right, which walks
+  /// the camera *west*, which is a decreasing scroll offset.
+  static double throwAt(double pixelsPerSecond) => -pixelsPerSecond * gain;
 }

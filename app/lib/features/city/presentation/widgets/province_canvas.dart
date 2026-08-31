@@ -12,7 +12,6 @@ import 'package:citymate/features/city/domain/canvas_camera.dart';
 import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/widgets/canvas_finish.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Turkey, drawn by Flutter on the app's own sheet.
@@ -208,22 +207,18 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     );
   }
 
+  /// One tick of the glide.
+  ///
+  /// The simulation runs in scroll pixels, the camera in world units, and
+  /// that division is the only thing this has left to do — the physics
+  /// decides where the throw goes, where it stops, and what the end of the
+  /// country means. `animateWith` ends the ticker when the simulation is
+  /// done, so there is no frame here that nobody asked for (§1.9).
   void _handleFling() {
     final framing = _framing;
     if (framing == null) return;
     final scale = _scale;
-    final settled = framing.clamp(Offset(_fling.value, 0), scale).dx;
-
-    // **Stop when it has stopped.** See [CanvasDrag.stillness]: a friction
-    // simulation is only *done* long after the country has visibly come to
-    // rest, and every one of those frames is a frame nobody asked for.
-    if ((_fling.velocity * scale).abs() < CanvasDrag.stillness ||
-        settled == _centreX) {
-      _fling.stop();
-      return;
-    }
-
-    _centreX = settled;
+    _centreX = framing.clamp(Offset(_fling.value / scale, 0), scale).dx;
     _syncCamera();
   }
 
@@ -265,23 +260,48 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     _syncCamera();
   }
 
+  /// Hands the throw to the platform's scroll physics.
+  ///
+  /// **The whole point of doing it this way.** The version before this ran
+  /// its own `FrictionSimulation` with its own drag constant and its own
+  /// test for when the glide had ended — and the test was wrong in a way
+  /// that could only show up on a device: a friction simulation starts *at*
+  /// the position it is handed, so on the very first tick the camera had
+  /// not moved yet, the "have we been pinned against the cage?" check saw
+  /// no movement and said yes, and the coast was cancelled before it began.
+  /// It survived only when a frame happened to land late enough for two
+  /// doubles to differ, which is what "one throw in ten glides" was.
+  ///
+  /// A scroll simulation has none of those parts to get wrong. It knows its
+  /// own extent, so the cage is the physics' business rather than ours; it
+  /// knows when it is done, so nothing has to guess; and it is the one the
+  /// rest of the device already uses, so a flick here decelerates exactly
+  /// like a flick anywhere else.
   void _handleDragEnd(DragEndDetails details) {
     final framing = _framing;
     if (framing == null) return;
-    final velocity = -CanvasDrag.throwAt(
-      details.velocity.pixelsPerSecond.dx,
-      _scale,
+    final scale = _scale;
+    final range = framing.panRange(scale);
+    if (range.isEmpty) return;
+
+    final physics = ScrollConfiguration.of(context).getScrollPhysics(context);
+    final metrics = FixedScrollMetrics(
+      minScrollExtent: range.min,
+      maxScrollExtent: range.max,
+      pixels: _centreX * scale,
+      viewportDimension: framing.visible.width,
+      axisDirection: AxisDirection.right,
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
     );
-    if (velocity.abs() < 1) return;
-    unawaited(
-      _fling.animateWith(
-        // A country coasts. A page that stops dead the instant a finger
-        // leaves it is the one thing that makes a hand-built canvas feel
-        // hand-built — see [CanvasDrag.friction] for why this is looser
-        // than the number a scrollable list uses.
-        FrictionSimulation(CanvasDrag.friction, _centreX, velocity),
-      ),
+
+    final simulation = physics.createBallisticSimulation(
+      metrics,
+      CanvasDrag.throwAt(details.velocity.pixelsPerSecond.dx),
     );
+    // Null when there is nothing to settle: too slow to be a throw, and
+    // already inside its extent.
+    if (simulation == null) return;
+    unawaited(_fling.animateWith(simulation));
   }
 
   void _handleTapUp(TapUpDetails details, ProvinceShapes shapes) {
