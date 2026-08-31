@@ -157,13 +157,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 child: AnimatedBuilder(
                   animation: _sequence,
                   builder: (context, child) {
-                    // The dot swallows the lockup rather than the lockup
-                    // getting out of its way: it holds still and stops
-                    // being visible at the moment the disc covers it.
+                    // Gone before the disc starts growing, not during it.
+                    // The lockup's own dot is flat paint at the same spot
+                    // the portal opens from; fading it out while the
+                    // portal grew (the previous window, 0.50–0.66, inside
+                    // the portal's own 0.46–1 growth) let the two overlap
+                    // and the flat dot read as lingering inside the live
+                    // one. Finishing the fade by 0.46 means there is
+                    // nothing left to swallow by the time the portal
+                    // moves.
                     final t = _sequence.value;
                     return Opacity(
                       opacity:
-                          1 - Curves.easeIn.transform(_curve(t, 0.50, 0.66)),
+                          1 - Curves.easeIn.transform(_curve(t, 0.30, 0.46)),
                       // The lockup is the only thing on this screen at
                       // first, so its label has to survive the fade — a
                       // fully transparent Opacity drops semantics by

@@ -9,6 +9,7 @@ import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/slide_autoplay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -353,8 +354,38 @@ class _PlacesMapState extends State<_PlacesMap> {
 
   int _selected = 0;
 
+  /// Walks the pins once on arrival — see [SlideAutoplay] — so the slide
+  /// demonstrates that it is tappable instead of waiting to be found.
+  late final _autoplay = SlideAutoplay(
+    itemCount: _places.length,
+    onStep: (index) => setState(() => _selected = index),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.active) _autoplay.start(reducedMotion: context.reducedMotion);
+  }
+
+  @override
+  void didUpdateWidget(_PlacesMap old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      _autoplay.start(reducedMotion: context.reducedMotion);
+    } else if (!widget.active && old.active) {
+      _autoplay.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoplay.dispose();
+    super.dispose();
+  }
+
   void _select(int index) {
     if (_selected == index) return;
+    _autoplay.stop();
     unawaited(HapticFeedback.selectionClick());
     setState(() => _selected = index);
   }
@@ -750,8 +781,39 @@ class _NetworkMapState extends State<_NetworkMap> {
 
   int _selected = 0;
 
+  /// Walks the three routes once on arrival — see [SlideAutoplay] and its
+  /// twin on [_PlacesMapState] — so the badges demonstrate themselves
+  /// before anyone is asked to tap one.
+  late final _autoplay = SlideAutoplay(
+    itemCount: _routes.length,
+    onStep: (index) => setState(() => _selected = index),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.active) _autoplay.start(reducedMotion: context.reducedMotion);
+  }
+
+  @override
+  void didUpdateWidget(_NetworkMap old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      _autoplay.start(reducedMotion: context.reducedMotion);
+    } else if (!widget.active && old.active) {
+      _autoplay.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoplay.dispose();
+    super.dispose();
+  }
+
   void _select(int index) {
     if (_selected == index) return;
+    _autoplay.stop();
     unawaited(HapticFeedback.selectionClick());
     setState(() => _selected = index);
   }

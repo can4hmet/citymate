@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/surfaces/glass_surface.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
@@ -19,6 +20,7 @@ import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.
 import 'package:citymate/features/onboarding/presentation/widgets/slide_artwork.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/theme_preview_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -686,26 +688,36 @@ class _IntroPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _StepBody(
-      title: slide.title,
-      body: slide.body,
-      children: [
-        // Expanded, not a fixed height: the city is what absorbs the
-        // difference between a short phone and a tall one, so no screen
-        // ends in a band of empty page.
-        Expanded(
-          // **One drawing per slide, and no two built the same way** — a
-          // map plane, a line schematic, a download ring. Two earlier
-          // versions shared one shape across all three (first a photograph
-          // of a plan, then a stack of the app's own cards) and both made
-          // the three slides read as one screen whose contents changed.
-          // See SlideArtwork.
-          child: Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.space2),
-            child: SlideArtwork(story: story, active: active),
+    // Clipped to this page's own box. SlideArtwork deliberately bleeds its
+    // drawing out to the screen edge (see _Bleed), and that edge is
+    // supposed to be *this page's* edge — but a PageView does not clip one
+    // page's paint from its neighbour's, only the viewport as a whole. Mid
+    // swipe, with this page's box no longer flush with the screen, the
+    // same bled content could paint past its own boundary and into the
+    // page arriving beside it. This ClipRect is that boundary, drawn
+    // explicitly rather than assumed.
+    return ClipRect(
+      child: _StepBody(
+        title: slide.title,
+        body: slide.body,
+        children: [
+          // Expanded, not a fixed height: the city is what absorbs the
+          // difference between a short phone and a tall one, so no screen
+          // ends in a band of empty page.
+          Expanded(
+            // **One drawing per slide, and no two built the same way** — a
+            // map plane, a line schematic, a download ring. Two earlier
+            // versions shared one shape across all three (first a
+            // photograph of a plan, then a stack of the app's own cards)
+            // and both made the three slides read as one screen whose
+            // contents changed. See SlideArtwork.
+            child: Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.space2),
+              child: SlideArtwork(story: story, active: active),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -878,36 +890,52 @@ class _PremiumPage extends StatelessWidget {
     // sentence and a short payload, and this one is a paywall: it has to
     // carry a crest, a comparison, two prices and the terms, in the order
     // someone deciding whether to pay reads them. Forcing it into the
-    // shared shape is what produced the previous version — a display
-    // title with six lines drifting in the middle of an empty screen.
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          // The bottom pad is what keeps the last plan card from sitting
-          // under the pinned button when the page does scroll.
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.space3,
-            AppSpacing.space1,
-            AppSpacing.space3,
-            AppSpacing.space2,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    PremiumCrest(),
-                    SizedBox(height: AppSpacing.space2),
-                    PremiumComparison(),
-                  ],
-                ),
+    // shared shape is what produced an earlier version — a display title
+    // with six lines drifting in the middle of an empty screen.
+    //
+    // **Scaled to the space, not scrolled past it.** The crest and the
+    // eleven-row comparison used to sit in a CustomScrollView, and on a
+    // normal phone that space is shorter than the two together — the
+    // table's last rows sat under the fold, unreachable without scrolling
+    // a paywall whose price and button were already fixed below it. A
+    // scrollbar on a table that is supposed to be read whole, on the one
+    // screen where the price must never be the thing that got cut, is
+    // exactly what §1.6 calls unfinished. FittedBox measures this block
+    // at its natural size and only shrinks it — never grows it past that
+    // size — by whatever the current device's leftover height actually
+    // is, so the same code lands unscaled on a tall phone and slightly
+    // smaller on a short one, instead of one fixed size guessed for
+    // "iPhone" and wrong everywhere else.
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.space3,
+        AppSpacing.space1,
+        AppSpacing.space3,
+        AppSpacing.space2,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth < 460
+              ? constraints.maxWidth
+              : 460.0;
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: width,
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PremiumCrest(),
+                  SizedBox(height: AppSpacing.space2),
+                  PremiumComparison(),
+                ],
               ),
             ),
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 }
@@ -951,6 +979,17 @@ class _ChoicePage extends StatelessWidget {
 /// and on a 390×844 phone the page stopped fitting: the primary button
 /// went below the fold, which on the screen whose entire job is to get
 /// that button pressed is a worse failure than under-explaining.
+///
+/// **On its own glass panel, not loose on the ground.** Three plain rows
+/// with a bare icon and a hairline between them read as an afterthought —
+/// especially next to the brand signature above, which is the one thing
+/// on the page with any weight. A single panel gives the list an edge and
+/// a shadow of its own, and each icon sits in a tinted chip rather than
+/// floating unbacked, so the row reads as a fact about the product rather
+/// than a caption under it. Not a second gradient (§10 allows one per
+/// screen, and the primary button below already spends it) — a flat tint
+/// of the brand colour does the same job of marking "this belongs to the
+/// app" without spending it twice.
 class _AccountBenefits extends StatelessWidget {
   const _AccountBenefits();
 
@@ -960,42 +999,66 @@ class _AccountBenefits extends StatelessWidget {
     (AppIcons.notification, 'Randevularınızı takip edersiniz'),
   ];
 
-  /// A hairline between rows rather than a tile behind each icon.
-  ///
-  /// Three tinted squares stacked down the page read as three buttons
-  /// waiting to be pressed, on the one screen where the actual buttons
-  /// are directly underneath them. Rules make the same three lines read
-  /// as what they are: a short list of what an account keeps.
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final reduced = context.reducedMotion;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (index, (icon, title)) in _items.indexed) ...[
-          if (index > 0)
-            Container(
-              height: 1,
-              margin: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
-              color: colors.hairline,
-            ),
-          Row(
-            children: [
-              Icon(icon, size: 18, color: colors.brand),
-              const SizedBox(width: AppSpacing.space2 - 2),
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppTextStyles.body.copyWith(color: colors.textPrimary),
+    return GlassSurface(
+      borderRadius: AppRadii.cardLarge,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.space2,
+        vertical: AppSpacing.space1 + 6,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, (icon, title)) in _items.indexed) ...[
+            if (index > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: AppSpacing.half + 2,
                 ),
+                child: Container(height: 1, color: colors.hairline),
               ),
-            ],
-          ),
+            Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.brand.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(AppRadii.small),
+                      ),
+                      child: Icon(icon, size: 17, color: colors.brand),
+                    ),
+                    const SizedBox(width: AppSpacing.space1 + 4),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: AppTextStyles.body.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                )
+                // One after another rather than together, so the list
+                // reads as being told rather than dumped on screen at
+                // once — the same reasoning the slides' own lists follow
+                // (§1.5).
+                .animate(delay: Duration(milliseconds: 110 * index))
+                .fadeIn(duration: reduced ? Duration.zero : 360.ms)
+                .slideX(
+                  begin: reduced ? 0 : 0.06,
+                  duration: reduced ? Duration.zero : 360.ms,
+                  curve: Curves.easeOutCubic,
+                ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -1012,6 +1075,16 @@ class _AccountBenefits extends StatelessWidget {
 /// No wordmark: the heading is doing the talking, and the mark is
 /// recognisable on its own.
 ///
+/// **Sitting on its own light, not floating in bare ground.** A flat mark
+/// dropped in the middle of an otherwise empty page is the "her şey
+/// ortalanmış" arrangement §1.2 rules out — it reads as a placeholder
+/// rather than as the page's one deliberate object. A soft halo of the
+/// brand colour behind it and a glass ring around it give it a place to
+/// sit rather than a coordinate to float at. The halo is a plain radial
+/// fade of one colour, not the signature three-stop gradient (§10 spends
+/// that once per screen, and the primary button below already does), so
+/// it reads as light rather than as a second brand mark.
+///
 /// Which file depends on the ground (§10). The pin in the full-colour mark
 /// is negative space, so on the dark theme's ground the hole fills in and
 /// the pin vanishes; there the silhouette is used and painted in the
@@ -1023,27 +1096,61 @@ class _BrandSignature extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final reduced = context.reducedMotion;
 
-    const mark = Image(
-      image: AssetImage('assets/brand/mark.png'),
-      height: 76,
-      semanticLabel: 'CityMate',
-    );
+    final mark = dark
+        ? ColorFiltered(
+            colorFilter: ColorFilter.mode(colors.textPrimary, BlendMode.srcIn),
+            child: const Image(
+              image: AssetImage('assets/brand/mark_mono.png'),
+              height: 60,
+              semanticLabel: 'CityMate',
+            ),
+          )
+        : const Image(
+            image: AssetImage('assets/brand/mark.png'),
+            height: 60,
+            semanticLabel: 'CityMate',
+          );
 
     return Center(
-      child: dark
-          ? ColorFiltered(
-              colorFilter: ColorFilter.mode(
-                colors.textPrimary,
-                BlendMode.srcIn,
+      child: Container(
+        width: 172,
+        height: 172,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [
+              colors.brand.withValues(alpha: dark ? 0.24 : 0.14),
+              colors.brand.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: Container(
+          width: 124,
+          height: 124,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: colors.surface.withValues(alpha: dark ? 0.55 : 0.75),
+            border: Border.all(color: colors.hairline),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.gradientBottom.withValues(alpha: 0.18),
+                blurRadius: 28,
+                offset: const Offset(0, 12),
               ),
-              child: const Image(
-                image: AssetImage('assets/brand/mark_mono.png'),
-                height: 76,
-                semanticLabel: 'CityMate',
-              ),
-            )
-          : mark,
+            ],
+          ),
+          child: mark,
+        ),
+      ),
+    ).animate().fadeIn(duration: reduced ? Duration.zero : 460.ms).scale(
+      begin: Offset(reduced ? 1 : 0.82, reduced ? 1 : 0.82),
+      end: const Offset(1, 1),
+      duration: reduced ? Duration.zero : 560.ms,
+      curve: Curves.easeOutBack,
     );
   }
 }
