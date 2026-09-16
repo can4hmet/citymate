@@ -95,6 +95,12 @@ class ProvinceCanvas extends ConsumerStatefulWidget {
 class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
     with TickerProviderStateMixin {
   /// The opening descent: the whole country, then the scale it works at.
+  ///
+  /// **Deliberately not stopped by a touch.** A finger landing mid-descent
+  /// only ever cancels [_fling] (see the `Listener` in [build]); parking the
+  /// camera at whatever scale the descent happened to be at would leave it
+  /// somewhere [_ensurePlacement] never laid names out for, and the labels
+  /// would overlap until the descent's own scale caught back up.
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: CanvasDescent.duration,
@@ -470,65 +476,81 @@ class _ProvinceCanvasState extends ConsumerState<ProvinceCanvas>
             });
           }
 
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => _handleTapUp(details, shapes),
-            onHorizontalDragStart: _handleDragStart,
-            onHorizontalDragUpdate: _handleDragUpdate,
-            onHorizontalDragEnd: _handleDragEnd,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                sky,
-                AnimatedBuilder(
-                  animation: _intro,
-                  builder: (context, _) => CustomPaint(
-                    painter: _LandPainter(
-                      repaint: _camera,
-                      camera: _camera,
-                      shapes: shapes,
-                      palette: palette,
-                      cache: _land,
-                      stars: _stars ??= buildStarField(
-                        shapes.country.inflate(45),
-                      ),
-                      selected: widget.selected?.slug,
-                      detail: CanvasDescent.bordersAt(_intro.value),
-                    ),
-                    size: Size.infinite,
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: _intro,
-                  builder: (context, _) {
-                    final opacity = CanvasDescent.namesAt(_intro.value);
-                    if (opacity <= 0.01 || _placed.isEmpty) {
-                      return const SizedBox.shrink();
-                    }
-                    return Opacity(
-                      opacity: opacity,
-                      child: CustomPaint(
-                        painter: _LabelPainter(
-                          repaint: _camera,
-                          camera: _camera,
-                          labels: labels,
-                          placed: _placed,
-                          selected: widget.selected?.slug,
-                          cache: _names,
+          return Listener(
+            // A `HorizontalDragGestureRecognizer` does not call `onStart`
+            // until the pointer has moved past touch-slop *and* won the
+            // arena — so a bare touch on a gliding map, with no drag after
+            // it, would never reach `_handleDragStart` and the fling would
+            // keep carrying the camera under the finger. `onPointerDown`
+            // fires during hit-test dispatch, ahead of every recognizer, so
+            // it is the one place guaranteed to run before either a tap or
+            // a drag is decided — which also matters for correctness, not
+            // only feel: `_handleTapUp` hit-tests `_camera.value` at
+            // tap-resolution time, so a tap on a still-gliding map can
+            // otherwise resolve against a province it was never over.
+            onPointerDown: (_) {
+              if (_fling.isAnimating) _fling.stop();
+            },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) => _handleTapUp(details, shapes),
+              onHorizontalDragStart: _handleDragStart,
+              onHorizontalDragUpdate: _handleDragUpdate,
+              onHorizontalDragEnd: _handleDragEnd,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  sky,
+                  AnimatedBuilder(
+                    animation: _intro,
+                    builder: (context, _) => CustomPaint(
+                      painter: _LandPainter(
+                        repaint: _camera,
+                        camera: _camera,
+                        shapes: shapes,
+                        palette: palette,
+                        cache: _land,
+                        stars: _stars ??= buildStarField(
+                          shapes.country.inflate(45),
                         ),
-                        size: Size.infinite,
+                        selected: widget.selected?.slug,
+                        detail: CanvasDescent.bordersAt(_intro.value),
                       ),
-                    );
-                  },
-                ),
-                Positioned.fill(
-                  child: CanvasFinish(
-                    ground: palette.ground,
-                    topBand: widget.obscured.top + 40,
-                    bottomBand: widget.obscured.bottom + 40,
+                      size: Size.infinite,
+                    ),
                   ),
-                ),
-              ],
+                  AnimatedBuilder(
+                    animation: _intro,
+                    builder: (context, _) {
+                      final opacity = CanvasDescent.namesAt(_intro.value);
+                      if (opacity <= 0.01 || _placed.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Opacity(
+                        opacity: opacity,
+                        child: CustomPaint(
+                          painter: _LabelPainter(
+                            repaint: _camera,
+                            camera: _camera,
+                            labels: labels,
+                            placed: _placed,
+                            selected: widget.selected?.slug,
+                            cache: _names,
+                          ),
+                          size: Size.infinite,
+                        ),
+                      );
+                    },
+                  ),
+                  Positioned.fill(
+                    child: CanvasFinish(
+                      ground: palette.ground,
+                      topBand: widget.obscured.top + 40,
+                      bottomBand: widget.obscured.bottom + 40,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
+import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/map/data/map_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -238,10 +239,18 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
       // the notices this product owes, and it carries that without taking a
       // corner of the map permanently.
       compassEnabled: false,
-      attributionButtonPosition: AttributionButtonPosition.topLeft,
-      attributionButtonMargins: spec.showAttribution
-          ? null
-          : const Point<num>(-4000, -4000),
+      // Left at the plugin's own default corner (bottomRight) rather than
+      // pinned to topLeft, which used to sit directly under the rail's
+      // glass pill — attribution and a control overlapping in the one
+      // corner neither should share (§12 wants the credit legible, not
+      // fighting a control for space). Margins still need setting: the
+      // default sits flush against the edge, under the home indicator.
+      attributionButtonMargins: !spec.showAttribution
+          ? const Point<num>(-4000, -4000)
+          : Point<num>(
+              AppSpacing.space1,
+              MediaQuery.paddingOf(context).bottom + AppSpacing.space1,
+            ),
       foregroundLoadColor: spec.loadColour ?? Colors.transparent,
       // The map is not a compass and not a flight simulator. Rotation and
       // tilt make a city harder to read and give a user two more ways to get

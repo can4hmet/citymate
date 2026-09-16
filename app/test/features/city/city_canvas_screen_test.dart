@@ -290,6 +290,120 @@ void main() {
     });
   });
 
+  group('touch cancels a gliding map', () {
+    testWidgets(
+      'a pointer landing on the canvas stops a fling before it decides a '
+      'tap',
+      (tester) async {
+        await pumpPicker(tester);
+        final baseline = tester.binding.transientCallbackCount;
+
+        // A throw hands the camera to a ballistic simulation, which keeps
+        // ticking on its own until it either settles or is told to stop.
+        await tester.fling(
+          find.byType(ProvinceCanvas),
+          const Offset(-300, 0),
+          1000,
+        );
+        await tester.pump();
+        expect(
+          tester.binding.transientCallbackCount,
+          greaterThan(baseline),
+          reason: 'the fling should still be gliding',
+        );
+
+        // A bare touch — down, no move — must not wait for a drag to be
+        // recognised before it cancels the glide, or a tap on a still-moving
+        // map hit-tests the wrong frame.
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(ProvinceCanvas)),
+        );
+        await tester.pump();
+        expect(
+          tester.binding.transientCallbackCount,
+          baseline,
+          reason: 'a bare pointer-down should have stopped the glide',
+        );
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  group('dismissing a selection', () {
+    testWidgets(
+      'collapses the card before the search pill returns, not together',
+      (tester) async {
+        await pumpPicker(tester);
+        tapProvince(tester, 'mersin');
+        await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsNothing);
+
+        await tester.tap(find.bySemanticsLabel('Kapat'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // The card is still on its way out...
+        expect(find.text('Mersin'), findsOneWidget);
+        // ...and the controls have not started to grow back — the two
+        // never move in the same frame.
+        expect(find.byType(SizeTransition), findsOneWidget);
+        expect(tester.getSize(find.byType(SizeTransition)).height, 0);
+
+        await tester.pumpAndSettle();
+        expect(find.text('Mersin'), findsNothing);
+        expect(
+          tester.getSize(find.byType(SizeTransition)).height,
+          greaterThan(0),
+        );
+      },
+    );
+
+    testWidgets(
+      'the outgoing card keeps fading out even when a different province '
+      'is picked before it finishes',
+      (tester) async {
+        // A card mid-exit must never be handed back to a later, unrelated
+        // selection's animation — it has to keep counting down on its own.
+        await pumpPicker(tester);
+        tapProvince(tester, 'mersin');
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.bySemanticsLabel('Kapat'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 60));
+
+        double opacityOfCardShowing(String text) {
+          final finder = find
+              .ancestor(
+                of: find.text(text),
+                matching: find.byType(FadeTransition),
+              )
+              .first;
+          return tester.widget<FadeTransition>(finder).opacity.value;
+        }
+
+        final beforeReselect = opacityOfCardShowing('Mersin');
+
+        // A different province, chosen while Mersin's card is still on its
+        // way out.
+        tapProvince(tester, 'adana');
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+
+        final afterReselect = opacityOfCardShowing('Mersin');
+        expect(
+          afterReselect,
+          lessThanOrEqualTo(beforeReselect),
+          reason:
+              "Mersin's card is exiting on its own timeline; picking a "
+              'different province must not brighten it back up.',
+        );
+      },
+    );
+  });
+
   group('layout', () {
     for (final (label, size) in [
       ('a small phone', const Size(320, 568)),

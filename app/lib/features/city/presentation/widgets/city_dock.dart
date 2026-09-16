@@ -16,6 +16,16 @@ import 'package:citymate/features/city/presentation/widgets/province_result_list
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// The clock behind a select/dismiss's two beats — see
+/// `_CityDockState._stage`.
+const Duration _kDockStageDuration = Duration(milliseconds: 420);
+
+/// Where the controls row's collapse/expand interval ends, as a fraction of
+/// `_kDockStageDuration`. `_Rise`'s own card-content duration is derived
+/// from the remainder of this clock (see `_Rise._duration`), so the two can
+/// never drift out of sync — editing one edits both.
+const double _kDockControlsBreakpoint = 0.42;
+
 /// Everything at the foot of the picker: the field you type in, the matches
 /// it finds, and the card a tap on the map opens.
 ///
@@ -80,9 +90,55 @@ class CityDock extends StatefulWidget {
   State<CityDock> createState() => _CityDockState();
 }
 
-class _CityDockState extends State<CityDock> {
+class _CityDockState extends State<CityDock>
+    with SingleTickerProviderStateMixin {
   final FocusNode _focus = FocusNode();
   bool _focused = false;
+
+  /// The clock behind the controls row's own half of a select/dismiss.
+  ///
+  /// **0 is controls shown, 1 is controls collapsed.** The version before
+  /// this ran the controls row's arrival as an instant insert against the
+  /// card's own independent 260/220ms fade — two timelines, one of them zero
+  /// milliseconds long, racing every time a province was chosen or
+  /// dismissed. A province the height of the controls row would shove the
+  /// still-fading card up the screen for a few frames, because the controls
+  /// row is what the bottom-anchored [Column] grows *from*.
+  ///
+  /// **This does not also drive the card.** An earlier version wrapped the
+  /// selection card in a second `Animation` derived from this same
+  /// controller, so that the card's own rise would wait for the controls to
+  /// finish collapsing first. That broke the moment a dismiss was
+  /// interrupted by picking a *different* province before it finished:
+  /// redirecting this controller for the new selection also redirected the
+  /// still-exiting card's opacity, and a card already fading out would
+  /// visibly brighten again mid-fade. [_Rise]'s own switcher already gives
+  /// every card its own, independent, never-redirected fade — this
+  /// controller only has to keep the controls row honest, and
+  /// [_Rise._duration] is derived from the same clock so the two still
+  /// finish in step (see that field).
+  late final AnimationController _stage = AnimationController(
+    vsync: this,
+    duration: _kDockStageDuration,
+    value: widget.selected == null ? 0 : 1,
+  );
+
+  /// How far the controls row has collapsed: 0 shown, 1 hidden. The whole
+  /// first [_kDockControlsBreakpoint] of [_stage], so it always finishes
+  /// well before a card's own (separately timed) arrival is due.
+  late final Animation<double> _controlsAnim = CurvedAnimation(
+    parent: _stage,
+    curve: const Interval(
+      0,
+      _kDockControlsBreakpoint,
+      curve: Curves.easeOutCubic,
+    ),
+    reverseCurve: const Interval(
+      0,
+      _kDockControlsBreakpoint,
+      curve: Curves.easeInCubic,
+    ),
+  );
 
   @override
   void initState() {
@@ -96,10 +152,26 @@ class _CityDockState extends State<CityDock> {
   }
 
   @override
+  void didUpdateWidget(CityDock oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final wasChosen = oldWidget.selected != null;
+    final isChosen = widget.selected != null;
+    if (wasChosen == isChosen) return;
+    if (context.reducedMotion) {
+      _stage.value = isChosen ? 1 : 0;
+    } else if (isChosen) {
+      unawaited(_stage.forward());
+    } else {
+      unawaited(_stage.reverse());
+    }
+  }
+
+  @override
   void dispose() {
     _focus
       ..removeListener(_handleFocus)
       ..dispose();
+    _stage.dispose();
     super.dispose();
   }
 
@@ -112,7 +184,11 @@ class _CityDockState extends State<CityDock> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // The card: the one thing on this dock that comes and goes.
+        // The card: the one thing on this dock that comes and goes. Its
+        // arrival and departure are `_Rise`'s own — see [_Rise._duration] —
+        // and never wired to `_stage`, so an interrupted dismiss (a
+        // different province picked before the outgoing card finishes
+        // fading) can never redirect a card that is already on its way out.
         _Rise(
           still: still,
           child: chosen != null
@@ -148,38 +224,99 @@ class _CityDockState extends State<CityDock> {
                   width: double.infinity,
                 ),
         ),
-        // The controls: always here, always the same size, in the same
-        // place. A control that moves when the thing above it changes is a
-        // control you have to find again.
-        if (chosen == null) ...[
-          const SizedBox(height: AppSpacing.space1 + 4),
-          Row(
-            children: [
-              Expanded(
-                child: SearchPill(
-                  controller: widget.controller,
-                  focusNode: _focus,
-                  focused: _focused,
-                  onChanged: widget.onQueryChanged,
+        // The controls: collapse and expand over `_stage`, whose duration is
+        // shared with `_Rise`'s own card-content animation (see
+        // `_Rise._duration`) so a select or dismiss reads as one motion
+        // without the two ever being wired to the same `Animation` — see
+        // `_stage`'s doc for why that wiring was the bug. Keyed on
+        // `widget.selected` alone, never on the search query, so typing a
+        // result and tapping it still cross-fades the results card into the
+        // selection card in one gesture (the controls happen to collapse at
+        // the same time; that overlap is fine, only the original
+        // controls-versus-card race was the bug).
+        AnimatedBuilder(
+          animation: _stage,
+          builder: (context, controls) {
+            // Once the collapse has actually finished, the row is taken out
+            // of the tree rather than merely shrunk to nothing: a hidden
+            // `TextField` is still a `TextField` a screen reader and a
+            // widget test can both find.
+            if (_stage.status == AnimationStatus.completed) {
+              return const SizedBox.shrink();
+            }
+            return SizeTransition(
+              // Grows and shrinks from the bottom edge of its own box — the
+              // only alignment that does not, in turn, shove the card above
+              // it when the row's height changes.
+              axisAlignment: 1,
+              sizeFactor: Tween<double>(
+                begin: 1,
+                end: 0,
+              ).animate(_controlsAnim),
+              child: controls,
+            );
+          },
+          child: FadeTransition(
+            opacity: Tween<double>(begin: 1, end: 0).animate(_controlsAnim),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: AppSpacing.space1 + 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SearchPill(
+                        controller: widget.controller,
+                        focusNode: _focus,
+                        focused: _focused,
+                        onChanged: widget.onQueryChanged,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space1 + 2),
+                    ViewSwitch(
+                      listMode: widget.listMode,
+                      onChanged: widget.onModeChanged,
+                      wake: widget.wake,
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: AppSpacing.space1 + 2),
-              ViewSwitch(
-                listMode: widget.listMode,
-                onChanged: widget.onModeChanged,
-                wake: widget.wake,
-              ),
-            ],
+              ],
+            ),
           ),
-        ],
+        ),
       ],
     );
   }
 }
 
 /// The card, and the way it arrives: up from behind the pill, once.
+///
+/// **Deliberately its own animation, never `_CityDockState._stage`.** An
+/// earlier version derived the card's fade from an `Interval` of `_stage`
+/// directly, on the reasoning that one shared clock could not disagree with
+/// itself. It could: `_stage` is a single live value, and redirecting it for
+/// a *new* selection (picking a different province while the previous
+/// card's exit was still playing) redirected every `Animation` derived from
+/// it, including the still-exiting card's opacity — which then visibly
+/// brightened again mid-fade instead of continuing to zero. `AnimatedSwitcher`
+/// gives every entry its own independent `AnimationController` instead, so
+/// an outgoing card keeps counting down to zero no matter what a later
+/// selection does to `_stage`.
+///
+/// [_duration] is *derived* from `_stage`'s own duration and breakpoint
+/// (`_kDockStageDuration`, `_kDockControlsBreakpoint`) rather than a second,
+/// independently hand-picked number: the two controllers are separate, but
+/// this keeps their durations from drifting apart, which is what would let
+/// the controls row start expanding again while a card is still visibly
+/// mid-exit — the original shove bug, back by another name.
 class _Rise extends StatelessWidget {
   const _Rise({required this.still, required this.child});
+
+  static final Duration _duration = Duration(
+    microseconds:
+        (_kDockStageDuration.inMicroseconds * (1 - _kDockControlsBreakpoint))
+            .round(),
+  );
 
   final bool still;
   final Widget child;
@@ -187,11 +324,11 @@ class _Rise extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSize(
-      duration: still ? Duration.zero : const Duration(milliseconds: 260),
+      duration: still ? Duration.zero : _duration,
       curve: Curves.easeOutCubic,
       alignment: Alignment.bottomCenter,
       child: AnimatedSwitcher(
-        duration: still ? Duration.zero : const Duration(milliseconds: 220),
+        duration: still ? Duration.zero : _duration,
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeIn,
         layoutBuilder: (current, previous) => Stack(

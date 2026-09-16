@@ -84,6 +84,13 @@ abstract final class AppIcons {
   static const IconData viewMap = LucideIcons.map;
   static const IconData viewList = LucideIcons.list;
 
+  /// Leaves the city screen for the picker.
+  ///
+  /// A map with a pin on it, not an abstract swap/repeat glyph: it draws
+  /// the destination itself, so what it does reads before the label under
+  /// it does. See `docs/sehir-haritasi-tasarim.md`.
+  static const IconData changeCity = LucideIcons.mapPinned;
+
   /// A province the app has not opened yet.
   static const IconData comingSoon = LucideIcons.clock;
 

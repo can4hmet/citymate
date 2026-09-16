@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
@@ -12,12 +13,16 @@ import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/presentation/widgets/account_button.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
 import 'package:citymate/features/city/data/city_mask.dart';
+import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/domain/province.dart';
+import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
 import 'package:citymate/features/map/data/map_style.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -43,34 +48,50 @@ class _CityScreenState extends ConsumerState<CityScreen> {
     final colors = context.colors;
     final atlas = ref.watch(provinceAtlasProvider);
 
-    return Scaffold(
-      backgroundColor: colors.voidColor,
-      body: atlas.when(
-        loading: () => const SizedBox.expand(),
-        error: (error, stack) => _CityProblem(
-          title: 'Şehir açılamadı',
-          message: 'Şehir sınırları okunamadı.',
-          onLeave: _backToPicker,
-        ),
-        data: (atlas) {
-          final province = atlas.bySlug(widget.slug);
-          if (province == null || !province.isOpen) {
-            // A slug nobody has, or one that is real but not open yet.
-            // Both are things a link or an old bookmark can produce, and
-            // neither is a crash.
-            return _CityProblem(
-              title: province == null
-                  ? 'Böyle bir şehir yok'
-                  : 'Bu il henüz açık değil',
-              message: province == null
-                  ? 'Aradığınız il bulunamadı. Listeden seçebilirsiniz.'
-                  : '${province.name} hazır olduğunda burada olacak. '
-                        'Şimdilik başka bir şehir seçebilirsiniz.',
+    // Mirrors the picker's own rule (city_canvas_screen.dart): a light app
+    // draws a pale sheet, and white status-bar glyphs on it are unreadable.
+    final overlay = Theme.of(context).brightness == Brightness.light
+        ? SystemUiOverlayStyle.dark
+        : SystemUiOverlayStyle.light;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: colors.voidColor,
+        body: atlas.when(
+          loading: () => const SizedBox.expand(),
+          error: (error, stack) => _CityProblem(
+            title: 'Şehir açılamadı',
+            message: 'Şehir sınırları okunamadı.',
+            onLeave: _backToPicker,
+          ),
+          data: (atlas) {
+            final province = atlas.bySlug(widget.slug);
+            if (province == null || !province.isOpen) {
+              // A slug nobody has, or one that is real but not open yet.
+              // Both are things a link or an old bookmark can produce, and
+              // neither is a crash.
+              return _CityProblem(
+                title: province == null
+                    ? 'Böyle bir şehir yok'
+                    : 'Bu il henüz açık değil',
+                message: province == null
+                    ? 'Aradığınız il bulunamadı. Listeden seçebilirsiniz.'
+                    : '${province.name} hazır olduğunda burada olacak. '
+                          'Şimdilik başka bir şehir seçebilirsiniz.',
+                onLeave: _backToPicker,
+              );
+            }
+            return _CityCanvas(
+              province: province,
+              atlas: atlas,
               onLeave: _backToPicker,
             );
-          }
-          return _CityCanvas(province: province, atlas: atlas);
-        },
+          },
+        ),
       ),
     );
   }
@@ -83,10 +104,19 @@ class _CityScreenState extends ConsumerState<CityScreen> {
 }
 
 class _CityCanvas extends ConsumerStatefulWidget {
-  const _CityCanvas({required this.province, required this.atlas});
+  const _CityCanvas({
+    required this.province,
+    required this.atlas,
+    required this.onLeave,
+  });
 
   final Province province;
   final ProvinceAtlas atlas;
+
+  /// Clears the chosen city and returns to the picker. Threaded down from
+  /// [_CityScreenState] rather than duplicated: it is the one way out of
+  /// every failure state this canvas can land in.
+  final Future<void> Function() onLeave;
 
   @override
   ConsumerState<_CityCanvas> createState() => _CityCanvasState();
@@ -118,25 +148,63 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     );
   }
 
+  /// The one failure card this canvas ever shows. A missing basemap and a
+  /// province with no geometry are indistinguishable "no map" failures to
+  /// whoever is looking at the screen, so they get the same message rather
+  /// than two guesses at what went wrong.
+  Widget _mapProblem() => _CityProblem(
+    title: 'Harita açılamadı',
+    message:
+        'Şehir haritası şu anda gösterilemiyor. Uygulamayı kapatıp '
+        'yeniden açmak çoğu zaman yeterli oluyor.',
+    onLeave: widget.onLeave,
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final theme = MapTheme.defaultFor(Theme.of(context).brightness);
     final palette = theme.palette;
     final base = ref.watch(basemapSkeletonProvider);
+    final outline = ref
+        .watch(provinceOutlinesProvider)
+        .value?[widget.province.slug];
     final still = context.reducedMotion || AmbientMotion.debugStill;
 
     return ColoredBox(
       color: colors.voidColor,
       child: Stack(
         children: [
+          // §0's structural fix: the province's own shape is the Stack's
+          // permanent bottom layer, mounted on the first build — not a
+          // branch of `base.when()` below. That branch only covers the wait
+          // for the style JSON to be read off disk; the map surface stays
+          // invisible well past that, until `onStyleLoadedCallback` fires,
+          // which includes real tile and style load time. That gap was a
+          // third, uncaught blank window (see
+          // docs/sehir-haritasi-tasarim.md). The map crossfades in on top
+          // of this scene; it never replaces it.
+          Positioned.fill(
+            child: _ProvinceArrival(
+              key: const Key('city-arrival-scene'),
+              province: widget.province,
+              outline: outline,
+              still: still,
+            ),
+          ),
           Positioned.fill(
             child: base.when(
               loading: () => const SizedBox.expand(),
-              error: (error, stack) => const SizedBox.expand(),
+              error: (error, stack) => _mapProblem(),
               data: (baseStyle) {
                 final style = _styleFor(baseStyle, palette, colors.voidColor);
-                if (style == null) return const SizedBox.expand();
+                if (style == null) {
+                  // The picker already called this province open, so a
+                  // missing feature here is a data-integrity bug rather
+                  // than a network hiccup — but it looks the same from
+                  // this screen: no map, same message, same way out.
+                  return _mapProblem();
+                }
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     final surface = ref.watch(mapSurfaceBuilderProvider)(
@@ -178,7 +246,11 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
             top: 0,
             left: 0,
             right: 0,
-            child: _CityHeader(province: widget.province),
+            child: _CityHeader(
+              key: const Key('city-rail'),
+              province: widget.province,
+              still: still,
+            ),
           ),
         ],
       ),
@@ -186,20 +258,170 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
   }
 }
 
-/// The city's name, and the one control that leaves it.
+/// The province's own shape and name, filling the screen while the real
+/// map is still on its way — and staying underneath it once it arrives.
+///
+/// **Reuses [ProvinceGlyph] at hero scale.** The same widget already draws
+/// the province small, inside the picker's selection card, from geometry
+/// parsed once and shared through [provinceOutlinesProvider]; there is no
+/// second drawing path to build or keep in sync.
+///
+/// **Three sub-states, not one.** Whether the outline has resolved yet
+/// changes what is drawn, never where the plate and name sit — the glyph's
+/// slot is reserved at its final size the moment the province is known, so
+/// nothing added later ever shifts anything already on screen. See
+/// docs/sehir-haritasi-tasarim.md.
+///
+/// A fourth state — the province's own identity not yet known — belongs to
+/// [_CityScreenState], one level up: `atlas.when(loading: ...)` already
+/// returns a bare void ground with no plate, no name and no slot, which is
+/// exactly what that state calls for, so this widget is never built until
+/// a province is in hand.
+class _ProvinceArrival extends StatelessWidget {
+  const _ProvinceArrival({
+    required this.province,
+    required this.outline,
+    required this.still,
+    super.key,
+  });
+
+  final Province province;
+
+  /// Null until `provinceOutlinesProvider` resolves — all 81 polygons,
+  /// parsed off the main thread. The plate and name do not wait for it;
+  /// only the silhouette does.
+  final ProvinceOutline? outline;
+
+  final bool still;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final glyphSize =
+            (math.min(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    ) *
+                    0.56)
+                .clamp(160.0, 280.0);
+        final strokeWidth = glyphSize * (1.4 / 64);
+
+        final composition = Align(
+          alignment: const Alignment(0, 0.05),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: glyphSize,
+                height: glyphSize,
+                child: AnimatedOpacity(
+                  opacity: outline == null ? 0 : 1,
+                  duration: still
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  child: outline == null
+                      ? null
+                      : ProvinceGlyph(
+                          outline: outline!,
+                          // Always the "open" treatment: this scene is only
+                          // ever reached for a province the picker has
+                          // already confirmed open (see class doc).
+                          colour: colors.brand,
+                          size: glyphSize,
+                          strokeWidth: strokeWidth,
+                        ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space2),
+              // The plate (province.id) is always ≤2 digits and never
+              // genuinely needs to shrink, so it sits outside any scaling
+              // at its full intended size — the "iri sayı" hero badge
+              // (§10) — and grows normally with the OS text-scale
+              // setting. Only the name flexes: `Flexible` + a single-line
+              // ellipsis, the same technique `_CityHeader` (below) and the
+              // picker's own rail use for this exact pairing, so an
+              // OS/app text-size increase always has a visible effect
+              // instead of a whole-row `FittedBox` silently cancelling it
+              // out for the rare long name (Kahramanmaraş,
+              // Afyonkarahisar).
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.space2,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      province.id,
+                      style: AppTextStyles.displayLarge.copyWith(
+                        fontSize: 34,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.half),
+                    Flexible(
+                      child: Text(
+                        province.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.headingLarge.copyWith(
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+
+        if (still) return composition;
+        // Plays once, on first mount — simultaneous with the rail's own
+        // entrance below. Rebuilding this widget later (the outline
+        // resolving, for instance) does not replay it: the tree shape at
+        // this slot does not change, so the Animate widget's state, and
+        // the fact that it already finished, survive the rebuild.
+        return composition
+            .animate()
+            .fadeIn(duration: 260.ms, curve: Curves.easeOutCubic)
+            .scale(
+              begin: const Offset(0.96, 0.96),
+              end: const Offset(1, 1),
+              duration: 260.ms,
+              curve: Curves.easeOutCubic,
+            );
+      },
+    );
+  }
+}
+
+/// The rail across the top of the map: the province's identity, and the
+/// one control that leaves it.
 ///
 /// Glass, because it is genuinely floating over a map — §10 allows it
 /// exactly there and nowhere it would be free decoration.
 class _CityHeader extends ConsumerWidget {
-  const _CityHeader({required this.province});
+  const _CityHeader({required this.province, required this.still, super.key});
 
   final Province province;
+
+  /// Held on its final frame when motion is reduced — the system setting
+  /// or [AmbientMotion.debugStill] — so the rail does not slide in.
+  final bool still;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
 
-    return Padding(
+    final bar = Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.space2,
         MediaQuery.paddingOf(context).top + AppSpacing.space1,
@@ -208,48 +430,93 @@ class _CityHeader extends ConsumerWidget {
       ),
       child: AppGlassSurface(
         borderRadius: BorderRadius.circular(999),
-        padding: const EdgeInsets.fromLTRB(AppSpacing.space2, 6, 6, 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.space1,
+          vertical: AppSpacing.half,
+        ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(AppIcons.exploreCity, size: 18, color: colors.textSecondary),
-            const SizedBox(width: AppSpacing.space1),
-            Flexible(
-              child: Text(
-                province.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.label.copyWith(color: colors.textPrimary),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.space1),
-            const AccountButton(),
-            Semantics(
-              button: true,
-              label: 'Şehir değiştir',
-              child: InkWell(
-                onTap: () async {
-                  await ref
-                      .read(selectedCityControllerProvider.notifier)
-                      .clear();
-                  if (context.mounted) context.go(AppRoutes.citySelect);
-                },
-                borderRadius: BorderRadius.circular(999),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    AppIcons.viewList,
-                    size: 18,
-                    color: colors.textSecondary,
+            // **One functional glyph, not two.** This used to be a
+            // decorative `mapPin` prefix — never tappable — next to a
+            // `viewList` icon standing in for "change city", which is a
+            // list glyph on a control that does not open a list. A map
+            // with a pin on it draws the destination itself, so what this
+            // does reads before "Şehir değiştir" does.
+            Tooltip(
+              message: 'Şehir değiştir',
+              child: Semantics(
+                button: true,
+                label: 'Şehir değiştir',
+                child: InkWell(
+                  onTap: () async {
+                    unawaited(HapticFeedback.selectionClick());
+                    await ref
+                        .read(selectedCityControllerProvider.notifier)
+                        .clear();
+                    if (context.mounted) context.go(AppRoutes.citySelect);
+                  },
+                  borderRadius: BorderRadius.circular(999),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Icon(
+                      AppIcons.changeCity,
+                      size: 20,
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
               ),
             ),
+            const SizedBox(width: AppSpacing.space1),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    province.id,
+                    style: AppTextStyles.headingLarge.copyWith(
+                      fontSize: 20,
+                      height: 1,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.half),
+                  Flexible(
+                    child: Text(
+                      province.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.heading.copyWith(
+                        fontSize: 18,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.space1),
+            const AccountButton(),
           ],
         ),
       ),
     );
+
+    if (still) return bar;
+    // Mirrors the picker's own `_TopBar` entrance exactly
+    // (city_canvas_screen.dart) — the same screen family should arrive the
+    // same way.
+    return bar
+        .animate()
+        .fadeIn(duration: 300.ms, delay: 60.ms)
+        .slideY(
+          begin: -0.35,
+          end: 0,
+          duration: 420.ms,
+          curve: Curves.easeOutCubic,
+        );
   }
 }
 
