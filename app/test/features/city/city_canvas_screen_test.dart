@@ -207,20 +207,20 @@ void main() {
       expect(find.text('Adıyaman'), findsOneWidget);
     });
 
-    testWidgets('says a closed province is closed instead of ignoring it', (
-      tester,
-    ) async {
-      // §1.6: nothing on this screen may swallow a tap.
-      await pumpPicker(tester);
+    testWidgets('a tap on an open row goes straight into the city, not a '
+        'card', (tester) async {
+      // Phase A1: every province is open now, so `_handleRowTap` takes its
+      // open branch — straight in, per the class doc's "a tap on a row goes
+      // straight in" rule. The closed branch (the "Yakında" card) is
+      // untouched code, just unreachable with today's data.
+      final container = await pumpPicker(tester);
       await tester.enterText(find.byType(TextField), 'yalova');
       await tester.pumpAndSettle();
       await tester.tap(find.byType(ResultRow));
       await tester.pumpAndSettle();
 
-      expect(find.text('Yakında'), findsOneWidget);
-      expect(find.text('Bu şehri aç'), findsNothing);
-      // The field steps aside once something is chosen.
-      expect(find.byType(TextField), findsNothing);
+      expect(container.read(selectedCityControllerProvider), 'yalova');
+      expect(find.byType(CityScreen), findsOneWidget);
     });
   });
 

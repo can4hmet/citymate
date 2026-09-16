@@ -115,24 +115,17 @@ void main() {
       }
     });
 
-    test('the open provinces are the six the app has a map for', () {
-      // Mersin is the pilot (§14). The five beside it are the country's
-      // largest, opened so that a tap on İstanbul answers with a city
-      // rather than with "not yet" — they arrive with the boundary and the
-      // basemap and without businesses, which is the honest state of them.
+    test('all 81 provinces are open', () {
+      // Phase A1 (product owner decision): every province is opened ahead
+      // of business data, rather than the original six of §14. The `open`
+      // field itself is scheduled for removal once the UI stops reading it
+      // (Phase A3) — until then every feature carries it as `true`.
       final open = featuresOf(provinces)
           .map((f) => f['properties'] as Map<String, dynamic>)
-          .map((p) => (p['open'] as bool) ? p['slug'] as String : null)
-          .whereType<String>()
+          .where((p) => p['open'] as bool)
+          .map((p) => p['slug'] as String)
           .toSet();
-      expect(open, {
-        'mersin',
-        'istanbul',
-        'ankara',
-        'izmir',
-        'adana',
-        'konya',
-      });
+      expect(open, hasLength(81));
     });
 
     test('every open province carries the geometry a city screen needs', () {

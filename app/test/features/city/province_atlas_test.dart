@@ -49,17 +49,15 @@ void main() {
       }
     });
 
-    test('the pilot city and the five largest are open', () {
+    test('all 81 provinces are open', () {
+      // Phase A1 (product owner decision): every province is opened ahead
+      // of business data, rather than the original six of §14. The
+      // closed-province UI branch (§4's "yakında" card) is untouched code
+      // that is simply unreachable with this data until it is removed in a
+      // later phase.
       final open = atlas.provinces.where((p) => p.isOpen).map((p) => p.slug);
-      expect(open, {'adana', 'ankara', 'istanbul', 'izmir', 'konya', 'mersin'});
-    });
-
-    test('the rest are drawn and closed, never hidden', () {
-      // §4: the picker shows all eighty-one whatever their state. A province
-      // the app has no data for is one the card says "yakında" about, not
-      // one that is missing from the country.
-      expect(atlas.provinces, hasLength(81));
-      expect(atlas.provinces.where((p) => !p.isOpen), hasLength(75));
+      expect(open, hasLength(81));
+      expect(atlas.provinces.where((p) => !p.isOpen), isEmpty);
     });
   });
 

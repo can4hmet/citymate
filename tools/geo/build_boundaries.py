@@ -50,24 +50,8 @@ OUT_DIR = ROOT / "app/assets/geo"
 PROVINCES_ASSET = OUT_DIR / "provinces.geojson"
 MERSIN_ASSET = OUT_DIR / "mersin.geojson"
 
-# The provinces the app actually opens. Everything else is still drawn — the
-# map reads as the whole country from the first launch — but its card says
-# "yakında" rather than offering a way in (CLAUDE.md §4).
-#
 # Mersin is the pilot (§14) and stays first in every sense: it is the one
-# whose data is being filled in. The five beside it are the country's
-# largest by population and the ones a first-time user is most likely to
-# reach for; opening them means the picker answers a tap on İstanbul with a
-# city rather than with "not yet". They arrive with the map and the boundary
-# and without businesses, which is the honest state of them.
-OPEN_PROVINCE_IDS = {
-    "TR-P-33",  # Mersin — pilot
-    "TR-P-34",  # İstanbul
-    "TR-P-06",  # Ankara
-    "TR-P-35",  # İzmir
-    "TR-P-01",  # Adana
-    "TR-P-42",  # Konya
-}
+# whose data is being filled in.
 MERSIN_ID = "TR-P-33"
 
 # Minimum triangle area, in square degrees, a vertex must be worth to survive.
@@ -165,7 +149,12 @@ def properties_for(record):
         "id": record["plate_code"],
         "name": record["name"],
         "slug": record["slug"],
-        "open": record["id"] in OPEN_PROVINCE_IDS,
+        # Deliberate deviation from the original Sürüm-3 sequencing (product
+        # owner decision): all 81 provinces are opened ahead of business
+        # data rather than the original six. The `"open"` property itself
+        # is scheduled for removal in a follow-up phase (A3) once the UI
+        # stops reading it — until then it is unconditionally true.
+        "open": True,
         "lon": round(record["centroid"]["lon"], 5),
         "lat": round(record["centroid"]["lat"], 5),
         "bbox": [
