@@ -1,9 +1,7 @@
 /// A diagnostic, not a UI test: it measures the zoom the city screen
-/// arrives at for every one of the 81 provinces (open or not — the
-/// geometry exists for all of them, see `Province.isOpen`), across a
-/// spread of real device sizes, and prints the result as a table so a
-/// human can judge whether any province opens too zoomed out to look
-/// finished (§1.6).
+/// arrives at for every one of the 81 provinces, across a spread of real
+/// device sizes, and prints the result as a table so a human can judge
+/// whether any province opens too zoomed out to look finished (§1.6).
 ///
 /// Nothing here is mocked. It reads the real bundled
 /// `assets/geo/provinces.geojson` through `loadProvinceAtlas`, and

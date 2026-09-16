@@ -70,18 +70,12 @@ class _CityScreenState extends ConsumerState<CityScreen> {
           ),
           data: (atlas) {
             final province = atlas.bySlug(widget.slug);
-            if (province == null || !province.isOpen) {
-              // A slug nobody has, or one that is real but not open yet.
-              // Both are things a link or an old bookmark can produce, and
-              // neither is a crash.
+            if (province == null) {
+              // A slug nobody has — a stale link or a typo. A link or an
+              // old bookmark can produce this, and it is not a crash.
               return _CityProblem(
-                title: province == null
-                    ? 'Böyle bir şehir yok'
-                    : 'Bu il henüz açık değil',
-                message: province == null
-                    ? 'Aradığınız il bulunamadı. Listeden seçebilirsiniz.'
-                    : '${province.name} hazır olduğunda burada olacak. '
-                          'Şimdilik başka bir şehir seçebilirsiniz.',
+                title: 'Böyle bir şehir yok',
+                message: 'Aradığınız il bulunamadı. Listeden seçebilirsiniz.',
                 onLeave: _backToPicker,
               );
             }
@@ -199,10 +193,11 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
               data: (baseStyle) {
                 final style = _styleFor(baseStyle, palette, colors.voidColor);
                 if (style == null) {
-                  // The picker already called this province open, so a
-                  // missing feature here is a data-integrity bug rather
-                  // than a network hiccup — but it looks the same from
-                  // this screen: no map, same message, same way out.
+                  // Every province in the atlas carries this feature (see
+                  // geo_assets_test.dart), so a missing one here is a
+                  // data-integrity bug rather than a network hiccup — but it
+                  // looks the same from this screen: no map, same message,
+                  // same way out.
                   return _mapProblem();
                 }
                 return LayoutBuilder(
@@ -327,9 +322,9 @@ class _ProvinceArrival extends StatelessWidget {
                       ? null
                       : ProvinceGlyph(
                           outline: outline!,
-                          // Always the "open" treatment: this scene is only
-                          // ever reached for a province the picker has
-                          // already confirmed open (see class doc).
+                          // Always brand-coloured: there is no other
+                          // treatment left to choose between (see class
+                          // doc).
                           colour: colors.brand,
                           size: glyphSize,
                           strokeWidth: strokeWidth,

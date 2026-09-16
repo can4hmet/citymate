@@ -127,20 +127,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
   }
 
   void _handleRowTap(Province province) {
-    if (province.isOpen) {
-      unawaited(_open(province));
-      return;
-    }
-    // Never a silent refusal (§1.6): a closed province says so, in the
-    // same card the map uses.
-    unawaited(HapticFeedback.selectionClick());
-    setState(() {
-      _selected = province;
-      _listMode = false;
-      _query = '';
-      _search.clear();
-      FocusManager.instance.primaryFocus?.unfocus();
-    });
+    unawaited(_open(province));
   }
 
   Future<void> _open(Province province) async {

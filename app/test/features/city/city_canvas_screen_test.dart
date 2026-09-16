@@ -210,12 +210,11 @@ void main() {
       expect(find.text('Adıyaman'), findsOneWidget);
     });
 
-    testWidgets('a tap on an open row goes straight into the city, not a '
+    testWidgets('a tap on a row goes straight into the city, not a '
         'card', (tester) async {
-      // Phase A1: every province is open now, so `_handleRowTap` takes its
-      // open branch — straight in, per the class doc's "a tap on a row goes
-      // straight in" rule. The closed branch is untouched code, just
-      // unreachable with today's data.
+      // Phase A3: `_handleRowTap` navigates unconditionally now, per the
+      // class doc's "a tap on a row goes straight in" rule — there is no
+      // longer a closed branch to take instead.
       final container = await pumpPicker(tester);
       await tester.enterText(find.byType(TextField), 'yalova');
       await tester.pumpAndSettle();

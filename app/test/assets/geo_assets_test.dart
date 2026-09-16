@@ -74,13 +74,27 @@ void main() {
         expect(properties['id'], isA<String>(), reason: 'id on $name');
         expect(name, isA<String>());
         expect(properties['slug'], isA<String>(), reason: 'slug on $name');
-        expect(properties['open'], isA<bool>(), reason: 'open on $name');
         expect(properties['lon'], isA<num>(), reason: 'lon on $name');
         expect(properties['lat'], isA<num>(), reason: 'lat on $name');
         expect(
           properties['bbox'],
           allOf(isA<List<dynamic>>(), hasLength(4)),
           reason: 'bbox on $name',
+        );
+      }
+    });
+
+    test('carries no leftover "open" property', () {
+      // Regression guard: `open` was removed from every feature when
+      // `Province.isOpen` was deleted (every province answers the same way
+      // now). A stray hand-edit or a stale generator run is the only way
+      // this could come back — nothing else in the app reads it.
+      for (final feature in featuresOf(provinces)) {
+        final properties = feature['properties'] as Map<String, dynamic>;
+        expect(
+          properties.containsKey('open'),
+          isFalse,
+          reason: '${properties['name']} still carries "open"',
         );
       }
     });
@@ -115,26 +129,12 @@ void main() {
       }
     });
 
-    test('all 81 provinces are open', () {
-      // Phase A1 (product owner decision): every province is opened ahead
-      // of business data, rather than the original six of §14. The `open`
-      // field itself is scheduled for removal once the UI stops reading it
-      // (Phase A3) — until then every feature carries it as `true`.
-      final open = featuresOf(provinces)
-          .map((f) => f['properties'] as Map<String, dynamic>)
-          .where((p) => p['open'] as bool)
-          .map((p) => p['slug'] as String)
-          .toSet();
-      expect(open, hasLength(81));
-    });
-
-    test('every open province carries the geometry a city screen needs', () {
-      // An open province is one somebody can walk into, and the city screen
+    test('every province carries the geometry a city screen needs', () {
+      // Every province is one somebody can walk into, and the city screen
       // cuts its map out of this very file (see `worldWithout`). A province
-      // marked open with no usable outline is a way in to a blank screen.
+      // with no usable outline is a way in to a blank screen.
       for (final feature in featuresOf(provinces)) {
         final properties = feature['properties'] as Map<String, dynamic>;
-        if (!(properties['open'] as bool)) continue;
         final rings = ringsOf(feature['geometry'] as Map<String, dynamic>);
         expect(rings, isNotEmpty, reason: properties['name'] as String);
         expect(
@@ -176,7 +176,6 @@ void main() {
       expect(features, hasLength(1));
       final properties = features.single['properties'] as Map<String, dynamic>;
       expect(properties['slug'], 'mersin');
-      expect(properties['open'], isTrue);
     });
 
     test('is drawn finer than the same province in the country file', () {

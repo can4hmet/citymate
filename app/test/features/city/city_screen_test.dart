@@ -9,7 +9,6 @@ import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
-import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
@@ -33,33 +32,6 @@ import '../../support/geo_fixtures.dart';
 void main() {
   setUpAll(loadGeoFixtures);
   setUp(() => FakeMapSurface.lastSpec = null);
-
-  /// A copy of the fixture atlas with [slug] marked open, for exercising a
-  /// long province name that the pilot has not actually opened yet
-  /// (Kahramanmaraş, Afyonkarahisar). The picker's own gate on `isOpen` is
-  /// not this screen's concern — it is exercised elsewhere — so bypassing
-  /// it here is the direct way to reach the arrival scene with a name that
-  /// is genuinely the longest this alphabet produces.
-  ProvinceAtlas atlasWithOpen(String slug) {
-    final provinces = testProvinceAtlas.provinces
-        .map(
-          (province) => province.slug == slug
-              ? Province(
-                  id: province.id,
-                  name: province.name,
-                  slug: province.slug,
-                  centre: province.centre,
-                  bounds: province.bounds,
-                  isOpen: true,
-                )
-              : province,
-        )
-        .toList(growable: false);
-    return ProvinceAtlas(
-      provinces: provinces,
-      geoJson: testProvinceAtlas.geoJson,
-    );
-  }
 
   Future<ProviderContainer> pumpCityScreen(
     WidgetTester tester, {
@@ -361,7 +333,6 @@ void main() {
             await pumpCityScreen(
               tester,
               slug: slug,
-              atlas: atlasWithOpen(slug),
               size: const Size(320, 568),
               textScale: 1.3,
               themeMode: mode,
@@ -435,7 +406,7 @@ void main() {
       'that triggers the overflow handling (Kahramanmaraş)',
       (tester) async {
         const slug = 'kahramanmaras';
-        final atlas = atlasWithOpen(slug);
+        final atlas = testProvinceAtlas;
         final province = atlas.bySlug(slug)!;
         final unscaled = await arrivalNameHeight(
           tester,

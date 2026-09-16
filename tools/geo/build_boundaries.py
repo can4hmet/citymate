@@ -149,12 +149,6 @@ def properties_for(record):
         "id": record["plate_code"],
         "name": record["name"],
         "slug": record["slug"],
-        # Deliberate deviation from the original Sürüm-3 sequencing (product
-        # owner decision): all 81 provinces are opened ahead of business
-        # data rather than the original six. The `"open"` property itself
-        # is scheduled for removal in a follow-up phase (A3) once the UI
-        # stops reading it — until then it is unconditionally true.
-        "open": True,
         "lon": round(record["centroid"]["lon"], 5),
         "lat": round(record["centroid"]["lat"], 5),
         "bbox": [

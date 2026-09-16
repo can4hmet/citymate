@@ -33,7 +33,6 @@ void main() {
       final mersin = atlas.bySlug('mersin')!;
       expect(mersin.id, '33');
       expect(mersin.name, 'Mersin');
-      expect(mersin.isOpen, isTrue);
       expect(mersin.centre.latitude, closeTo(36.73, 0.05));
       expect(mersin.centre.longitude, closeTo(33.75, 0.05));
       expect(mersin.bounds.contains(mersin.centre), isTrue);
@@ -47,18 +46,6 @@ void main() {
           reason: '${province.name} has a centre outside its own bounds',
         );
       }
-    });
-
-    test('all 81 provinces are open', () {
-      // Phase A1 (product owner decision): every province is opened ahead
-      // of business data, rather than the original six of §14. Phase A2
-      // then removed the closed-province UI (§4's "yakında" card) from the
-      // widgets that rendered it — the underlying `isOpen` gate on
-      // `_handleRowTap` (city_canvas_screen.dart) stays, unreachable with
-      // this data, until a later phase removes the field itself.
-      final open = atlas.provinces.where((p) => p.isOpen).map((p) => p.slug);
-      expect(open, hasLength(81));
-      expect(atlas.provinces.where((p) => !p.isOpen), isEmpty);
     });
   });
 
