@@ -235,14 +235,11 @@ class _ProvinceRowState extends State<_ProvinceRow> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final still = context.reducedMotion;
-    final open = widget.province.isOpen;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Semantics(
       button: true,
-      label: open
-          ? '${widget.province.name}, açık'
-          : '${widget.province.name}, yakında açılacak',
+      label: widget.province.name,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _pressed = true),
@@ -270,7 +267,7 @@ class _ProvinceRowState extends State<_ProvinceRow> {
             ),
             child: Row(
               children: [
-                PlateBadge(code: widget.province.id, open: open),
+                PlateBadge(code: widget.province.id),
                 const SizedBox(width: AppSpacing.space2 - 2),
                 Expanded(
                   child: Text(
@@ -278,19 +275,11 @@ class _ProvinceRowState extends State<_ProvinceRow> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyLarge.copyWith(
-                      color: open ? colors.textPrimary : colors.textSecondary,
+                      color: colors.textPrimary,
                     ),
                   ),
                 ),
-                if (open)
-                  Icon(AppIcons.forward, size: 18, color: colors.brand)
-                else
-                  Text(
-                    'yakında',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: colors.textTertiary,
-                    ),
-                  ),
+                Icon(AppIcons.forward, size: 18, color: colors.brand),
               ],
             ),
           ),

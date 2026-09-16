@@ -51,10 +51,11 @@ void main() {
 
     test('all 81 provinces are open', () {
       // Phase A1 (product owner decision): every province is opened ahead
-      // of business data, rather than the original six of §14. The
-      // closed-province UI branch (§4's "yakında" card) is untouched code
-      // that is simply unreachable with this data until it is removed in a
-      // later phase.
+      // of business data, rather than the original six of §14. Phase A2
+      // then removed the closed-province UI (§4's "yakında" card) from the
+      // widgets that rendered it — the underlying `isOpen` gate on
+      // `_handleRowTap` (city_canvas_screen.dart) stays, unreachable with
+      // this data, until a later phase removes the field itself.
       final open = atlas.provinces.where((p) => p.isOpen).map((p) => p.slug);
       expect(open, hasLength(81));
       expect(atlas.provinces.where((p) => !p.isOpen), isEmpty);

@@ -1,12 +1,15 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
 import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/city/presentation/widgets/province_canvas.dart';
+import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
+import 'package:citymate/features/city/presentation/widgets/province_list_view.dart';
 import 'package:citymate/features/city/presentation/widgets/province_result_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -211,8 +214,8 @@ void main() {
         'card', (tester) async {
       // Phase A1: every province is open now, so `_handleRowTap` takes its
       // open branch — straight in, per the class doc's "a tap on a row goes
-      // straight in" rule. The closed branch (the "Yakında" card) is
-      // untouched code, just unreachable with today's data.
+      // straight in" rule. The closed branch is untouched code, just
+      // unreachable with today's data.
       final container = await pumpPicker(tester);
       await tester.enterText(find.byType(TextField), 'yalova');
       await tester.pumpAndSettle();
@@ -288,6 +291,148 @@ void main() {
       expect(spec.styleJson, contains('city-mask-fill'));
       expect(spec.styleJson, contains('city-edge-line'));
     });
+  });
+
+  group('province status is no longer shown (Phase A2)', () {
+    // All 81 provinces answer the same way when tapped (Phase A1), so the
+    // open/closed UI this group used to exercise has nothing left to say —
+    // it was removed rather than left to render identically on every row.
+    // See the ui-agent brief for D1 (`_Selection`) and D2 (`PlateBadge`).
+
+    testWidgets(
+      'plate badges are drawn in one quiet colour, never a status colour',
+      (tester) async {
+        await pumpPicker(tester);
+        await tester.tap(find.bySemanticsLabel('Liste görünümüne geç'));
+        await tester.pumpAndSettle();
+
+        final badge = find.byType(PlateBadge).first;
+        final colors = tester.element(badge).colors;
+
+        final fill =
+            tester
+                    .widget<Container>(
+                      find.descendant(
+                        of: badge,
+                        matching: find.byType(Container),
+                      ),
+                    )
+                    .decoration!
+                as BoxDecoration;
+        expect(fill.color, colors.surfaceMuted);
+
+        final label = tester.widget<Text>(
+          find.descendant(of: badge, matching: find.byType(Text)),
+        );
+        expect(label.style?.color, colors.textPrimary);
+      },
+    );
+
+    // `find.bySemanticsLabel` reads the *merged* accessibility tree, which
+    // also folds in the plate-code and name `Text` children beneath the
+    // row's own `Semantics` — a pre-existing merge this phase does not
+    // touch. What this phase changed is the row's own `label:` argument, so
+    // these check that property directly, on the `Semantics` widget itself.
+    bool hasExactLabel(Widget widget, String label) =>
+        widget is Semantics && widget.properties.label == label;
+
+    bool hasLabelContaining(Widget widget, String needle) =>
+        widget is Semantics &&
+        (widget.properties.label?.toLowerCase().contains(needle) ?? false);
+
+    testWidgets(
+      'a list row is labelled with the province name alone, not an '
+      'open/closed status',
+      (tester) async {
+        await pumpPicker(tester);
+        await tester.tap(find.bySemanticsLabel('Liste görünümüne geç'));
+        await tester.pumpAndSettle();
+
+        final list = find.byType(ProvinceListView);
+        expect(
+          find.descendant(
+            of: list,
+            matching: find.byWidgetPredicate((w) => hasExactLabel(w, 'Adana')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: list,
+            matching: find.byWidgetPredicate(
+              (w) => hasLabelContaining(w, 'açık'),
+            ),
+          ),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'a search result row is labelled with the province name alone',
+      (tester) async {
+        await pumpPicker(tester);
+        await tester.enterText(find.byType(TextField), 'adana');
+        await tester.pumpAndSettle();
+
+        final results = find.byType(ProvinceResultList);
+        expect(
+          find.descendant(
+            of: results,
+            matching: find.byWidgetPredicate((w) => hasExactLabel(w, 'Adana')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: results,
+            matching: find.byWidgetPredicate(
+              (w) => hasLabelContaining(w, 'açık'),
+            ),
+          ),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets(
+      'the selection card carries no separate status chip or description '
+      'sentence',
+      (tester) async {
+        await pumpPicker(tester);
+        tapProvince(tester, 'mersin');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Açık'), findsNothing);
+        expect(find.text('Yakında'), findsNothing);
+        expect(find.textContaining('İşletmeler, ulaşım'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'the selection card draws its province glyph larger, always in '
+      'brand colour, flush with the header row',
+      (tester) async {
+        await pumpPicker(tester);
+        tapProvince(tester, 'mersin');
+        await tester.pumpAndSettle();
+
+        final glyph = tester.widget<ProvinceGlyph>(
+          find.byType(ProvinceGlyph),
+        );
+        expect(glyph.size, 60);
+        expect(
+          glyph.colour,
+          tester.element(find.byType(ProvinceGlyph)).colors.brand,
+        );
+
+        // Left-aligned under the plate numeral, not centred under it — the
+        // glyph is a direct Column child now, not wrapped in its own Row.
+        final idRect = tester.getRect(find.text('33'));
+        final glyphRect = tester.getRect(find.byType(ProvinceGlyph));
+        expect(glyphRect.left, closeTo(idRect.left, 0.5));
+      },
+    );
   });
 
   group('touch cancels a gliding map', () {

@@ -105,14 +105,11 @@ class _ResultRowState extends State<ResultRow> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final open = widget.province.isOpen;
     final still = context.reducedMotion;
 
     return Semantics(
       button: true,
-      label: open
-          ? '${widget.province.name}, açık'
-          : '${widget.province.name}, yakında açılacak',
+      label: widget.province.name,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _pressed = true),
@@ -129,24 +126,16 @@ class _ResultRowState extends State<ResultRow> {
             ),
             child: Row(
               children: [
-                PlateBadge(code: widget.province.id, open: open),
+                PlateBadge(code: widget.province.id),
                 const SizedBox(width: AppSpacing.space2 - 2),
                 Expanded(
                   child: HighlightedName(
                     name: widget.province.name,
                     query: widget.query,
-                    colour: open ? colors.textPrimary : colors.textSecondary,
+                    colour: colors.textPrimary,
                   ),
                 ),
-                if (open)
-                  Icon(AppIcons.proceed, size: 18, color: colors.brand)
-                else
-                  Text(
-                    'yakında',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      color: colors.textTertiary,
-                    ),
-                  ),
+                Icon(AppIcons.proceed, size: 18, color: colors.brand),
               ],
             ),
           ),
@@ -156,18 +145,23 @@ class _ResultRowState extends State<ResultRow> {
   }
 }
 
-/// The plate code, in a badge. Brand-filled for the province you can enter.
+/// The plate code, in a quiet badge.
 ///
-/// **The one place open-ness still shows as colour**, and it belongs here
-/// rather than on the map: a row is read one at a time and has a name beside
-/// it, so a filled badge is a fact about that row. The same fill spread
-/// across a province on the country map was an answer to a question nobody
-/// had asked yet.
+/// Every province has one and everyone already knows their own — it is the
+/// fastest thing to scan a list of 81 by, which is this badge's only job
+/// now that all 81 answer the same way when tapped. It used to carry a
+/// second job: brand-filled marked the handful of provinces you could
+/// actually enter, muted marked the rest. That distinction is gone along
+/// with the provinces it existed to separate, and a badge that is
+/// brand-filled on every single row says nothing that filling none of them
+/// wouldn't also say just as loudly. So it stays in the tone every row used
+/// to earn by being closed — not because anything is closed, but because a
+/// plate code has no status left to report, and colour is data here, not
+/// decoration (§10).
 class PlateBadge extends StatelessWidget {
-  const PlateBadge({required this.code, required this.open, super.key});
+  const PlateBadge({required this.code, super.key});
 
   final String code;
-  final bool open;
 
   @override
   Widget build(BuildContext context) {
@@ -177,14 +171,12 @@ class PlateBadge extends StatelessWidget {
       height: 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: open ? colors.brand : colors.surfaceMuted,
+        color: colors.surfaceMuted,
         borderRadius: BorderRadius.circular(AppRadii.small - 4),
       ),
       child: Text(
         code,
-        style: AppTextStyles.labelSmall.copyWith(
-          color: open ? colors.onBrand : colors.textTertiary,
-        ),
+        style: AppTextStyles.labelSmall.copyWith(color: colors.textPrimary),
       ),
     );
   }

@@ -707,7 +707,6 @@ class _Selection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final shape = outline;
-    final open = province.isOpen;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -769,82 +768,23 @@ class _Selection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.space1),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (shape != null) ...[
-                ProvinceGlyph(
-                  outline: shape,
-                  colour: open ? colors.brand : colors.textTertiary,
-                  size: 52,
-                ),
-                const SizedBox(width: AppSpacing.space2),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _StatusChip(open: open),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      open
-                          ? 'İşletmeler, ulaşım ve şu an açık olanlar bu '
-                                'şehirde hazır.'
-                          : 'Bu ili henüz açmadık. Hazır olduğunda burada '
-                                'görünecek.',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.space2 - 4),
-            ],
-          ),
-          if (open) ...[
-            const SizedBox(height: AppSpacing.space2),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.space2 - 4),
-              // No province name in the label, on purpose. Turkish suffixes
-              // follow vowel harmony — Mersin'e, Adana'ya, İstanbul'a — so
-              // "${name}'e gir" is wrong for most of the 81. The name is on
-              // the card already; the button only has to say what happens.
-              child: EnterButton(
-                label: 'Bu şehri aç',
-                onPressed: () => onOpen(province),
-              ),
-            ),
+          if (shape != null) ...[
+            const SizedBox(height: AppSpacing.space1),
+            ProvinceGlyph(outline: shape, colour: colors.brand, size: 60),
           ],
+          const SizedBox(height: AppSpacing.space3),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.space2 - 4),
+            // No province name in the label, on purpose. Turkish suffixes
+            // follow vowel harmony — Mersin'e, Adana'ya, İstanbul'a — so
+            // "${name}'e gir" is wrong for most of the 81. The name is on
+            // the card already; the button only has to say what happens.
+            child: EnterButton(
+              label: 'Bu şehri aç',
+              onPressed: () => onOpen(province),
+            ),
+          ),
         ],
-      ),
-    );
-  }
-}
-
-/// Open, or not yet — as a word, where there is room to say it precisely.
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.open});
-
-  final bool open;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final tone = open ? colors.success : colors.textTertiary;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(9, 4, 11, 4),
-      decoration: BoxDecoration(
-        color: tone.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppRadii.pill),
-        border: Border.all(color: tone.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        open ? 'Açık' : 'Yakında',
-        style: AppTextStyles.labelSmall.copyWith(color: tone),
       ),
     );
   }
