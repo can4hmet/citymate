@@ -13,6 +13,7 @@ import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/presentation/widgets/account_button.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
 import 'package:citymate/features/city/data/city_mask.dart';
+import 'package:citymate/features/city/data/detailed_province_geometry.dart';
 import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/map_fit.dart';
@@ -79,11 +80,7 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                 onLeave: _backToPicker,
               );
             }
-            return _CityCanvas(
-              province: province,
-              atlas: atlas,
-              onLeave: _backToPicker,
-            );
+            return _CityCanvas(province: province, onLeave: _backToPicker);
           },
         ),
       ),
@@ -98,14 +95,9 @@ class _CityScreenState extends ConsumerState<CityScreen> {
 }
 
 class _CityCanvas extends ConsumerStatefulWidget {
-  const _CityCanvas({
-    required this.province,
-    required this.atlas,
-    required this.onLeave,
-  });
+  const _CityCanvas({required this.province, required this.onLeave});
 
   final Province province;
-  final ProvinceAtlas atlas;
 
   /// Clears the chosen city and returns to the picker. Threaded down from
   /// [_CityScreenState] rather than duplicated: it is the one way out of
@@ -119,20 +111,24 @@ class _CityCanvas extends ConsumerStatefulWidget {
 class _CityCanvasState extends ConsumerState<_CityCanvas> {
   bool _ready = false;
 
-  /// The city's own geometry, pulled out of the atlas once.
-  late final Map<String, dynamic>? _geometry = () {
-    final feature = featureForSlug(widget.atlas.geoJson, widget.province.slug);
-    return feature?['geometry'] as Map<String, dynamic>?;
-  }();
-
   String? _style;
   Object? _styleKey;
 
-  String? _styleFor(String base, MapPalette palette, Color voidColour) {
-    final geometry = _geometry;
-    if (geometry == null) return null;
+  /// Builds (and caches) the map style once both halves it needs — the
+  /// painted basemap and the province's own detailed geometry — are in
+  /// hand. The geometry comes from [detailedProvinceGeometryProvider], not
+  /// from the country-scale atlas: that atlas is simplified hard for the
+  /// all-81 picker, and drawing that coarse copy on a screen looked at from
+  /// a city's distance is exactly the faceted edge CLAUDE.md §2 rules out.
+  String _styleFor(
+    String base,
+    MapPalette palette,
+    Color voidColour,
+    Map<String, dynamic> geometry,
+  ) {
     final key = Object.hash(base.length, palette, voidColour);
-    if (_style != null && _styleKey == key) return _style;
+    final cached = _style;
+    if (cached != null && _styleKey == key) return cached;
     _styleKey = key;
     return _style = buildCityMapStyle(
       paintedBaseStyle: buildMapStyle(base, palette),
@@ -160,6 +156,9 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     final theme = MapTheme.defaultFor(Theme.of(context).brightness);
     final palette = theme.palette;
     final base = ref.watch(basemapSkeletonProvider);
+    final geometry = ref.watch(
+      detailedProvinceGeometryProvider(widget.province.slug),
+    );
     final outline = ref
         .watch(provinceOutlinesProvider)
         .value?[widget.province.slug];
@@ -190,51 +189,62 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
             child: base.when(
               loading: () => const SizedBox.expand(),
               error: (error, stack) => _mapProblem(),
-              data: (baseStyle) {
-                final style = _styleFor(baseStyle, palette, colors.voidColor);
-                if (style == null) {
-                  // Every province in the atlas carries this feature (see
-                  // geo_assets_test.dart), so a missing one here is a
-                  // data-integrity bug rather than a network hiccup — but it
-                  // looks the same from this screen: no map, same message,
-                  // same way out.
-                  return _mapProblem();
-                }
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    final surface = ref.watch(mapSurfaceBuilderProvider)(
-                      context,
-                      MapSurfaceSpec(
-                        styleJson: style,
-                        initialCamera: CameraPosition(
-                          target: centreOf(widget.province.bounds),
-                          // The whole province in frame on arrival, which
-                          // §2 asks for by name. Everything after this is
-                          // the user's to move.
-                          zoom: zoomToFit(
-                            widget.province.bounds,
-                            constraints.biggest,
+              data: (baseStyle) => geometry.when(
+                // Same treatment as the basemap's own wait: this layer
+                // stays transparent so the arrival scene underneath keeps
+                // showing through, rather than the two waits racing to
+                // paint two different placeholders.
+                loading: () => const SizedBox.expand(),
+                // A province in `provinceAtlasProvider`'s list with no
+                // matching file under `assets/geo/cities/` would be a
+                // data-integrity bug rather than a network hiccup (every
+                // slug the atlas can name has a detailed file — see
+                // geo_assets_test.dart) — but it looks the same from this
+                // screen either way: no map, same message, same way out.
+                error: (error, stack) => _mapProblem(),
+                data: (cityGeometry) {
+                  final style = _styleFor(
+                    baseStyle,
+                    palette,
+                    colors.voidColor,
+                    cityGeometry,
+                  );
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final surface = ref.watch(mapSurfaceBuilderProvider)(
+                        context,
+                        MapSurfaceSpec(
+                          styleJson: style,
+                          initialCamera: CameraPosition(
+                            target: centreOf(widget.province.bounds),
+                            // The whole province in frame on arrival, which
+                            // §2 asks for by name. Everything after this is
+                            // the user's to move.
+                            zoom: zoomToFit(
+                              widget.province.bounds,
+                              constraints.biggest,
+                            ),
                           ),
+                          cameraBounds: widget.province.bounds,
+                          loadColour: colors.voidColor,
+                          onReady: () {
+                            if (!mounted || _ready) return;
+                            setState(() => _ready = true);
+                          },
                         ),
-                        cameraBounds: widget.province.bounds,
-                        loadColour: colors.voidColor,
-                        onReady: () {
-                          if (!mounted || _ready) return;
-                          setState(() => _ready = true);
-                        },
-                      ),
-                    );
-                    return AnimatedOpacity(
-                      opacity: _ready ? 1 : 0,
-                      duration: still
-                          ? Duration.zero
-                          : const Duration(milliseconds: 420),
-                      curve: Curves.easeOut,
-                      child: surface,
-                    );
-                  },
-                );
-              },
+                      );
+                      return AnimatedOpacity(
+                        opacity: _ready ? 1 : 0,
+                        duration: still
+                            ? Duration.zero
+                            : const Duration(milliseconds: 420),
+                        curve: Curves.easeOut,
+                        child: surface,
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
           Positioned(

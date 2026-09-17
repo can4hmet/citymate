@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
@@ -7,6 +6,7 @@ import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
+import 'package:citymate/features/city/data/detailed_province_geometry.dart';
 import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
@@ -46,6 +46,7 @@ void main() {
     ProvinceAtlas? atlas,
     FutureOr<String>? basemap,
     FutureOr<Map<String, ProvinceOutline>>? outlines,
+    FutureOr<Map<String, dynamic>>? geometry,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -64,6 +65,9 @@ void main() {
         ),
         provinceOutlinesProvider.overrideWith(
           (ref) => outlines ?? testProvinceOutlines,
+        ),
+        detailedProvinceGeometryProvider.overrideWith(
+          (ref, slug) => geometry ?? testDetailedGeometry[slug]!,
         ),
       ],
     );
@@ -291,16 +295,19 @@ void main() {
 
     testWidgets(
       'shows the same error, not a blank frame, when the province has no '
-      'geometry in the atlas',
+      'detailed geometry file to load',
       (tester) async {
-        final brokenAtlas = ProvinceAtlas(
-          provinces: testProvinceAtlas.provinces,
-          geoJson: jsonEncode(const {
-            'type': 'FeatureCollection',
-            'features': <dynamic>[],
-          }),
+        // The atlas still lists the province — `bySlug` succeeds — but its
+        // own `assets/geo/cities/<slug>.geojson` cannot be read. A
+        // data-integrity bug (a slug the picker knows that the generator
+        // never wrote a file for) rather than a network hiccup, but this
+        // screen cannot tell the two apart and should not try to.
+        await pumpCityScreen(
+          tester,
+          geometry: Future<Map<String, dynamic>>.error(
+            StateError('no detailed geometry for this province'),
+          )..ignore(),
         );
-        await pumpCityScreen(tester, atlas: brokenAtlas);
         await tester.pumpAndSettle();
 
         expect(find.text('Harita açılamadı'), findsOneWidget);
@@ -356,6 +363,15 @@ void main() {
       required String name,
       required double textScale,
     }) async {
+      // Tears down whatever tree an earlier call in this same test left
+      // mounted before mounting the next one. `pumpCityScreen` builds a
+      // fresh `ProviderContainer` every call; leaving a previous one's
+      // tree attached while `pumpWidget` diffs a second one in over it
+      // (both are `MaterialApp.router`, so the framework reuses elements
+      // instead of unmounting) races `detailedProvinceGeometryProvider`'s
+      // `autoDispose` disposal timer against that reuse. A widget of an
+      // unrelated type in between forces a real unmount first.
+      await tester.pumpWidget(const SizedBox.shrink());
       await pumpCityScreen(
         tester,
         slug: slug,

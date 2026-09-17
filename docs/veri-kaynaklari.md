@@ -9,7 +9,7 @@
 
 ## İl sınırları
 
-`app/assets/geo/provinces.geojson` ve `app/assets/geo/mersin.geojson`
+`app/assets/geo/provinces.geojson` ve `app/assets/geo/cities/<slug>.geojson` (81 dosya)
 
 | | |
 |---|---|
@@ -45,7 +45,8 @@ gerektirmez.
 ### Üretim
 
 Ham veriye elle dokunulmaz. `tools/geo/source/` altındaki iki dosya kaynaktır,
-`app/assets/geo/` altındaki iki dosya çıktıdır:
+`app/assets/geo/provinces.geojson` ve `app/assets/geo/cities/` altındaki 81
+dosya çıktıdır:
 
 ```
 python tools/geo/build_boundaries.py
@@ -70,9 +71,14 @@ Betiğin neyi neden yaptığı kendi başlığında yazılı; özeti:
 - **Visvalingam-Whyatt sadeleştirme.** Douglas-Peucker bu oranlarda koyları
   kirişe çeviriyor; VW en küçük üçgeni atarak kıyıyı kıyı gibi inceltiyor.
 - **İki farklı çözünürlük.** `provinces.geojson` ülke ölçeğinde bakılır,
-  sert sadeleştirilir (81 il, 16.845 nokta, 310 KB). `mersin.geojson`
+  sert sadeleştirilir (81 il, 16.845 nokta, 310 KB). `cities/<slug>.geojson`
   maskedir — şehir mesafesinden bakılan tek kenar — ve kaynağın kendi
-  çözünürlüğünde kalır (3.947 nokta, 76 KB).
+  çözünürlüğünde kalır; her ilin kendi dosyası vardır, 81 dosya toplamda
+  ~8,1 MB **ham/sıkıştırılmamış** (en büyüğü İstanbul, ~1,4 MB — boğaz kıyı
+  şeridi ve ada kümesi yüzünden tek başına ayrı bir dosya bütçesine
+  tabidir). Mağaza dağıtımı bu varlıkları sıkıştırır; GeoJSON'ın tekrarlı
+  yapısı yüzünden gerçek indirme büyümesi ölçülen ~2,4 MB'a yakındır (gzip
+  -9, ~3,4:1 oran) — plan onayındaki "~4-6 MB" bütçesinin içinde kalır.
 - Boyut bütçeleri betiğin içinde sabittir ve aşılırsa **derleme durur**;
   uygulama boyutu sürpriz değil karardır.
 

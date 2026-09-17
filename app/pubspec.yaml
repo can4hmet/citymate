@@ -73,7 +73,12 @@ flutter:
     # (§9), and because they are what the city-selection screen *is*.
     # Provenance and licence: docs/veri-kaynaklari.md.
     - assets/geo/provinces.geojson
-    - assets/geo/mersin.geojson
+    # One detailed, unsimplified boundary per province, used by that
+    # province's own city screen (CLAUDE.md §2's mask, looked at from a
+    # city's distance rather than the country's). A trailing slash bundles
+    # every file directly inside the directory rather than naming each of
+    # the 81 by hand.
+    - assets/geo/cities/
     # The basemap's shape with none of its colour — every layer names a
     # role instead, and features/map/data/map_style.dart paints them from
     # AppColors. Pinned by tools/map/pin_basemap_style.py rather than

@@ -1,21 +1,25 @@
-"""Turns the HDX province boundaries into the two GeoJSON assets the app ships.
+"""Turns the HDX province boundaries into the GeoJSON assets the app ships.
 
 Same contract as tools/icons/process_logo.py and tools/palette/oklch.py: a
 checked-in source goes in, generated assets come out, and nothing downstream
 is ever hand-edited. Re-run this script instead.
 
-Two assets, because they answer two different questions at two different
-scales:
+Two kinds of output, because they answer two different questions at two
+different scales:
 
   provinces.geojson  All 81 provinces, drawn on the city-selection screen
                      with the whole country in frame. Simplified hard — at
                      that scale a coastline detail smaller than a pixel is
                      bytes with nothing to show for them.
 
-  mersin.geojson     Mersin alone, at the source's own resolution. This one
-                     is the mask: everything outside it is not dimmed but
-                     removed (CLAUDE.md §2), so its edge is the app's
-                     signature and is looked at from close up.
+  cities/<slug>.geojson  One province each, at the source's own resolution.
+                     Every one of these is a mask: everything outside the
+                     open province is not dimmed but removed (CLAUDE.md §2),
+                     so its edge is the app's signature and is looked at
+                     from close up on that province's own city screen. All
+                     81 provinces get the same treatment — none is a special
+                     case bundled on its own any more (see git history for
+                     the retired one-off mersin.geojson).
 
 Why TopoJSON in the middle. Simplifying each province on its own moves the
 shared border between two neighbours in two different directions, and the
@@ -41,6 +45,7 @@ import json
 import pathlib
 
 import topojson
+from shapely.geometry import shape
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCE_DIR = ROOT / "tools/geo/source"
@@ -48,11 +53,7 @@ GEOMETRY_SOURCE = SOURCE_DIR / "provinces.geojson"
 METADATA_SOURCE = SOURCE_DIR / "provinces_meta.json"
 OUT_DIR = ROOT / "app/assets/geo"
 PROVINCES_ASSET = OUT_DIR / "provinces.geojson"
-MERSIN_ASSET = OUT_DIR / "mersin.geojson"
-
-# Mersin is the pilot (§14) and stays first in every sense: it is the one
-# whose data is being filled in.
-MERSIN_ID = "TR-P-33"
+CITIES_DIR = OUT_DIR / "cities"
 
 # Minimum triangle area, in square degrees, a vertex must be worth to survive.
 # 5e-5 deg^2 is roughly a 300 m x 2 km sliver. On a 400 pt phone with the
@@ -67,16 +68,33 @@ PROVINCE_SIMPLIFY_EPSILON = 5e-5
 PREQUANTIZE = 1_000_000
 
 # Coordinate decimals in the emitted files. Four is ~11 m, invisible at the
-# selection screen's scale. Five is ~1 m, which is the resolution the mask
-# edge is actually inspected at.
+# selection screen's scale.
 PROVINCE_DECIMALS = 4
-MERSIN_DECIMALS = 5
 
 # Budgets from the plan. Exceeding one is a build failure, not a warning:
 # the whole point of the pipeline is that the app's size is a decision and
 # not a surprise.
 PROVINCES_BUDGET_BYTES = 400 * 1024
-MERSIN_BUDGET_BYTES = 120 * 1024
+
+# The detailed per-city set has no simplification step (see build_cities), so
+# its size is measured rather than tuned — these two numbers were set after
+# running the generator once and reading the real output: 81 files, 8,459,150
+# bytes total, largest single file (Istanbul, whose Bosphorus coastline and
+# island cluster make it the one outlier) 1,481,755 bytes.
+#
+# Two budgets, not one, because a total-only cap can hide a single runaway
+# geometry: 80 provinces could shrink a little and mask one province growing
+# a lot, as long as the sum still clears the line. A per-file cap catches
+# that province on its own, at the moment its own file is written — before
+# the total is even added up.
+#
+# Margins are deliberately generous, not tight: this budget exists to catch a
+# genuinely pathological geometry (a bad simplify run, a duplicated ring, a
+# source update carrying far more coastline detail than today's), not to
+# flag ordinary year-to-year source-data drift a few percent one way or the
+# other.
+CITY_FILE_BUDGET_BYTES = 2 * 1024 * 1024  # ~42% above today's largest file
+CITIES_TOTAL_BUDGET_BYTES = 10 * 1024 * 1024  # ~24% above today's total
 
 
 def round_ring(ring, decimals):
@@ -204,26 +222,32 @@ def build_provinces(source, metadata):
     return {"type": "FeatureCollection", "features": features}
 
 
-def build_mersin(source, metadata):
-    """Emit Mersin at the source's own resolution — this one is the mask.
+def build_cities(source, metadata):
+    """Detailed, unsimplified source geometry, one lazily loaded city per file.
 
-    No simplification: the file is under budget as it stands, and every
-    vertex removed here shows up as a straight segment on the one edge in
-    the app that is looked at from a city's distance.
+    Keep the original coordinates: independently rounding adjacent boundaries
+    can collapse tiny islands or introduce self-intersections. No topology is
+    discarded to meet an estimated bundle size.
     """
-    feature = next(
-        f for f in source["features"] if f["properties"]["id"] == MERSIN_ID
-    )
-    return {
-        "type": "FeatureCollection",
-        "features": [
-            {
+    cities = {}
+    for feature in source["features"]:
+        record = metadata[feature["properties"]["id"]]
+        geometry = feature["geometry"]
+        polygon = shape(geometry)
+        if not polygon.is_valid or polygon.is_empty or polygon.area <= 0:
+            raise ValueError(f"invalid detailed geometry: {record['slug']}")
+        slug = record["slug"]
+        if slug in cities:
+            raise ValueError(f"duplicate slug: {slug}")
+        cities[slug] = {
+            "type": "FeatureCollection",
+            "features": [{
                 "type": "Feature",
-                "properties": properties_for(metadata[MERSIN_ID]),
-                "geometry": round_geometry(feature["geometry"], MERSIN_DECIMALS),
-            }
-        ],
-    }
+                "properties": properties_for(record),
+                "geometry": geometry,
+            }],
+        }
+    return cities
 
 
 def main():
@@ -248,16 +272,43 @@ def main():
             build_provinces(source, metadata),
             PROVINCES_BUDGET_BYTES,
         ),
-        write_asset(
-            MERSIN_ASSET,
-            build_mersin(source, metadata),
-            MERSIN_BUDGET_BYTES,
-        ),
     ]
     if not all(within_budget):
         raise SystemExit(
             "an asset is over its size budget — raise the epsilon or the "
             "budget, deliberately"
+        )
+
+    CITIES_DIR.mkdir(parents=True, exist_ok=True)
+    total_bytes = 0
+    oversized = []
+    cities = build_cities(source, metadata)
+    for slug, collection in sorted(cities.items()):
+        document = json.dumps(collection, ensure_ascii=False, separators=(",", ":"))
+        size = len(document.encode("utf-8"))
+        (CITIES_DIR / f"{slug}.geojson").write_text(document, encoding="utf-8", newline="\n")
+        total_bytes += size
+        if size > CITY_FILE_BUDGET_BYTES:
+            oversized.append((slug, size))
+    print(
+        f"detailed cities: {len(cities)} assets, {total_bytes:,} bytes total "
+        f"(budget {CITIES_TOTAL_BUDGET_BYTES:,})"
+    )
+    if oversized:
+        detail = ", ".join(
+            f"{slug} ({size / 1024:.0f} KB)" for slug, size in oversized
+        )
+        raise SystemExit(
+            f"a city geometry is over its per-file budget "
+            f"({CITY_FILE_BUDGET_BYTES / 1024:.0f} KB): {detail} — raise the "
+            "per-file budget deliberately, or check the geometry for something "
+            "that should not be there"
+        )
+    if total_bytes > CITIES_TOTAL_BUDGET_BYTES:
+        raise SystemExit(
+            f"detailed cities total {total_bytes:,} bytes, over budget "
+            f"{CITIES_TOTAL_BUDGET_BYTES:,} — raise the budget deliberately, "
+            "it is a decision and not a surprise"
         )
 
 
