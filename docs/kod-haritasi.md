@@ -1,198 +1,212 @@
-# Kod Haritası — hangi dosyada ne var
+# CityMate kod haritası
 
-> Bir şeyi değiştirmek istediğinizde önce buraya bakın. Dosya adları
-> değiştirilmedi çünkü Flutter/Dart dünyasında bu adlandırma (feature →
-> katman → dosya) standarttır; bir dosyayı "daha anlaşılır" bir isme
-> taşımak, o ismi bilen herkesin (ve arama sonuçlarının) kafasını karıştırır.
-> Onun yerine burada her dosyanın ne yaptığı yazıyor.
+17 Eylül 2026, `cdc8833` kaynak yapısına göre güncellendi.
+Bu belge sorumlulukları anlatır; yayın onayı değildir.
+Eksikler: [Proje incelemesi](proje-incelemesi.md).
+Çalıştırma: [Geliştirme ortamı](gelistirme-ortami.md).
 
-## Düzenin mantığı
+## Depo
 
+| Konum | Görev |
+|---|---|
+| `app/` | Flutter uygulaması, Android/iOS projeleri, testler ve varlıklar |
+| `supabase/migrations/` | Auth şeması, RLS, tetikleyiciler ve RPC'ler |
+| `tools/` | Ortam ayarları, coğrafi veri, harita stili ve görsel üretimi |
+| `docs/` | Mimari, tasarım kararları, kurulum, lisans ve inceleme |
+| `codemagic.yaml` | Elle başlatılan dört iOS derleme akışı |
+| `.agents/skills/`, `.codex/` | Codex yönergeleri ve proje araç ayarları |
+| `.claude/` | Önceki çalışma bağlamı ve skill kopyaları |
+| `graphify-out/` | Git dışındaki yerel bilgi grafiği, geçmiş ve inceleme envanteri |
+
+Android Studio'da `app/` açılır. iOS için GitHub'daki commit Codemagic'te
+`ios-unsigned` ile derlenir; IPA Sideloadly/AltStore'a verilir.
+
+## Açılış ve veri akışı
+
+```mermaid
+flowchart TD
+  Main[main.dart] --> Boot[bootstrap.dart]
+  Boot --> Env[Derleme zamanı bağlantı ayarları]
+  Boot --> Secure[SecureSessionStorage]
+  Boot --> SB[Supabase.initialize]
+  Boot --> Prefs[SharedPreferences]
+  Boot --> Scope[ProviderScope ve gerçek repository]
+  Scope --> App[CityMateApp / MaterialApp.router]
+  App --> Router[go_router]
+  Router --> Gates[Splash + onboarding + oturum + seçili şehir]
+  Gates --> Intro[İlk açılış]
+  Gates --> Auth[Giriş / kayıt / doğrulama]
+  Gates --> Picker[Türkiye il seçimi]
+  Picker --> City[MapLibre şehir haritası]
 ```
-app/lib/
-  main.dart          uygulamanın giriş noktası
-  bootstrap.dart     açılışta ne kurulur (Supabase, depolama, hata yakalama)
-  app.dart           MaterialApp: tema + router bağlanır
 
-  core/              tüm özelliklerin ortak altyapısı
-  design_system/     görsel dil: renk, tipografi, bileşen
-  features/          ürünün kendisi, özellik özellik
-    <özellik>/
-      domain/        veri modelleri ve sözleşmeler (Flutter'a bağımlı değil)
-      data/          sözleşmelerin gerçek uygulamaları (Supabase, sahte)
-      application/   durum yönetimi (Riverpod provider'ları)
-      presentation/  ekranlar ve widget'lar
-```
+`core/config/env_config.dart` gerekli derleme parametrelerini denetler.
+`bootstrap.dart` tercihleri ve güvenli oturum deposunu kurar, Supabase'i başlatır,
+gerçek `SupabaseAuthRepository` nesnesini provider'a bağlar. Eksik bağlantıda
+üretim sessizce fake backend'e dönmez. `app.dart` tema ve router'ı birleştirir.
 
-**Kural:** `presentation` → `application` → `domain` yönünde bağımlılık
-vardır, tersi yoktur. `domain` hiçbir şeyi bilmez, `data` yalnızca
-`domain`'i bilir. Bu yüzden Supabase'i değiştirmek `data/` klasöründe
-biten bir iştir.
+Oturum FlutterSecureStorage'da; tema, onboarding ve seçili şehir SharedPreferences'ta.
+İstemci publishable/anon anahtarı bir sır veya yetkilendirme sınırı değildir;
+kişisel verinin sınırı sunucudaki RLS ve grant kurallarıdır.
 
----
+## Katmanlar ve ortak altyapı
 
-## Kök dosyalar
+Özelliklerde çoğunlukla `domain / data / application / presentation` düzeni
+var: modeller/sözleşmeler, erişim/uygulama, durum yönetimi ve ekranlar.
+Her klasör için katı bağımlılık garantisi yok; şehir çizim verisi Flutter
+geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
+`@riverpod` kod üretimi kullanılmıyor.
 
-| Dosya | Ne yapar |
+| Konum (`app/lib/` altında) | Görev |
 |---|---|
-| `main.dart` | `bootstrap()` çağırır ve uygulamayı çalıştırır. İçinde mantık yoktur. |
-| `bootstrap.dart` | Açılış sırası: ortam değişkenleri kontrolü, Supabase başlatma, SharedPreferences, hata yakalama. Buraya bir şey eklemek uygulamanın açılışını yavaşlatır. |
-| `app.dart` | `MaterialApp.router` — açık/koyu tema ve router burada birleşir. |
+| `core/routing/app_routes.dart` | Rota sabitleri, giriş/doğrulama URL üretimi |
+| `core/routing/app_router.dart` | Ekran ağacı ve durum değişince router yenileme |
+| `core/routing/auth_redirect.dart` | Misafir/üye/splash/onboarding kuralları, güvenli dönüş hedefi |
+| `core/routing/app_route_transitions.dart` | Sayfa geçişleri ve azaltılmış hareket |
+| `core/auth/secure_session_storage.dart` | Supabase oturumunun güvenli depolaması |
+| `core/theme/` | Açık/koyu tema, anlamsal renkler, kategori paleti, tipografi ve tercih |
+| `core/utils/` | Türkçe arama, kontrast, context kısayolları, azaltılmış hareket |
 
-## core/ — ortak altyapı
+## Kimlik doğrulama — features/auth
 
-| Dosya | Ne yapar |
+- `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google,
+  şifre sıfırlama, onay tercihleri, çıkış ve hesap silme sözleşmesi.
+- `domain/`: AppUser, auth durumları/hataları, şifre politikası,
+  ConsentDecisions, doğrulama kanalı/amacı ve kayıt sonucu.
+- `data/supabase_auth_repository.dart`: gerçek Supabase işlemleri;
+  `supabase_auth_error_mapper.dart`: hata dönüşümleri.
+- `data/fake_auth_repository.dart`: testlerdeki bellek içi uygulama;
+  normal çalıştırmanın Supabase'siz modu değil.
+- `application/auth_controller.dart`: repository ve auth durum provider'ları.
+  `splash_gate.dart`: açılış animasyonu bitene kadar yönlendirmeyi bekletir.
+- `presentation/screens/`: splash, giriş, kayıt, telefon, doğrulama,
+  şifremi unuttum ve yeni şifre.
+- `presentation/widgets/`: auth_shell, alternatif giriş, onay bölümü,
+  pazarlama tercihi, şifre gücü, hesap kapısı ve marka görselleri.
+- `form_validators.dart` / `auth_failure_messages.dart`: form kuralları
+  ve Türkçe hata metinleri.
+
+Apple girişi ve bazı hesap/onay işlemleri eksik. Eski belgelerdeki
+`account_screen.dart`, `auth_scaffold.dart`, `otp_field.dart`,
+`auth_notice.dart` güncel dosya adları değil. Hesap işlemleri Ayarlar'da;
+ortak kontroller tasarım sisteminde.
+
+## Şehir seçimi — features/city
+
+`CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera
+matematiği kullanır. Ülke ekranı native MapLibre yüzeyi değildir.
+**81 ilin tamamı seçilebilir; isOpen ayrımı kaldırıldı.**
+
+| Bölüm | Dosyalar / görev |
 |---|---|
-| `core/config/env_config.dart` | `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` derleme zamanında okunur. Yoksa uygulama bilerek durur. |
-| `core/auth/secure_session_storage.dart` | Oturum anahtarını cihazın güvenli alanında saklar (§1.8). |
-| `core/routing/app_routes.dart` | **Tüm URL'ler burada.** Yeni ekran = önce buraya bir sabit. |
-| `core/routing/app_router.dart` | Rota tablosu: hangi yol hangi ekranı açar, hangi geçişle. |
-| `core/routing/auth_redirect.dart` | **Kim nereye gidebilir.** Misafir/üye/oturum çözülmemiş kurallarının tamamı burada, tek saf fonksiyonda. |
-| `core/routing/app_route_transitions.dart` | Ekranlar arası geçiş animasyonu; "hareketi azalt" açıkken sadeleşir. |
-| `core/theme/app_theme.dart` | Açık ve koyu `ThemeData`. |
-| `core/theme/app_color_scheme.dart` | Anlamsal renk rolleri (`background`, `surface`, `brand`…). Widget'lar `context.colors` ile buradan okur. |
-| `core/theme/app_palette_families.dart` | Kategori (eczane, kafe…) ve ulaşım (metro, tramvay…) renkleri. |
-| `core/theme/app_typography.dart` | Font ailelerinin `TextTheme`'e bağlanması. |
-| `core/theme/theme_mode_controller.dart` | Açık/koyu/sistem tercihi ve kalıcılığı. `sharedPreferencesProvider` da burada. |
-| `core/utils/context_extensions.dart` | `context.colors` kısayolu. |
-| `core/utils/reduced_motion.dart` | "Hareketi azalt" ayarını okur. |
-| `core/utils/accessible_foreground.dart` | Bir zemin üzerinde okunur metin rengi seçer (kontrast hesabı). |
+| Domain | `province.dart`: il; `canvas_camera.dart`: hareket; `map_fit.dart`: sınırı sığdırma |
+| Veri | `province_repository.dart`: yerel atlas; `province_shapes.dart`: geometri; `province_labels.dart`: etiket |
+| Çizim | `province_outline.dart`, `province_canvas_palette.dart`; `city_mask.dart`: dış alan maskesi |
+| Tercih | `selected_city_controller.dart`: seçili slug |
+| Ekran | `city_canvas_screen.dart`: arama/liste/seçim; `city_screen.dart`: tek şehir |
+| Widget | Canvas, il listesi/arama sonucu, şehir kartı/dock ve görsel bitişler |
 
-## design_system/ — görsel dil
+İl tercihi kaydedilince rota değişir. Ülkenin açılış hareketi ve şehrin varış
+silueti mevcut; seçilen ile kesintisiz kamera uçuşu açık bir gereksinim.
 
-| Dosya | Ne yapar |
+## Native şehir haritası — features/map
+
+`data/map_style.dart`, paketlenmiş OpenFreeMap stil iskeletini uygulamanın
+anlamsal renkleriyle boyar. `presentation/widgets/city_map_view.dart`,
+`MapSurfaceSpec` ve değiştirilebilir yüzey builder'ı üzerinden MapLibre'yi bağlar.
+Testler native yüzey yerine fake yüzey verir.
+
+Üretimde `CityScreen` bu yüzey altyapısını doğrudan kullanır. İlk kamera ilin
+tam sınırını sığdırır. Kamera sınırı, ters maske ve kontur şehir odağını sağlar.
+Dış alan opak maskeyle kapatılır; bu, motorun yalnız şehir içi tile indirdiği
+anlamına gelmez. Stil hazır olunca native yüzey siluet üzerinde görünür.
+
+Sınırlar ve stil yerel; harita tile'ları ağdan gelir. Tam çevrimdışı şehir
+paketi, gerçek işletme ve ulaşım katmanları henüz yok.
+
+## İlk açılış ve diğer özellikler
+
+`features/onboarding/presentation/screens/first_run_flow_screen.dart`:
+dört tanıtım → tema → bildirim/konum ön izni → Premium önizlemesi → hesap seçimi.
+`onboarding_controller.dart` tamamlanmayı saklar; `ALWAYS_ONBOARDING`
+özel test derlemesinde tekrar gösterir.
+
+`slide_artwork.dart`, `onboarding_field.dart`, `permission_preview.dart`,
+`theme_preview_card.dart`, `premium_offer.dart`, `slide_autoplay.dart`
+görsel ve hareketi sağlar. Tanıtım çizimleri çalışan işletme/transit servisi değildir.
+
+| Özellik | Görev / sınır |
 |---|---|
-| `tokens/app_colors.dart` | Ham renk değerleri. **Renk değiştirmek istiyorsanız burası.** |
-| `tokens/app_gradients.dart` | Marka gradyanı (buton, açılış, marka bandı). |
-| `tokens/app_spacing.dart` | Boşluk ölçeği (8'in katları). |
-| `tokens/app_radii.dart` | Köşe yarıçapları. |
-| `tokens/app_text_styles.dart` | Metin stilleri (`display`, `heading`, `body`, `labelSmall`, `script`). |
-| `icons/app_icons.dart` | **Tüm ikonlar tek isimden geçer.** İkon setini değiştirmek burada tek dosyalık iştir. |
-| `components/buttons/app_button.dart` | Birincil / ikincil / metin butonu, yükleniyor durumu dahil. |
-| `components/inputs/app_text_field.dart` | Etiketli, canlı doğrulamalı metin alanı. |
-| `components/cards/app_card.dart` | Kart yüzeyi. |
-| `components/chips/app_chip.dart` | Çip / etiket. |
-| `components/sheets/app_bottom_sheet.dart` | Alttan açılan panel. |
-| `components/navigation/app_top_bar.dart` | Üst çubuk. |
-| `components/feedback/app_skeleton.dart` | İskelet yükleme (dönen halka yasak — §1.2). |
-| `components/feedback/app_empty_state.dart` | Boş durum. |
-| `components/surfaces/glass_surface.dart` | Cam yüzey (yalnızca bir şeyin üstünde yüzerken). |
-| `components/glass/*` | Cam buton ve yüzeyin varyantları. |
-| `components/backdrop/aurora_mesh.dart` | Giriş/kayıt ekranlarının hareketli renk zemini. |
-| `components/backdrop/grain_overlay.dart` | İnce tane dokusu. |
-| `components/backdrop/mesh_field.dart`, `transit_flow.dart` | Vitrin ekranındaki arka plan denemeleri. |
-| `components/data/app_stat.dart` | "İri sayı" kalıbı (§10). |
+| `settings` | Tema, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
+| `legal` | Belge modeli, sürümlü metin ve okuma ekranı; hukukçu onayı ayrıca gerekir. |
+| `premium` | Teklif/plan önizlemesi; mağaza satın alma ve sunucu doğrulaması yok. |
+| `showcase` | Debug tasarım vitrini; release'te rota eklenmez. |
 
-## features/auth/ — giriş, kayıt, hesap
+Eski `features/home/home_screen.dart` özeti geçersiz; ana deneyim şehir
+seçimi ve şehir ekranıdır.
 
-Uygulamanın en tamamlanmış parçası. Sözleşme → uygulama → ekran sırasıyla:
+## Tasarım sistemi
 
-### domain/ (Flutter bilmez, saf Dart)
+`design_system/tokens/`: renk, gradyan, boşluk, yarıçap ve metin ölçekleri.
+Tema bağları `core/theme/` içinde. `icons/app_icons.dart`, Lucide ikonlarını
+uygulamanın ortak arayüzüne bağlar.
 
-| Dosya | Ne yapar |
-|---|---|
-| `auth_repository.dart` | **Sözleşme.** Uygulamanın bir kimlik sağlayıcısından istediği her şey: kayıt, giriş, kod doğrulama, telefon, Google, rıza. Yeni bir yetenek eklemek önce buraya bir metot eklemekle başlar. |
-| `app_user.dart` | Giriş yapmış kullanıcı (id, ad, e-posta, hesap türü). |
-| `auth_state.dart` | `AuthUnknown` / `AuthGuest` / `AuthAuthenticated`. Yönlendirme bunun üzerine kurulu. |
-| `auth_failure.dart` | Olabilecek tüm hatalar, kapalı küme olarak. Yeni bir hata eklemek onu işlemeyen her `switch`'i derleme hatasına düşürür — kasıtlı. |
-| `password_policy.dart` | Şifre kuralları ve güç hesabı. |
-| `consent_decisions.dart` | Kayıt sırasında neye onay verildiği + belge sürümü. |
-| `verification_channel.dart` | Kodun e-posta ile mi SMS ile mi geldiği. |
-| `verification_purpose.dart` | Kodun ne için geldiği: hesap etkinleştirme mi, şifre sıfırlama mı. Aynı ekran, farklı uç nokta. |
-| `sign_up_outcome.dart` | Kaydın ardından oturum açıldı mı, yoksa doğrulama mı gerekiyor. Sunucunun "Confirm email" ayarını uygulamaya taşıyan tip. |
+`components/` genel buton/input/kart/chip/sheet/skeleton yanında
+`neon_field`, `code_cells`, `mark_checkbox`, `flash_notice`, `provider_tile`
+gibi özel kontroller içerir. Backdrop, cam yüzeyler ve `motion/ambient_motion.dart`
+hareketi sağlar. Azaltılmış hareket ortak yardımcıyla okunur.
 
-### data/ (sözleşmenin gerçek uygulamaları)
-
-| Dosya | Ne yapar |
-|---|---|
-| `supabase_auth_repository.dart` | Gerçek sağlayıcı. Supabase'in tipleri burada uygulamanın kendi tiplerine çevrilir; `supabase_flutter` bu dosyanın dışına sızmaz. |
-| `supabase_auth_error_mapper.dart` | Sunucu hatalarını `AuthFailure`'a çevirir. Tanınmayan hata asla tarif edilmez. |
-| `fake_auth_repository.dart` | Bellek içi sahte sağlayıcı. **Tüm testler ve Supabase'siz çalışma bunun üzerinde.** Doğrulama kodu `FakeAuthRepository.validCode` = `123456`. |
-
-### application/
-
-| Dosya | Ne yapar |
-|---|---|
-| `auth_controller.dart` | `authRepositoryProvider` ve oturum durumu provider'ı. Ekranlar buradan okur. |
-| `splash_gate.dart` | Açılış animasyonu bitene kadar yönlendirmeyi bekletir. |
-
-### presentation/screens/
-
-| Dosya | Ekran |
-|---|---|
-| `splash_screen.dart` | Açılış. Arkasında gidilecek ekranı çizer. |
-| `sign_in_screen.dart` | E-posta + şifre ile giriş. Doğrulanmamış adres kod ekranına yönlendirilir. |
-| `sign_up_screen.dart` | Kayıt formu (ad, e-posta, şifre, zorunlu onay). |
-| `phone_sign_in_screen.dart` | Telefonla giriş **ve** kayıt — ikisi aynı ekran, çünkü aynı iki adım. |
-| `verify_code_screen.dart` | 6 haneli kod ekranı. Hem e-posta hem SMS için aynı ekran. |
-| `forgot_password_screen.dart` | Şifre sıfırlama isteği. **Adres kayıtlı değilse söyler** ve kayıt olmayı önerir — uygulamada bunu yapan tek ekran (bkz. `supabase/README.md`, `email_lookup`). |
-| `new_password_screen.dart` | Sıfırlama kodu doğrulandıktan sonra yeni şifrenin belirlendiği ekran. "Tüm cihazlardan çıkış" varsayılan olarak açık. |
-| `account_screen.dart` | Hesabım: kimlik, kampanya onayı anahtarı, hukuki belgeler, çıkış. |
-
-### presentation/widgets/
-
-| Dosya | Ne yapar |
-|---|---|
-| `auth_scaffold.dart` | Tüm auth ekranlarının ortak kabuğu: hareketli zemin + cam panel + klavye davranışı. |
-| `otp_field.dart` | 6 kutulu kod alanı. Altında tek gerçek alan vardır (yapıştırma, SMS otomatik doldurma, geri silme bu yüzden çalışır). |
-| `alternative_sign_in.dart` | "veya" satırı: Google, Apple, Telefon. |
-| `consent_section.dart` | Kayıt formundaki zorunlu onay. |
-| `marketing_consent_row.dart` | Hesabım'daki kampanya bildirimi anahtarı (§12: ayrı toplanır, geri alınabilir). |
-| `password_strength_meter.dart` | Şifre kuralları, yazarken dolan. |
-| `auth_notice.dart` | Hata / başarı bildirimi şeridi. |
-| `brand_marks.dart` | Google ve Apple logoları (SVG/PNG). |
-
-### presentation/ (kök)
-
-| Dosya | Ne yapar |
-|---|---|
-| `form_validators.dart` | E-posta, ad ve telefon doğrulama; `normalisePhone` numarayı E.164'e çevirir. |
-| `auth_failure_messages.dart` | **Hataların Türkçe karşılığı yalnızca burada.** Bir hata mesajını değiştirmek tek dosyalık iştir. |
-
-## features/onboarding/ — ilk açılış akışı
-
-| Dosya | Ne yapar |
-|---|---|
-| `domain/onboarding_slide.dart` | Dört tanıtım slaydının başlık ve metinleri. **Metin değiştirmek burada.** |
-| `application/onboarding_controller.dart` | "Bu cihaz akışı gördü mü" bayrağı. |
-| `presentation/screens/first_run_flow_screen.dart` | Akışın tamamı: slaytlar, tema, izinler, paywall, hesap seçimi. |
-| `presentation/widgets/slide_artwork.dart` | Dört slaydın çizimleri (harita, hat ağı, indirme halkası, asistan sohbeti). |
-| `presentation/widgets/onboarding_field.dart` | Akışın altındaki zemin: ızgara, yol, yol kenarındaki işletmeler, ufuktaki siluet. |
-| `presentation/widgets/theme_preview_card.dart` | Tema seçimindeki üç önizleme. |
-| `presentation/widgets/permission_preview.dart` | Bildirim ve konum izinlerinin ne kazandırdığını gösteren çizimler. |
-| `presentation/widgets/premium_offer.dart` | Paywall: marka bandı, karşılaştırma tablosu, fiyat kartları, hukuki satır. |
-
-## features/legal/ — hukuki belgeler
-
-| Dosya | Ne yapar |
-|---|---|
-| `data/legal_documents.dart` | **Belgelerin metinleri ve sürüm numarası.** Metin güncellemek burada. |
-| `domain/legal_document.dart` | Belge modeli. |
-| `presentation/legal_document_screen.dart` | Belge okuma ekranı. |
-
-## features/premium/, features/home/, features/showcase/
-
-| Dosya | Ne yapar |
-|---|---|
-| `premium/domain/premium_plan.dart` | Aylık/yıllık plan bilgileri (fiyat, rozet). |
-| `home/presentation/screens/home_screen.dart` | Ana ekran — şu an bir karşılama; harita artımıyla yerini alacak. |
-| `showcase/**` | Yalnızca hata ayıklama derlemesinde açılan tasarım sistemi vitrini. Yayın derlemesinde rota bile kayıtlı değildir. |
-
----
-
-## Testler
-
-`app/test/` altındaki klasörler `lib/` ile aynı şekli izler:
-
-| Klasör | Ne doğrular |
-|---|---|
-| `test/features/auth/auth_flow_test.dart` | Gerçek router üzerinde uçtan uca: giriş, kayıt, kod, telefon, Google, rıza. |
-| `test/features/auth/auth_layout_test.dart` | Her auth ekranı küçük/büyük ekranda, iki temada, 1.3x yazıda taşmıyor mu. |
-| `test/features/onboarding/first_run_flow_test.dart` | Slaytlar, adımlar, akışın bir kez gösterilmesi. |
-| `test/core/**` | Yönlendirme kuralları, tema, kontrast. |
-| `test/design_system/**` | Palet kuralları, tipografi ağırlıkları, bileşenler. |
+Manrope, Baloo Two ve Caveat lisanslarıyla paketlenir. Ülke etiketleri yerel
+Flutter fontlarını kullanır; native harita yazı kaynağı ayrıca stil/MapLibre
+üzerinden değerlendirilir.
 
 ## Backend
 
-`supabase/migrations/` — şema, RLS politikaları ve tetikleyiciler.
-Ayrıntı için [supabase/README.md](../supabase/README.md).
+| Migration | İçerik |
+|---|---|
+| `20260816171932_auth_foundation.sql` | profiles, user_consents, indeksler, kayıt/güncelleme tetikleyicileri, RLS ve yetkiler |
+| `20260817104029_account_deletion.sql` | Kendi hesabını silme RPC'si |
+| `20260817195025_email_lookup.sql` | Şifre sıfırlama UX'i için e-posta varlığını sorgulayan RPC |
+
+İşletme/menü/yorum/randevu/transit/abonelik tabloları yok. Migration dosyası,
+canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'si
+`INACTIVE` döndürdü. [Backend README](../supabase/README.md) ve
+[inceleme](proje-incelemesi.md) birlikte okunmalı.
+
+## Araçlar ve varlık üretimi
+
+- `tools/make_dart_define.ps1` / `.sh`: yerel istemci yapılandırması.
+- `tools/geo/build_boundaries.py`: kaynak sınır/meta verisinden GeoJSON üretir.
+- `tools/map/pin_basemap_style.py`: dış stil iskeletini sabitler, renk
+  rollerini ayırır ve etiketleri düzenler.
+- `tools/icons/process_logo.py`: gerçek logodan marka varlıkları/native ikonlar.
+  Eski `make_launcher_icons.py` aynı çıktılarla çakışabilir.
+- `tools/city/prepare_skyline.py`: kaynak görselden siluet. Diğer eski şehir
+  üreticileri için temizlik raporuna bakılmalı.
+- `tools/palette/oklch.py`: renk hesapları. Python araçlarının bağımlılıkları
+  tek requirements dosyasında henüz sabitlenmemiş.
+
+Kaynak/lisans: [Veri kaynakları](veri-kaynaklari.md).
+
+## Testler ve Graphify
+
+`app/test/` core/domain/widget ve sahte bağımlılıklı akışları test eder.
+Auth testleri gerçek router'ı kullanır; canlı Supabase'e bağlanmaz.
+Harita testleri geometri, stil, maske, kamera, 81 il varış ölçeği ve yüzey
+sözleşmesini kapsar; telefonda MapLibre render'ını kanıtlamaz.
+
+17 Eylül'de analiz temiz ve **510 test başarılı**. Gerçek SMS/OAuth, iPhone
+izinleri, native harita ağı, düşük donanım ve uçak modu ayrıca cihazda
+denenmelidir. `integration_test/` takımı yok.
+
+```powershell
+graphify query 'SupabaseAuthRepository auth_redirect' --budget 1200
+graphify query 'CityScreen MapSurfaceSpec city_mask' --budget 1200
+graphify query 'user_consents handle_new_user' --budget 1200
+graphify update .
+```
+
+Mevcut grafik korunur; SQL desteği kuruludur. Dar sorgudan sonra kaynak/test
+okunur. Grafik yönsüzdür; skill kopyaları gürültü oluşturabilir.
+`codebase-memory` için ayrıca proje indeksi varsayılmamalı: devralmada
+kullanılan mevcut beyin Graphify'dir.

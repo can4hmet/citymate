@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CityMate: ortam dosyası",
+      "type": "process",
+      "command": "bash",
+      "args": ["${workspaceFolder}/tools/make_dart_define.sh"],
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy", "Bypass",
+          "-File", "${workspaceFolder}/tools/make_dart_define.ps1"
+        ]
+      },
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "CityMate: bağımlılıklar",
+      "type": "shell",
+      "command": "flutter",
+      "args": ["pub", "get", "--enforce-lockfile"],
+      "options": { "cwd": "${workspaceFolder}/app" },
+      "problemMatcher": []
+    },
+    {
+      "label": "CityMate: analiz",
+      "type": "shell",
+      "command": "flutter",
+      "args": ["analyze"],
+      "options": { "cwd": "${workspaceFolder}/app" },
+      "problemMatcher": []
+    },
+    {
+      "label": "CityMate: test",
+      "type": "shell",
+      "command": "flutter",
+      "args": ["test"],
+      "options": { "cwd": "${workspaceFolder}/app" },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "CityMate: Android debug APK",
+      "type": "shell",
+      "command": "flutter",
+      "args": [
+        "build", "apk", "--debug",
+        "--dart-define-from-file=../dart_define.json"
+      ],
+      "dependsOn": "CityMate: ortam dosyası",
+      "options": { "cwd": "${workspaceFolder}/app" },
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

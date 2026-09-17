@@ -15,6 +15,8 @@ Thumbs.db
 # --dart-define-from-file the app builds fine and dies on its first frame,
 # and that is not something to leave to everyone remembering.
 !.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
 
 # Supabase local state
 supabase/.branches/
