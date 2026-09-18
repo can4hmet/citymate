@@ -1,46 +1,48 @@
 # Çalışma durumu
 
-18 Eylül 2026. Önce `git status --short` ve son commit'leri kontrol et;
+18 Eylül 2026, akşam. Önce `git status --short` ve son commit'leri kontrol et;
 bu dosya bir devir notudur, test kanıtı değildir.
 
-## Devralınan uygulama işi
+## Tamamlanan iş (bu oturum, Claude)
 
-- `ae2f3ac`: Claude, 81 ilin ayrı ayrıntılı sınırlarını tamamlayıp commit etmiş.
-- Çalışma ağacında zoom/stil ve harita yüzeyi değişiklikleri var;
-  Claude'un değişikliklerini koru.
-- İlgili dosyalar: `city_mask.dart`, `city_screen.dart`, `city_map_view.dart`,
-  `tools/map/pin_basemap_style.py`, testleri ve `docs/sehir-haritasi-tasarim.md`.
-- Önce mevcut diff'i incele; planı baştan üretme. Odaklı testler → analyzer →
-  gerekiyorsa düzeltme → Pixel 9 render kontrolü. iOS testi ayrıca gerekir.
-- Veri kaynağı ve kapsam: `docs/harita-devralma.md`, `docs/veri-kaynaklari.md`.
+- `ae2f3ac`: 81 ilin ayrı ayrıntılı sınırları (A4).
+- `48f7068`: kamera zoom sınırları (B1) + zoom kademeli stil ayarları (B2:
+  mahalle/semt etiketleri artık sokak seviyesinde kaybolmuyor, bina belirmesi
+  rampalı, z11 anayol geçişi çapraz-soluklu, uzun Türkçe adlarda etiket
+  boşluğu, `boundary_state` şehir ekranında filtrelendi).
+- `4c8e56e`: ajan pipeline'ı geri getirildi (Codex tek-ajana geçmişti),
+  maliyet/risk kademeli inceleme kuralı eklendi, her ajan graphify-first
+  yönelmeye zorlandı (planner/ui-agent'a Bash eklendi ki çağırabilsinler).
 
-### Bu turda doğrulananlar
+## Açık iş — sonraki tur bundan başlasın
 
-- 94 odaklı Flutter testi geçti: city_mask, city_screen, city_map_view, map_style.
-- Stil üreticisinin 11 Python testi geçti; `flutter analyze --no-pub` temiz.
-- Debug APK derlendi ve mevcut uygulama verileri korunarak açık emülatöre
-  yüklendi. Tüm zoom kademeleri/temalar ve iPhone henüz doğrulanmadı.
-- Mersin seçimi ve native haritanın açılması emülatörde görüldü. İlk kadrajda
-  sağdaki Tarsus etiketi il maskesinde kesiliyor; harita üzerindeki Mersin adı
-  görünmüyor. Önceki yalnız-il-adı hedefi bu haliyle tamamlanmış değil.
-  Sonraki uygulama işi bu etiket/ilk-kadraj davranışını çözmek; başarılı testleri
-  tüm harita tasarımının kabulü gibi raporlama.
-- Graphify yerel AST indeksi güncellendi: 7.134 düğüm, 8.905 ilişki.
-- AGENTS.md 88.362 → 3.765 bayt. Ürün belgesi Git sürümüyle satır sonları
-  normalize edilerek birebir karşılaştırıldı; TOML ayrıştırması ve altı Ponytail
-  skill dosyasının varlığı doğrulandı. Bu boyut farkı kota tasarruf yüzdesi değildir.
+**Etiket/ilk-kadraj bug'ı (Codex'in önceki notundan, henüz doğrulanmadı/düzeltilmedi):**
+İlk kadrajda sağdaki Tarsus etiketi il maskesinde kesiliyor; harita üzerinde
+Mersin adı görünmüyor. §2'nin "yalnızca şehir ismi + kademeli detay" hedefi
+bu haliyle tamamlanmamış. Önce gerçek cihaz/emülatörde tekrar doğrula (B1/B2
+commit'i bu bug'dan önce mi sonra mı çekildi belli değil), sonra kök nedeni
+bul — muhtemelen `city_mask.dart`'ın maske/kenar katmanlarının kesişimi veya
+`place_city_large`/`place_town` filtre mantığı.
 
-## Kullanım tasarrufu
+**B3 (planın son fazı, hiç başlanmadı):** düşük donanımlı cihazda (Pixel 9,
+profil modu) zoom taraması, bina katmanının z12'de açılırken kare düşürüp
+düşürmediği, çevrimdışı davranışın (glyph sunucusu ağdan — §4'ün "hiçbir yazı
+ağdan inmez" sözü şehir ekranında hâlâ kırık, bilinen ve kayıtlı) yazıya
+dökülmesi.
 
-- Ponytail ve beş yardımcı skill kurulu; ana skill bu oturumda okundu.
-- Caveman da zaten kurulu; kısa ama anlaşılır Türkçe için lite yaklaşımı kullanılıyor.
-- Yeni, aynı işi yapan skill veya API servisi eklenmedi.
-- AGENTS.md kısaltıldı; eski metin eksiksiz `docs/urun-gereksinimleri.md` içinde.
-- Kullanıcının tercihiyle otomatik dört ajan akışı kaldırıldı; tek ajan varsayılan.
-- `.codex/config.toml`: proje için `medium` düşünme, `low` yanıt uzunluğu.
-  Mevcut oturumun aktif model/effort seçimini değiştirdiği iddia edilmez;
-  yeni oturumda uygulanması, uygulama/CLI'nin açık seçimine ve proje güvenine bağlıdır.
-- Tasarruf yüzdesi ölçülmedi. Skill benchmark'ları bu hesaba garanti değildir.
+**İşletme verisi (ayrı, büyük iş, hiç başlanmadı):** Foursquare Open Source
+Places önerildi (ücretsiz, Apache 2.0 — Google Places ToS kalıcı depolamayı
+yasaklıyor, bu yüzden elendi), konum doğruluğu + çalışma saatleri öncelik,
+Mersin'den başlayıp tek tek genişleme. Bkz. `docs/harita-devralma.md`.
+
+## Bilinen riskler
+
+- `app/assets/map/openfreemap_base.json` **üretilen** dosya — asla elle
+  düzenlenmez, `tools/map/pin_basemap_style.py` yeniden çalıştırılarak
+  üretilir (canlı OpenFreeMap donor'unu çeker; donor kayması varsa
+  beklenmeyen katman farkları çıkabilir, ayrı bir iş olarak ele alınmalı).
+- Bu repo hem Claude hem Codex tarafından aynı anda düzenlenebiliyor —
+  commit atmadan önce `git status`/`git diff` ile üstüne yazmadığından emin ol.
 
 Kaynaklar: [Ponytail](https://github.com/DietrichGebert/ponytail),
 [Codex yapılandırması](https://developers.openai.com/codex/config-reference/),
