@@ -13,6 +13,38 @@ bu dosya bir devir notudur, test kanıtı değildir.
 - `4c8e56e`: ajan pipeline'ı geri getirildi (Codex tek-ajana geçmişti),
   maliyet/risk kademeli inceleme kuralı eklendi, her ajan graphify-first
   yönelmeye zorlandı (planner/ui-agent'a Bash eklendi ki çağırabilsinler).
+- `9180fd4`: Ponytail skill'i `.agents/skills/` altına kuruldu (altı dosya).
+- `3b6acee`: ajan tanımları projeye özel bilgiyle donatıldı, yeni **data-agent**
+  eklendi, Codex kopyaları artık üretiliyor.
+
+## Ajan/araç düzeni — değişti, okumadan dokunma
+
+**Altı ajan var**, dördü ana zincir (planner → ui-agent → builder → reviewer),
+ikisi dışarıda: **supabase-agent** (şema, RLS, migration) ve yeni **data-agent**
+(işletme/ulaşım verisi kaynak bulma, lisans kapısı, temizleme, `tools/` altındaki
+Python hatları ve `docs/veri-kaynaklari.md` köken defteri). İşletme verisi işi
+başladığında builder'a değil data-agent'a gider.
+
+**`.codex/agents/*.toml` artık üretilen dosyalardır** — elle düzenleme.
+Kaynak `.claude/agents/*.md`; düzenledikten sonra
+`python tools/agents/sync_codex_agents.py` çalıştır. Aynı script
+`dispatching-citymate-agents` skill'inin `.agents/` kopyasını da üretir.
+(Sebep: ikisi bir kere zaten birbirinden ayrı düşmüştü.)
+
+**İnceleme derinliği risk ile ölçeklenir**, alışkanlıkla değil — üç kademe
+`dispatching-citymate-agents/SKILL.md` içinde: doküman/tek dosya mekanik iş =
+kendi diff'ini oku, dispatch yok; gerçek özellik/UI = normal inceleme; üreteç
+script'i, varlık hattı, RLS/auth/ödeme = bağımsız yeniden doğrulama. Aşağı
+yuvarlama, yukarı yuvarla — ama her şeyi en üst kademede inceletme, bu oturumda
+iki aracın da kotasını bitiren alışkanlık tam olarak buydu.
+
+**`docs/kod-haritasi.md` içinde iki yeni bölüm var ve kod yazmadan önce
+okunmalıdır:** "Tekrar eden tuzaklar" (hepsi bu depoda gerçekten çıkmış hata:
+`build()` içinde `CurvedAnimation`, tek controller'ı paylaşan iki widget, drag
+callback'e bağlanmış fling iptali, yazı ölçeğini yutan `FittedBox`,
+`autoDispose`'suz family provider, `pumpAndSettle`'ı asan Riverpod retry) ve
+"Test konvansiyonları" (gerçek `MapLibreMap` pump edilmez, `FakeMapSurface` /
+`geo_fixtures` / `AmbientMotion.debugStill` nasıl kullanılır).
 
 ## Açık iş — sonraki tur bundan başlasın
 
