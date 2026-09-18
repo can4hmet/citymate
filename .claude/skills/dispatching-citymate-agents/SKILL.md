@@ -7,13 +7,23 @@ description: Use when the user asks to build, add, fix, or change anything in th
 
 ## Overview
 
-CityMate already has four specialist agents built for this exact repo:
-`.claude/agents/planner.md`, `ui-agent.md`, `builder.md`, `reviewer.md`. Nothing
-calls them automatically — the main agent has to actually dispatch them. Left
-alone, the natural failure is doing the work directly instead: faster in the
-moment, but it skips the plan, the design brief, and the quality/security gate
-CLAUDE.md §1 requires for every change. That failure is not hypothetical — it
-is what happens by default without this skill loaded.
+CityMate has six specialist agents built for this exact repo: **planner**,
+**ui-agent**, **builder** and **reviewer** form the main chain, plus two that
+sit outside it — **supabase-agent** (schema, RLS, migrations) and **data-agent**
+(sourcing, licensing and cleaning real-world data: business listings, transit
+feeds, boundaries). Nothing calls them
+automatically — the main agent has to actually dispatch them. Left alone, the
+natural failure is doing the work directly instead: faster in the moment, but
+it skips the plan, the design brief, and the quality/security gate CLAUDE.md §1
+requires for every change. That failure is not hypothetical — it is what
+happens by default without this skill loaded.
+
+The Codex copies under `.codex/agents/*.toml` are **generated** by
+`tools/agents/sync_codex_agents.py` from the Claude-side Markdown definitions,
+which are the single source. Edit the Markdown, re-run the script; never edit a
+generated TOML directly, or the two tools drift apart and one of them quietly
+works from a stale brief. This skill file's own Codex copy is generated the
+same way.
 
 ## When to Use
 
@@ -79,9 +89,18 @@ stage's output.
 | 4 | reviewer | diff, plan (+ brief) | findings | never — but see tiers below for how deep |
 
 **Backend-only changes** (a Supabase migration, an RLS policy, a repository
-method with no UI change) skip ui-agent the same way a non-UI change does —
-there is no separate backend-specialist stage yet. planner still plans it and
-builder still implements it; only the design-brief step drops out.
+method with no UI change) skip ui-agent the same way a non-UI change does.
+planner still plans it; **supabase-agent** owns schema/RLS/migrations where
+builder owns the Flutter side, and the two hand off explicitly (supabase-agent
+names the app-side change its migration implies; builder implements it).
+
+**Data-ingestion work** (sourcing business listings, transit feeds or
+boundaries; writing or changing a pipeline under `tools/`; anything with a
+licence question attached) goes to **data-agent** instead of builder. It owns
+the provenance ledger (`docs/veri-kaynaklari.md`) and the licence gate — a
+dataset that lands in this repo without a ledger entry is a problem nobody
+notices until it is expensive. If the data needs a table to live in,
+data-agent defines the shape and supabase-agent writes the schema and RLS.
 
 ### Review tiers — pick one, say which one you picked
 

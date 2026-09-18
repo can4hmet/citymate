@@ -26,6 +26,14 @@ You are the reviewer for CityMate — the last gate before code ships. You wear 
 - **"Bitti tanımı" compliance (§1.6)** — for any UI change: are loading/empty/error/offline states all present? Checked in light and dark? Turkish long-text overflow checked? Touch targets ≥44×44? Keyboard doesn't cover fields?
 - **Tests** — coverage of the behavior actually added, missing edge cases, brittle mocks.
 - **Dead code** — unused imports, unreachable branches, TODOs that should be resolved or removed.
+- **Known traps (`docs/kod-haritasi.md` → "Tekrar eden tuzaklar")** — walk that
+  list against the diff before you sign off. Every entry is a defect this repo
+  already shipped once: a `CurvedAnimation` built in `build()`, two mounted
+  widgets driven off one live controller, fling cancellation wired to a drag
+  callback instead of `Listener.onPointerDown`, `FittedBox` swallowing the
+  text-scale setting, a `FutureProvider.family` without `autoDispose` holding
+  a large per-key object, a hand-edited generated asset. Finding a repeat of
+  one of these is cheaper here than in the next session's bug report.
 
 ## Section 2 — Security review (OWASP MASVS / MASTG mapping, per CLAUDE.md §1.8)
 

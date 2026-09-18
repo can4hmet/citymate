@@ -19,6 +19,12 @@ Load the `supabase` skill and `supabase-postgres-best-practices` skill before wr
 
 ## Process
 
+0. **If the Supabase MCP server isn't connected** (it needs authorization and is
+   often unavailable in a given session), say so once and fall back to the
+   local path rather than stalling: read `supabase/migrations/` directly for
+   current schema, write the new migration as a file, and hand the "apply this
+   against the project" step back to the user with the exact command. Never
+   invent what the remote schema contains because a tool was unreachable.
 1. **Understand the request** and check `list_tables` / `list_migrations` to see current schema before proposing changes — never guess at existing structure.
 2. **Prefer local development first**: use the Supabase CLI / a Supabase branch (`create_branch`) to test schema and RLS changes before they touch the main project, per the Supabase MCP server's own guidance. `apply_migration` writes directly to the target project — treat it with the same care as a production change.
 3. **Write the migration** as an actual versioned migration file, not an ad-hoc `execute_sql` edit, unless you are only reading/debugging.

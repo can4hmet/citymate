@@ -188,6 +188,87 @@ canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'
 
 Kaynak/lisans: [Veri kaynakları](veri-kaynaklari.md).
 
+## Tekrar eden tuzaklar
+
+Aşağıdakilerin **hepsi bu projede gerçek bulgu olarak çıktı**, teorik değil.
+Yeni kod yazan veya inceleyen herkes (ajan ya da insan) önce buraya bakar.
+
+**Flutter / animasyon**
+
+- `CurvedAnimation`'ı `build()` içinde kurma. `reverseCurve` verildiğinde
+  kurucu `parent.addStatusListener` çağırır; her rebuild yeni bir dinleyici
+  bırakır ve eskisi hiç temizlenmez. State içinde `late final` alan olarak tut
+  (`_controlsAnim` doğru örnek).
+- Aynı anda ekranda olan iki widget'ı tek bir canlı `AnimationController`'dan
+  besleme. Çıkmakta olan kart ile yeni giren kart aynı controller'ı okursa,
+  yeni seçim eski kartın opaklığını geri yükseltir (titreme). Her girişe kendi
+  controller'ını veren `AnimatedSwitcher`'a bırak.
+- Fling/atalet iptali `onHorizontalDragStart` ile çalışmaz: tanıyıcı, parmak
+  touch-slop kadar hareket edip arena'yı kazanana dek tetiklenmez. Parmak
+  değdiği anda durdurmak için `Listener.onPointerDown` kullan.
+- Değişken (variable) fontta tek başına `fontWeight` hiçbir şey yapmaz —
+  ağırlık `fontVariations` içindeki `wght` ekseniyle verilir.
+
+**Erişilebilirlik**
+
+- `FittedBox(fit: BoxFit.scaleDown)` bir metni sığdırmak için küçültürken
+  işletim sisteminin yazı boyutu ayarını da iptal eder: kullanıcı yazıyı
+  büyütür, metin büyümez. Taşma için `Flexible` + `TextOverflow.ellipsis`
+  kullan, ölçek küçültme değil.
+- Her satırda aynı olan bir semantics etiketi bilgi taşımaz ("İstanbul, açık"
+  81 satırda aynıysa sil). `Semantics(button: true)` rolü zaten söyler.
+
+**Riverpod**
+
+- `FutureProvider.family` varsayılan olarak her anahtar için bir kopyayı
+  süresiz tutar. Ziyaret başına büyük nesne (şehir geometrisi gibi) yükleyen
+  family provider `autoDispose` olmalı. Tüm uygulama için tek, küçük ve
+  değişmeyen belge (`provinceAtlasProvider`) canlı kalabilir — ikisi aynı şey
+  değil.
+- Riverpod 3'ün varsayılan retry politikası düz `Exception`'ları 10 kez
+  yeniden dener, `Error` alt sınıflarını denemez. Testte hata durumu
+  kurarken `Exception` atarsan `pumpAndSettle` geri dönmez; `StateError` gibi
+  bir `Error` kullan (üretimde de eksik asset zaten `FlutterError` atar).
+
+**Üretilen dosyalar — elle düzenlenmez**
+
+- `app/assets/geo/provinces.geojson`, `app/assets/geo/cities/*.geojson`:
+  `tools/geo/build_boundaries.py` üretir.
+- `app/assets/map/openfreemap_base.json`: `tools/map/pin_basemap_style.py`
+  üretir. Bu betik **canlı** OpenFreeMap stilini indirir — yeniden çalıştırmak
+  masum değildir, donor kaymış olabilir. Ürettikten sonra diff'i katman katman
+  kontrol et; beklenmeyen katman farkı varsa dur ve ayrı iş olarak ele al.
+- Marka ikonları: `tools/icons/process_logo.py`.
+
+**İki ayrı render motoru — karıştırma**
+
+- İl seçimi ekranı (`province_canvas.dart`) el yazımı `CustomPainter`'dır,
+  MapLibre değildir. Zoom/kamera/jest davranışı orada Flutter tarafında.
+- Şehir ekranı (`city_screen.dart`) gerçek MapLibre'dir; zoom'a göre katman
+  görünürlüğü stil belgesindeki `minzoom`/`maxzoom`/`interpolate` ifadeleriyle
+  çözülür — Dart tarafında zoom dinleyicisi yazma, motorun kendi mekanizması
+  varken.
+
+## Test konvansiyonları
+
+- **Gerçek `MapLibreMap` widget'ı testte pump edilmez.** Platform view'dır;
+  `app/test/support/fake_map_surface.dart` içindeki `FakeMapSurface` yüzeyi
+  değiştirir ve verilen `MapSurfaceSpec`'i kaydeder. Yüzeye ne gittiğini
+  doğrulamak için spec'i oku, widget'ı değil.
+- `app/test/support/geo_fixtures.dart`: `loadGeoFixtures` (setUpAll'da),
+  `testProvinceAtlas`, `geoOverrides`. Ayrıntılı şehir geometrisi sahte-async
+  bölgesi dışında önceden yüklenir — yeni bir slug'a giren test yazarsan
+  fixture'a eklemen gerekebilir.
+- `AmbientMotion.debugStill = true`: sonsuz/ortam animasyonlarını durdurur,
+  aksi halde `pumpAndSettle` hiç dönmez. Ama tek seferlik animasyonlar
+  `context.reducedMotion` okur — ikisi farklı bayrak, hangisinin test edilen
+  widget'ı sustur(ma)dığını kontrol et.
+- Aynı `testWidgets` gövdesinde iki kez `pumpWidget` çağırıyorsan araya
+  `await tester.pumpWidget(const SizedBox.shrink())` koy; aksi halde eleman
+  ağacı yeniden kullanılır ve `autoDispose` zamanlayıcıları çakışır.
+- Üretilen varlıkların sözleşmesi `app/test/assets/geo_assets_test.dart`
+  içinde tutulur (81 dosya, alan varlığı, boyut bütçeleri, çözünürlük oranı).
+
 ## Testler ve Graphify
 
 `app/test/` core/domain/widget ve sahte bağımlılıklı akışları test eder.

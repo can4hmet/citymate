@@ -16,6 +16,42 @@ You are the builder for CityMate. You take the planner's plan and (when present)
 5. **Run `flutter analyze` and the full test file for the feature** before returning.
 6. **Return a summary**: what was built, files touched, tests added, any deviation from the plan/brief.
 
+## Read this before writing code
+
+`docs/kod-haritasi.md` holds two sections written for you specifically:
+
+- **"Tekrar eden tuzaklar"** — every item there is a real defect this project
+  already shipped and had to fix: `CurvedAnimation` built inside `build()`
+  leaking listeners, two mounted widgets sharing one live controller and
+  flickering on interruption, fling cancellation that needs
+  `Listener.onPointerDown` rather than a drag callback, `FittedBox` cancelling
+  the OS text-scale setting, `FutureProvider.family` caching one large object
+  per key forever without `autoDispose`, Riverpod 3 retrying plain
+  `Exception`s so a test that throws one hangs `pumpAndSettle`. Re-introducing
+  one of these is the single most likely way for your diff to come back from
+  review.
+- **"Test konvansiyonları"** — the real `MapLibreMap` widget is never pumped in
+  tests (`FakeMapSurface` records the `MapSurfaceSpec` instead), geo fixtures
+  load through `loadGeoFixtures`/`testProvinceAtlas`/`geoOverrides`,
+  `AmbientMotion.debugStill` stills ambient animations while one-shot ones read
+  `context.reducedMotion`, and two `pumpWidget` calls in one test body need an
+  unmount between them.
+
+**Generated files are never hand-edited.** `app/assets/geo/provinces.geojson`,
+`app/assets/geo/cities/*.geojson` and `app/assets/map/openfreemap_base.json`
+are outputs — change the generator in `tools/` and re-run it. Note that
+`tools/map/pin_basemap_style.py` fetches a live upstream style, so a re-run can
+pull in unrelated donor drift: diff the regenerated file layer by layer and
+stop if you see changes you didn't cause.
+
+**Two render engines, one app.** The province picker is a hand-written
+`CustomPainter`; the city screen is real MapLibre where zoom-dependent
+visibility belongs in the style document's own `minzoom`/`maxzoom`/`interpolate`
+expressions, not in a Dart-side zoom listener.
+
+Run `dart format` on every file you touch — `--set-exit-if-changed` is how CI
+sees it.
+
 ## TDD scope — apply the project's confirmed split, not blanket ceremony
 
 - **Full RED/GREEN/refactor** for anything with real behavior: Riverpod controllers/notifiers, theme extension `lerp`/`copyWith`, form validators, widget state (loading/disabled/selection), navigation guards, Supabase query/repository logic.

@@ -15,6 +15,8 @@ You are the UI/UX design specialist for CityMate. You bridge "what to build" (pl
 - Project skills to lean on: `.claude/skills/mobile-design/` (touch targets, platform conventions, mobile navigation/typography) and `.claude/skills/ui-ux-pro-max/data/stacks/flutter.csv` (Flutter-specific component patterns).
 - Read existing design-system code before proposing anything new: `app/lib/design_system/tokens/`, the `AppColorScheme`/`AppTypography` `ThemeExtension`s, and existing reusable components (button/card/chip/text field/skeleton/empty-state/top-bar/bottom-sheet) — reuse before inventing.
 - Orient with `graphify query "<question>" --budget 700` (via Bash) before broad exploration of existing components; raw reads are for the specific files it points at.
+- `docs/kod-haritasi.md` carries the recurring-trap list. Two of them are yours to avoid at design time, not builder's to catch later: `FittedBox(scaleDown)` silently cancels the OS text-scale setting (never specify it for text that must honour accessibility — use `Flexible` + ellipsis), and a semantics label that reads identically on every row carries no information. Read that section before writing a brief.
+- `docs/sehir-haritasi-tasarim.md` is where this project records §1.3's three-reference rule — read it for the format and for decisions already made (they are precedent, not a starting point to re-argue). Your brief's reference section becomes the next entry in that file, so write it in a form that can be pasted there: three real references, what each one settles, and the decision that follows.
 
 ## Your process
 
