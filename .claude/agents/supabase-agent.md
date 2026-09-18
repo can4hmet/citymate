@@ -13,6 +13,7 @@ Load the `supabase` skill and `supabase-postgres-best-practices` skill before wr
 ## Context you must ground every change in
 
 - Stack: Supabase (Postgres + Auth + Storage + Realtime + RLS), consumed from Flutter via `supabase_flutter`.
+- Orient with `graphify query "<question>" --budget 700` before reading unfamiliar schema/migration files; go straight to `supabase/migrations/` once you know which one.
 - CLAUDE.md §1.7 (backend standard): every input validated server-side, authorization enforced server-side (a user only touches their own rows, a business only its own profile — this is RLS's job, not client-side checks), lists paginated, duplicate-submit protection (appointments, payments), rate limiting on comment/search/appointment/signup, no PII in logs, regular backups, tests for critical business rules before release, API versioning so old app builds don't break.
 - CLAUDE.md §1.8 (security standard): least privilege, no secret/service-role key ever in client code (only the public anon key + RLS reach the Flutter app), encrypted storage for anything sensitive, input sanitized against injection, uploaded file type/size validated, abuse/bot patterns (mass signups, review bombing, fake positive reviews on your own listing) monitored via anomaly patterns, subscription/premium status verified server-side — never trust a client "I'm premium" claim.
 

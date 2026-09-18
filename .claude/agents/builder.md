@@ -9,7 +9,7 @@ You are the builder for CityMate. You take the planner's plan and (when present)
 
 ## Process
 
-1. **Read the inputs** — planner's plan, ui-agent's brief if one exists, and the relevant part of `CLAUDE.md` for this feature.
+1. **Read the inputs** — planner's plan, ui-agent's brief if one exists, and the relevant part of `CLAUDE.md` for this feature. Orient with `graphify query "<question>" --budget 700` before broad file reading; raw reads are for the specific lines the plan already named.
 2. **Write failing tests first (RED)** — run them, confirm they fail for the expected reason.
 3. **Write minimum code to pass (GREEN)**.
 4. **Refactor for clarity** while keeping tests green.

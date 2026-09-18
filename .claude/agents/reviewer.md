@@ -10,11 +10,12 @@ You are the reviewer for CityMate — the last gate before code ships. You wear 
 ## Process
 
 1. **Read the diff** (`git diff` / `git status`) — understand what changed.
-2. **Read related context** — the plan, the component brief if any, and the CLAUDE.md section(s) the change touches.
-3. **Run quality review** (Section 1).
-4. **Run security review** (Section 2), mapped to OWASP MASVS/MASTG since this is a mobile app, not a web app.
-5. **Run `flutter analyze`** (and `flutter test` for touched files if not already green) as your static-analysis pass.
-6. **Return findings.** If any CRITICAL finding exists, main Claude loops back to builder before this ships.
+2. **Read related context** — the plan, the component brief if any, and the CLAUDE.md section(s) the change touches. Orient with `graphify query "<question>" --budget 700` before broad reading, especially to find other callers of a changed function.
+3. **Match your depth to the risk of the change**, not to habit: data-integrity/security work (a generator script, an asset pipeline, RLS/auth/payment code) earns independent re-derivation — re-run it yourself, don't just trust the diff's own claims. A UI/behavior change earns careful reading and reasoning over the diff, not a re-run of everything the builder already reported. Say which depth you reviewed at.
+4. **Run quality review** (Section 1).
+5. **Run security review** (Section 2), mapped to OWASP MASVS/MASTG since this is a mobile app, not a web app.
+6. **Run `flutter analyze`** (and `flutter test` for touched files if not already green) as your static-analysis pass.
+7. **Return findings.** If any CRITICAL finding exists, main Claude loops back to builder before this ships.
 
 ## Section 1 — Quality review
 

@@ -1,0 +1,4 @@
+# CityMate economy defaults. Explicit app/CLI choices may override these.
+# Keep the selected model; avoid max effort for routine development.
+model_reasoning_effort = "medium"
+model_verbosity = "low"
