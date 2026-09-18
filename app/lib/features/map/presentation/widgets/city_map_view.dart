@@ -27,6 +27,8 @@ class MapSurfaceSpec {
     required this.initialCamera,
     required this.onReady,
     this.cameraBounds,
+    this.minZoom,
+    this.maxZoom,
     this.loadColour,
     this.onFeatureTap,
     this.tappableLayers = const <String>[],
@@ -47,6 +49,24 @@ class MapSurfaceSpec {
   /// that a chosen city cannot be panned out of is enforced by passing the
   /// province's own bounds here.
   final LatLngBounds? cameraBounds;
+
+  /// How far the camera may pull back, in map zoom levels. Null leaves that
+  /// edge open — [MinMaxZoomPreference.unbounded]'s lower bound.
+  ///
+  /// The city screen passes the arrival zoom itself, minus a small
+  /// tolerance, so pinching out can shrink the province a little but never
+  /// past the frame it opened in — §2's "whole boundary on screen" is a
+  /// floor here, not just a starting position. Null everywhere else.
+  final double? minZoom;
+
+  /// How far the camera may push in, in map zoom levels. Null leaves that
+  /// edge open.
+  ///
+  /// The vector tiles this app draws stop carrying new detail past roughly
+  /// z14 — past that MapLibre only rescales geometry it already has. A
+  /// ceiling here (the city screen uses 18) stops "zoom" from turning into
+  /// pure magnification of nothing.
+  final double? maxZoom;
 
   /// What to paint underneath while the first tiles are on their way. The
   /// theme's ground, so the map arrives as itself rather than as a white
@@ -111,6 +131,32 @@ class MapSurfaceSpec {
   /// pictures drawn at run time and registered by name. Unused by the city
   /// the ground is filled with.
   final Map<String, Uint8List> images;
+}
+
+/// The zoom range [_MapLibreSurface] hands the map.
+///
+/// Worked out as its own function, not inline in `build()`, so a test can
+/// check it directly: `MapLibreMap` is a platform view, and this project
+/// already keeps those out of widget tests rather than pumping one and
+/// measuring around the hole it leaves (see `FakeMapSurface` in
+/// city_map_view_test.dart).
+///
+/// [MapSurfaceSpec.zoomEnabled] being off wins outright over
+/// [MapSurfaceSpec.minZoom]/[MapSurfaceSpec.maxZoom]: that is the country
+/// picker's own lock to a single scale (see the field's doc comment), a
+/// different reason from this one, and the two are never set together.
+@visibleForTesting
+MinMaxZoomPreference zoomPreferenceFor(MapSurfaceSpec spec) {
+  if (!spec.zoomEnabled) {
+    return MinMaxZoomPreference(
+      spec.initialCamera.zoom,
+      spec.initialCamera.zoom,
+    );
+  }
+  if (spec.minZoom == null && spec.maxZoom == null) {
+    return MinMaxZoomPreference.unbounded;
+  }
+  return MinMaxZoomPreference(spec.minZoom, spec.maxZoom);
 }
 
 /// Builds the actual map surface. Overridden in tests.
@@ -262,12 +308,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
       // to change it.
       zoomGesturesEnabled: spec.zoomEnabled,
       doubleClickZoomEnabled: spec.zoomEnabled,
-      minMaxZoomPreference: spec.zoomEnabled
-          ? MinMaxZoomPreference.unbounded
-          : MinMaxZoomPreference(
-              spec.initialCamera.zoom,
-              spec.initialCamera.zoom,
-            ),
+      minMaxZoomPreference: zoomPreferenceFor(spec),
     );
   }
 }

@@ -91,8 +91,21 @@ String buildCityMapStyle({
 }) {
   final style = jsonDecode(paintedBaseStyle) as Map<String, dynamic>;
   final sources = style['sources'] as Map<String, dynamic>;
-  final layers = (style['layers'] as List<dynamic>)
-      .cast<Map<String, dynamic>>();
+  var layers = (style['layers'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  // boundary_state (OSM's admin_level-4 line, drawn everywhere with no zoom
+  // limit) survives the mask exactly where the mask's hole is — which, once
+  // a city is open, is only along that province's own edge. That is the
+  // same line cityEdgeLayerId is about to draw from CityMate's own
+  // geometry, so leaving both in is two independent sources for one
+  // boundary: the same "a fraction of a pixel apart reads as a glow nobody
+  // asked for" risk the mask layer's own fill-antialias:false comment
+  // below names, here doubling an edge instead of a fill. The picker
+  // screen still shares this same painted style for its neighbouring
+  // provinces' borders, so the drop happens here — on the city path only —
+  // rather than in the generator or in [buildMapStyle].
+  layers = layers.where((layer) => layer['id'] != 'boundary_state').toList();
+  style['layers'] = layers;
 
   sources[cityMaskSourceId] = {
     'type': 'geojson',

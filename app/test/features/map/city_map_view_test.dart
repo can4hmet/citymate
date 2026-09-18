@@ -169,4 +169,48 @@ void main() {
     final size = tester.getSize(find.byKey(const Key('fake-map-surface')));
     expect(size.width, 320);
   });
+
+  group('zoomPreferenceFor', () {
+    // `MapLibreMap` is a platform view a widget test cannot safely pump
+    // (see `FakeMapSurface`'s own doc comment), so the range the surface
+    // works out for it is checked directly rather than by reading it back
+    // off a rendered `MapLibreMap`.
+    MapSurfaceSpec specFor({
+      bool zoomEnabled = true,
+      double? minZoom,
+      double? maxZoom,
+    }) => MapSurfaceSpec(
+      styleJson: '{}',
+      initialCamera: mersin,
+      onReady: () {},
+      zoomEnabled: zoomEnabled,
+      minZoom: minZoom,
+      maxZoom: maxZoom,
+    );
+
+    test('clamps to the given range when both bounds are set', () {
+      final preference = zoomPreferenceFor(
+        specFor(minZoom: 7.85, maxZoom: 18),
+      );
+      expect(preference.minZoom, 7.85);
+      expect(preference.maxZoom, 18);
+    });
+
+    test('stays unbounded when zoom is enabled but no range is given', () {
+      final preference = zoomPreferenceFor(specFor());
+      expect(preference, MinMaxZoomPreference.unbounded);
+    });
+
+    test(
+      'locks to the initial camera zoom when zoomEnabled is false, '
+      'regardless of any minZoom/maxZoom set alongside it',
+      () {
+        final preference = zoomPreferenceFor(
+          specFor(zoomEnabled: false, minZoom: 3, maxZoom: 10),
+        );
+        expect(preference.minZoom, mersin.zoom);
+        expect(preference.maxZoom, mersin.zoom);
+      },
+    );
+  });
 }

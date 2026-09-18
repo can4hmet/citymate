@@ -9,6 +9,7 @@ import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/city/data/detailed_province_geometry.dart';
 import 'package:citymate/features/city/data/province_outline.dart';
 import 'package:citymate/features/city/data/province_repository.dart';
+import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
@@ -446,6 +447,48 @@ void main() {
               'went up instead of growing it — the exact regression this '
               'test guards against',
         );
+      },
+    );
+  });
+
+  group('camera zoom range', () {
+    testWidgets(
+      'clamps minZoom to a small tolerance below the real arrival zoom, '
+      'not a hardcoded constant, and maxZoom to 18',
+      (tester) async {
+        await pumpCityScreen(tester);
+        final spec = FakeMapSurface.lastSpec!;
+        final province = testProvinceAtlas.bySlug('mersin')!;
+        final arrivalZoom = zoomToFit(
+          province.bounds,
+          const Size(412, 915),
+        );
+
+        // The camera actually opened at the zoom this test independently
+        // recomputes — otherwise a passing minZoom/maxZoom assertion below
+        // would prove nothing about where they sit relative to arrival.
+        expect(spec.initialCamera.zoom, arrivalZoom);
+        expect(spec.minZoom, closeTo(arrivalZoom - 0.15, 1e-9));
+        expect(spec.maxZoom, 18);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'moves minZoom with the arrival zoom when the screen size changes, '
+      'proving it is derived rather than a fixed number',
+      (tester) async {
+        await pumpCityScreen(tester, size: const Size(320, 568));
+        final spec = FakeMapSurface.lastSpec!;
+        final province = testProvinceAtlas.bySlug('mersin')!;
+        final arrivalZoom = zoomToFit(
+          province.bounds,
+          const Size(320, 568),
+        );
+
+        expect(spec.minZoom, closeTo(arrivalZoom - 0.15, 1e-9));
+        expect(spec.maxZoom, 18);
+        await tester.pumpAndSettle();
       },
     );
   });

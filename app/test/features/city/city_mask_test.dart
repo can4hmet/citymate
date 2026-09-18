@@ -172,5 +172,41 @@ void main() {
         );
       });
     }
+
+    test(
+      'drops boundary_state, so it cannot draw a second, out-of-step '
+      "province outline next to the app's own",
+      () {
+        // boundary_state (OSM's admin_level-4 line) is unbounded by zoom and
+        // survives the mask everywhere the mask's hole is — which is only
+        // along the open province's own edge, i.e. exactly where
+        // cityEdgeLayerId already draws. Two independent sources for the
+        // same line is the same "a fraction of a pixel apart reads as a
+        // glow" risk the mask's own fill-antialias:false comment names,
+        // just with two edges instead of two fills.
+        final style = jsonDecode(build()) as Map<String, dynamic>;
+        final ids = (style['layers'] as List<dynamic>)
+            .cast<Map<String, dynamic>>()
+            .map((layer) => layer['id']);
+        expect(ids, isNot(contains('boundary_state')));
+      },
+    );
+
+    test(
+      'leaves boundary_state alone in the shared painted style the picker '
+      'still draws neighbouring provinces with',
+      () {
+        final painted = buildMapStyle(
+          testBasemapSkeleton,
+          MapTheme.defaultDark.palette,
+        );
+        final ids = (jsonDecode(painted) as Map<String, dynamic>)['layers']
+            as List<dynamic>;
+        expect(
+          ids.cast<Map<String, dynamic>>().map((layer) => layer['id']),
+          contains('boundary_state'),
+        );
+      },
+    );
   });
 }

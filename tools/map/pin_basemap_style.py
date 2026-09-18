@@ -32,6 +32,13 @@ What is dropped, and why:
                      are also the only sprite-tinted layers, so dropping
                      them keeps the "no colour in this file" rule absolute.
 
+Zoom-based detail tuning — widening the suburb/mahalle label maxzoom, the
+building fade-in ramp, the z11 major-road handover cross-fade and the label
+collision padding, all applied by `tune_zoom_layers` below — is decided in
+and explained by docs/sehir-haritasi-tasarim.md's "Zoom motoru — kademeli
+detay ayarları (B2)" section. This file only carries the values; the
+reasoning (which reference apps, which measurement) lives there.
+
 Run:  python tools/map/pin_basemap_style.py
 """
 
@@ -124,6 +131,92 @@ LOCAL_NAME = ["coalesce", ["get", "name:tr"], ["get", "name"]]
 # Symbol layers whose label is a road reference number, not a place name.
 REFERENCE_LABEL_LAYERS = {"highway_name_motorway"}
 
+# Decision 2: place_suburb/place_other carry the mahalle/semt label class,
+# and CLAUDE.md §4 promises those stay readable — the donor cuts them off
+# at 15/14. place_town, place_city and place_city_large are deliberately
+# not in this table: they are the "container" labels, not the fine-grained
+# ones the promise is about, and are left at their donor maxzoom.
+LABEL_MAXZOOM_OVERRIDES = {
+    "place_suburb": 18,
+    "place_other": 18,
+}
+
+# Decision 5: the five place-label layers that get generous collision
+# padding for long Turkish names (Kahramanmaraş, Afyonkarahisar). This is a
+# *layout* property in the MapLibre Style Spec v8 — it feeds the collision
+# engine, not the paint step — which is why it is set on `layout` below,
+# not `paint`.
+LABEL_TEXT_PADDING_LAYERS = {
+    "place_suburb",
+    "place_other",
+    "place_town",
+    "place_city",
+    "place_city_large",
+}
+
+# Decision 3: building's minzoom 12 is untouched; only how it fades in over
+# the following two zoom levels changes, from a hard cut to a ramp.
+BUILDING_OPACITY_RAMP = ["interpolate", ["linear"], ["zoom"], 12, 0.0, 13, 0.35, 14, 1.0]
+
+# Decision 4: the z11 handover from the low-zoom "subtle" stand-in to the
+# casing/inner pair used to happen in a single frame — width and brightness
+# both jumped at once. These cross-fade it over z10.5-11.5 instead.
+SUBTLE_FADE_OUT = ["interpolate", ["linear"], ["zoom"], 10.5, 1.0, 11.5, 0.0]
+CASING_FADE_IN = ["interpolate", ["linear"], ["zoom"], 10.5, 0.0, 11.5, 1.0]
+
+
+def tune_zoom_layers(layers):
+    """Applies decisions 2-5 in place and returns the same list, unreordered.
+
+    Id-keyed and loud on a miss, the same contract `strip_colours` holds
+    ROLES to: a layer missing by id means the donor moved or renamed
+    something, and the build should say so rather than silently ship a
+    style that never got its tuning applied.
+    """
+    by_id = {layer["id"]: layer for layer in layers}
+
+    def layer(layer_id):
+        try:
+            return by_id[layer_id]
+        except KeyError:
+            raise SystemExit(
+                f"layer '{layer_id}' is missing — cannot apply its zoom "
+                f"tuning (docs/sehir-haritasi-tasarim.md, 'Zoom motoru')."
+            )
+
+    for layer_id, maxzoom in LABEL_MAXZOOM_OVERRIDES.items():
+        layer(layer_id)["maxzoom"] = maxzoom
+
+    layer("building").setdefault("paint", {})["fill-opacity"] = list(
+        BUILDING_OPACITY_RAMP
+    )
+
+    subtle = layer("highway_major_subtle")
+    subtle["maxzoom"] = 11.5
+    subtle.setdefault("paint", {})["line-opacity"] = list(SUBTLE_FADE_OUT)
+
+    for layer_id in ("highway_major_casing", "highway_major_inner"):
+        road = layer(layer_id)
+        road["minzoom"] = 10.5
+        road.setdefault("paint", {})["line-opacity"] = list(CASING_FADE_IN)
+
+    for layer_id in LABEL_TEXT_PADDING_LAYERS:
+        layer(layer_id).setdefault("layout", {})["text-padding"] = 4
+
+    return layers
+
+
+def find_smuggled_layers(kept):
+    """Layers that would draw someone else's businesses onto the map — the
+    FORBIDDEN_SOURCE_LAYERS check `main` acts on, pulled out so it can be
+    tested without a network fetch.
+    """
+    return {
+        layer["id"]
+        for layer in kept
+        if layer.get("source-layer") in FORBIDDEN_SOURCE_LAYERS
+    }
+
 
 def is_colour_property(name):
     return name.endswith("-color")
@@ -192,11 +285,7 @@ def main():
             f"missing {sorted(DROPPED_LAYERS - present)}"
         )
 
-    smuggled = {
-        layer["id"]
-        for layer in kept
-        if layer.get("source-layer") in FORBIDDEN_SOURCE_LAYERS
-    }
+    smuggled = find_smuggled_layers(kept)
     if smuggled:
         raise SystemExit(
             f"these layers draw someone else's businesses onto our map, which "
@@ -204,6 +293,7 @@ def main():
         )
 
     kept = [localise_labels(strip_colours(layer)) for layer in kept]
+    kept = tune_zoom_layers(kept)
 
     used_sources = {layer["source"] for layer in kept if "source" in layer}
     sources = {

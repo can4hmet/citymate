@@ -211,21 +211,32 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                   );
                   return LayoutBuilder(
                     builder: (context, constraints) {
+                      // The whole province in frame on arrival, which §2
+                      // asks for by name. Everything after this is the
+                      // user's to move.
+                      final arrivalZoom = zoomToFit(
+                        widget.province.bounds,
+                        constraints.biggest,
+                      );
                       final surface = ref.watch(mapSurfaceBuilderProvider)(
                         context,
                         MapSurfaceSpec(
                           styleJson: style,
                           initialCamera: CameraPosition(
                             target: centreOf(widget.province.bounds),
-                            // The whole province in frame on arrival, which
-                            // §2 asks for by name. Everything after this is
-                            // the user's to move.
-                            zoom: zoomToFit(
-                              widget.province.bounds,
-                              constraints.biggest,
-                            ),
+                            zoom: arrivalZoom,
                           ),
                           cameraBounds: widget.province.bounds,
+                          // A small tolerance below the arrival frame
+                          // itself, so rounding never rejects the exact
+                          // zoom the camera opened at, but pinching out
+                          // still cannot shrink the province much past
+                          // where §2 says it should already sit on screen.
+                          minZoom: arrivalZoom - 0.15,
+                          // The tile source stops carrying new detail past
+                          // roughly z14; 18 lets someone inspect in close
+                          // without magnifying nothing.
+                          maxZoom: 18,
                           loadColour: colors.voidColor,
                           onReady: () {
                             if (!mounted || _ready) return;
