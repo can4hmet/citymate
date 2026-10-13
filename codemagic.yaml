@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=https://codemagic.io/codemagic-schema.json
 # CityMate — Codemagic CI
 #
-# Four workflows, none of them triggered automatically. Builds are started by
+# Seven workflows, none of them triggered automatically. Builds are started by
 # hand from the Codemagic UI; pushing to master only updates the repository.
 #
 #   ios-unsigned         The everyday build. Needs no Apple account and packages
@@ -17,8 +18,15 @@
 #                        Developer Program membership and an App Store Connect
 #                        integration configured in the Codemagic UI.
 #
+#   android-apk          Release-mode APK for direct device testing. Uses the
+#                        project's existing debug signing, not a Play release key.
+#
+#   android-onboarding-test  The same APK with the first-run flow forced on.
+#
+#   android-preview      Debug APK for Android App Preview / Quick Launch.
+#
 # The Flutter project lives in app/, not at the repo root — hence
-# working_directory on every workflow.
+# working_directory on every workflow (inherited for the Android variants).
 #
 # dart_define.json is gitignored, so the Supabase values are injected from a
 # Codemagic environment group named "supabase" rather than read from the file.
@@ -131,12 +139,8 @@ workflows:
   # Preview") launches. A release build will not install on a simulator, so
   # this is deliberately left as the default debug build.
   #
-  # Android is not built here. Its Quick Launch wants a debug .apk, but this
-  # project pins compileSdk = 37 and the build image installs that platform
-  # as `android-37.0` while Gradle asks for `android-37`, so the APK step
-  # fails on CI while building fine locally. Chasing that does not belong in
-  # the workflow whose job is getting an iOS simulator into the browser —
-  # Android already runs on a real emulator on the developer's machine.
+  # Android has its own android-preview workflow below, with the SDK setup
+  # shared by all Android builds. This workflow only produces the iOS bundle.
   preview:
     name: App Preview artifact (iOS simulator)
     instance_type: mac_mini_m2
@@ -218,3 +222,104 @@ workflows:
         notify:
           success: true
           failure: true
+
+  # ----------------------------------------------------------- Android APK
+  # All Android workflows stay manual, like iOS. Release mode here means an
+  # optimized device-test APK; app/build.gradle.kts still uses debug signing.
+  # Store distribution requires a separate release keystore and Play setup.
+  android-apk: &android-apk
+    name: Android APK (release mode, test signing)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: app
+    environment:
+      flutter: 3.38.4
+      java: 21
+      groups:
+        - supabase
+    scripts:
+      - &android-config
+        name: Check build configuration
+        script: |
+          set -eu
+          : "${SUPABASE_URL:?Set SUPABASE_URL in the supabase environment group}"
+          : "${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY in the supabase environment group}"
+      - &android-sdk
+        name: Prepare Android SDK 37
+        script: |
+          set -eu
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          : "${sdk_root:?Android SDK location is missing}"
+          "$sdk_root/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.0" "build-tools;36.1.0"
+          # AGP 8.13 requests android-37; SDK Manager installs android-37.0.
+          # Keep the installed SDK intact and expose its legacy directory name
+          # only on this disposable build machine. Never replace a real SDK.
+          test -f "$sdk_root/platforms/android-37.0/android.jar"
+          if [ ! -e "$sdk_root/platforms/android-37" ]; then
+            ln -s android-37.0 "$sdk_root/platforms/android-37"
+          fi
+          test -f "$sdk_root/platforms/android-37/android.jar"
+      - &android-packages
+        name: Fetch locked packages
+        script: flutter pub get --enforce-lockfile
+      - &android-analyze
+        name: Analyze
+        script: flutter analyze --no-pub
+      - &android-test
+        name: Test
+        script: flutter test --no-pub
+      - name: Build Android APK
+        script: |
+          set -eu
+          flutter build apk --release --no-pub \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/CityMate.apk
+    artifacts:
+      - build/app/outputs/flutter-apk/CityMate.apk
+
+  # ------------------------------------------------ Android onboarding APK
+  android-onboarding-test:
+    <<: *android-apk
+    name: Android APK (onboarding forced on every launch)
+    scripts:
+      - *android-config
+      - *android-sdk
+      - *android-packages
+      - *android-analyze
+      - *android-test
+      - name: Build Android APK (onboarding forced)
+        script: |
+          set -eu
+          flutter build apk --release --no-pub \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=ALWAYS_ONBOARDING=true
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/flutter-apk/CityMate-onboarding-test.apk
+    artifacts:
+      - build/app/outputs/flutter-apk/CityMate-onboarding-test.apk
+
+  # ---------------------------------------------------- Android App Preview
+  android-preview:
+    <<: *android-apk
+    name: App Preview artifact (Android debug APK)
+    scripts:
+      - *android-config
+      - *android-sdk
+      - *android-packages
+      - name: Build Android preview APK
+        script: |
+          set -eu
+          flutter build apk --debug --no-pub \
+            --build-number="$PROJECT_BUILD_NUMBER" \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+          cp build/app/outputs/flutter-apk/app-debug.apk \
+            build/app/outputs/flutter-apk/CityMate-preview.apk
+    artifacts:
+      - build/app/outputs/flutter-apk/CityMate-preview.apk

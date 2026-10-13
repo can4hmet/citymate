@@ -1,9 +1,33 @@
 # Çalışma durumu
 
-18 Eylül 2026, akşam. Önce `git status --short` ve son commit'leri kontrol et;
+14 Ekim 2026. Önce `git status --short` ve son commit'leri kontrol et;
 bu dosya bir devir notudur, test kanıtı değildir.
 
-## Tamamlanan iş (bu oturum, Claude)
+## Son iş — Android Codemagic APK akışları (Codex)
+
+- Kullanıcı mevcut iOS YAML akışlarının Android APK karşılıklarını istedi.
+  `android-apk`, `android-onboarding-test`, `android-preview` eklendi.
+  Dört iOS akışı aynı kaldı; yedi akışın tamamı elle başlatılıyor.
+- Ortak ortam: Flutter 3.38.4, Java 21, mevcut `supabase` grubu. SDK 37.0
+  kurulumu ve eski AGP'nin aradığı 37 dizini için CI'da uyumluluk bağlantısı var.
+  Paket kilidi korunur; normal/onboarding akışları analiz ve test çalıştırır.
+- Öz denetim: Codemagic'in canlı JSON şeması, YAML mirası, tüm yeni Bash
+  adımlarının sözdizimi ve eski iOS tanımlarının birebir eşitliği doğrulandı.
+  SDK adımı sahte SDK üzerinde boşluklu yol/tekrar çalıştırma/eksik yol ve
+  ANDROID_HOME yedeğiyle denendi; eksik bağlantı ayarları erken reddediliyor.
+- Yerelde `flutter build apk --release --no-pub` ve `--debug --no-pub`,
+  mevcut git dışı dart-define dosyasıyla başarılı: release 89,5 MB, debug
+  yaklaşık 220 MB. Release derlemesinde CupertinoIcons fontu ve eski Android
+  API kullanımı uyarıları var; derlemeyi durdurmadı. Onboarding varyantı ve
+  geçici macOS SDK kurulumu bulutta ayrıca çalıştırılmadı.
+- İmza mevcut debug anahtarı; bunlar test APK'ları, Play Store yayını değil.
+  Keystore, backend ve cihaz kurulumları değiştirilmedi.
+  Codemagic bulut derlemesi yapılmadı. Ayrıntılar `docs/gelistirme-ortami.md`.
+- Sırada: Codemagic'te YAML'ı yeniden tara, istenen Android akışını elle
+  çalıştır, APK'yı gerçek cihazda dene.
+  Aşağıdaki harita/veri işleri önceki oturumdan devam ediyor.
+
+## Önceki tamamlanan iş (18 Eylül 2026, Claude)
 
 - `ae2f3ac`: 81 ilin ayrı ayrıntılı sınırları (A4).
 - `48f7068`: kamera zoom sınırları (B1) + zoom kademeli stil ayarları (B2:

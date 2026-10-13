@@ -13,7 +13,7 @@ Eksikler: [Proje incelemesi](proje-incelemesi.md).
 | `supabase/migrations/` | Auth şeması, RLS, tetikleyiciler ve RPC'ler |
 | `tools/` | Ortam ayarları, coğrafi veri, harita stili ve görsel üretimi |
 | `docs/` | Mimari, tasarım kararları, kurulum, lisans ve inceleme |
-| `codemagic.yaml` | Elle başlatılan dört iOS derleme akışı |
+| `codemagic.yaml` | Elle başlatılan dört iOS ve üç Android APK derleme akışı |
 | `.agents/skills/`, `.codex/` | Codex yönergeleri ve proje araç ayarları |
 | `.claude/` | Önceki çalışma bağlamı ve skill kopyaları |
 | `graphify-out/` | Git dışındaki yerel bilgi grafiği, geçmiş ve inceleme envanteri |

@@ -166,6 +166,43 @@ performansı bu devralma kontrolünün kapsamında değildir.
 yöntemini kullanmak için ona geçmek gerekmez. Bu incelemede yeni bulut
 derlemesi veya iPhone kurulumu yapılmadı.
 
+## Android: Codemagic APK akışları
+
+`codemagic.yaml` içinde Android için de elle başlatılan üç akış var:
+
+| Workflow | İndirilecek çıktı | Kullanım |
+|---|---|---|
+| `android-apk` | `CityMate.apk` | Normal kullanım, release modunda cihaz testi |
+| `android-onboarding-test` | `CityMate-onboarding-test.apk` | Her açılışta onboarding; `ALWAYS_ONBOARDING=true` |
+| `android-preview` | `CityMate-preview.apk` | Debug APK; Codemagic App Preview / Quick Launch |
+
+Değişiklikler GitHub'a gönderildikten sonra Codemagic'te ilgili dal için
+**Check for configuration file** seçilir ve istenen workflow elle başlatılır.
+Push tek başına derleme başlatmaz. Başarılı derlemenin **Artifacts** bölümünden
+APK indirilir. Önizleme hizmetinin kullanılabilirliği Codemagic hesabına bağlıdır.
+
+Üç akış da mevcut `supabase` ortam grubundaki `SUPABASE_URL` ve
+`SUPABASE_PUBLISHABLE_KEY` değerlerini kullanır; eksikler derlemeden önce hata
+verir. Değerler YAML'a yazılmaz ve doğrulama adımı tarafından basılmaz.
+Flutter 3.38.4 ve Java 21 kullanılır; paketler kilit dosyasıyla çözülür.
+Normal ve onboarding akışlarında analiz ve testler derlemeden önce çalışır.
+
+SDK adımı `platforms;android-37.0` ve `build-tools;36.1.0` kurar.
+AGP 8.13'ün aradığı `android-37` dizini yoksa geçici CI makinesinde mevcut
+`android-37.0` dizinine bağlantı ekler; var olan platformun üzerine yazmaz.
+Bu, eski önizleme notundaki dizin adı uyuşmazlığını ele alır; AGP/Flutter
+sürümlerini değiştirmez.
+
+**İmza:** Projenin mevcut Gradle ayarı release modunda da debug anahtarı
+kullanır. Bunlar cihazda deneme APK'larıdır; Play Store yayını değildir.
+CI makinelerinde test imzası değişebileceğinden önceki kurulumun üzerine
+güncelleme garanti edilmez. Kalıcı yayın anahtarı ve Google Play dağıtımı
+ayrı kurulmalıdır. iOS TestFlight akışı olduğu gibi korunmuştur.
+
+Kaynaklar: [Flutter YAML akışları](https://docs.codemagic.io/yaml-quick-start/building-a-flutter-app/),
+[Android önizleme](https://docs.codemagic.io/yaml-distributing/app-preview/),
+[YAML şeması](https://codemagic.io/codemagic-schema.json).
+
 ## Güncel doğrulama — 17 Eylül 2026
 
 - `master`, `cdc8833`: `flutter analyze --no-pub` temiz;
