@@ -187,11 +187,25 @@ verir. Değerler YAML'a yazılmaz ve doğrulama adımı tarafından basılmaz.
 Flutter 3.38.4 ve Java 21 kullanılır; paketler kilit dosyasıyla çözülür.
 Normal ve onboarding akışlarında analiz ve testler derlemeden önce çalışır.
 
-SDK adımı `platforms;android-37.0` ve `build-tools;36.1.0` kurar.
-AGP 8.13'ün aradığı `android-37` dizini yoksa geçici CI makinesinde mevcut
-`android-37.0` dizinine bağlantı ekler; var olan platformun üzerine yazmaz.
-Bu, eski önizleme notundaki dizin adı uyuşmazlığını ele alır; AGP/Flutter
-sürümlerini değiştirmez.
+SDK adımı `platforms;android-37.0` ve AGP'nin kullandığı
+`build-tools;35.0.0` paketlerini kurar. `sdkmanager --sdk_root` ve
+`flutter config --android-sdk` aynı SDK dizinini seçer.
+
+`app/android/build.gradle.kts`, SDK 37 kullanan uygulama ve eklenti
+modüllerine `finalizeDsl` aşamasında `compileSdkMinor = 0` uygular.
+Böylece AGP `android-37.0` hedefini ister. Önceki `android-37` sembolik
+bağlantısı CI hatasını çözmedi; klasörün bulunması SDK'nın Gradle tarafından
+tanındığını kanıtlamıyor. SDK dosyaları/metadata değiştirilmez.
+[AGP'nin compileSdkMinor ayarı](https://developer.android.com/reference/tools/gradle-api/8.13/com/android/build/api/dsl/CommonExtension#compileSdkMinor()).
+
+Paketler çekildikten sonra üç Android akışı da `tools/android/verify_sdk.gradle`
+kontrolünü çalıştırır. Bu kontrol her SDK 37 modülünün hedefini ve AGP'nin
+gerçekte çözdüğü `android.jar` dosyasını doğrular; yalnız dosya varlığına bakmaz.
+Yerelde aynı kontrol `app/android` içinden çalıştırılabilir:
+
+```powershell
+.\gradlew.bat -I ../../tools/android/verify_sdk.gradle verifyCitymateSdk
+```
 
 **İmza:** Projenin mevcut Gradle ayarı release modunda da debug anahtarı
 kullanır. Bunlar cihazda deneme APK'larıdır; Play Store yayını değildir.

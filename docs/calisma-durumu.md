@@ -9,12 +9,22 @@ bu dosya bir devir notudur, test kanıtı değildir.
   `android-apk`, `android-onboarding-test`, `android-preview` eklendi.
   Dört iOS akışı aynı kaldı; yedi akışın tamamı elle başlatılıyor.
 - Ortak ortam: Flutter 3.38.4, Java 21, mevcut `supabase` grubu. SDK 37.0
-  kurulumu ve eski AGP'nin aradığı 37 dizini için CI'da uyumluluk bağlantısı var.
+  kurulumu var; SDK 37 modülleri Gradle'da açıkça 37.0 hedefini seçiyor.
   Paket kilidi korunur; normal/onboarding akışları analiz ve test çalıştırır.
 - Öz denetim: Codemagic'in canlı JSON şeması, YAML mirası, tüm yeni Bash
   adımlarının sözdizimi ve eski iOS tanımlarının birebir eşitliği doğrulandı.
-  SDK adımı sahte SDK üzerinde boşluklu yol/tekrar çalıştırma/eksik yol ve
-  ANDROID_HOME yedeğiyle denendi; eksik bağlantı ayarları erken reddediliyor.
+  İlk SDK kontrolü yalnız dosya varlığını deniyordu; kullanıcı CI'da
+  `Failed to find target with hash string 'android-37'` hatası aldı.
+  Dizin bağlantısı kaldırıldı; `compileSdkMinor = 0` uygulama ve eklentilere
+  ortak uygulanıyor. Üç Android akışında gerçek AGP hedefi/boot classpath
+  kontrolü (`tools/android/verify_sdk.gradle`) var. SDK Manager ve Flutter
+  aynı SDK kökünü kullanıyor.
+- Düzeltme doğrulaması: AGP kontrolü `:app` ve `:flutter_secure_storage`
+  için `android-37.0` ve gerçek `android.jar` yolunu doğruladı.
+  `flutter build apk --release --no-pub` + `ALWAYS_ONBOARDING=true` ile
+  onboarding APK'sı yerelde başarıyla derlendi (89,5 MB). YAML şeması,
+  üç Android akışının SDK kontrolü ve Bash sözdizimi geçti; iOS akışları aynı.
+  Bu sonuç Codemagic makinesinde yeni bir derleme yapıldığı anlamına gelmez.
 - Yerelde `flutter build apk --release --no-pub` ve `--debug --no-pub`,
   mevcut git dışı dart-define dosyasıyla başarılı: release 89,5 MB, debug
   yaklaşık 220 MB. Release derlemesinde CupertinoIcons fontu ve eski Android

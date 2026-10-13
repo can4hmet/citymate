@@ -1,0 +1,27 @@
+// Run from app/android: ./gradlew -I ../../tools/android/verify_sdk.gradle verifyCitymateSdk
+// Resolve the real AGP boot classpath; checking that android.jar exists alone
+// does not prove that Gradle recognizes the SDK package (the CI regression).
+gradle.projectsEvaluated {
+    rootProject.tasks.register('verifyCitymateSdk') {
+        doLast {
+            def checked = 0
+            rootProject.allprojects.each { p ->
+                def android = p.extensions.findByName('android')
+                if (android != null && android.compileSdkVersion?.startsWith('android-37')) {
+                    if (android.compileSdkVersion != 'android-37.0') {
+                        throw new GradleException("${p.path}: expected android-37.0, got ${android.compileSdkVersion}")
+                    }
+                    def jar = android.bootClasspath.find { it.name == 'android.jar' }
+                    if (jar == null || !jar.isFile() || jar.parentFile.name != 'android-37.0') {
+                        throw new GradleException("${p.path}: SDK 37.0 android.jar was not resolved")
+                    }
+                    println("SDK verified: ${p.path} -> ${android.compileSdkVersion} (${jar})")
+                    checked++
+                }
+            }
+            if (checked == 0) {
+                throw new GradleException('No SDK 37 modules found; update this SDK check with the toolchain')
+            }
+        }
+    }
+}

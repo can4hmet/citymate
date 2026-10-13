@@ -250,19 +250,21 @@ workflows:
           set -eu
           sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
           : "${sdk_root:?Android SDK location is missing}"
-          "$sdk_root/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-37.0" "build-tools;36.1.0"
-          # AGP 8.13 requests android-37; SDK Manager installs android-37.0.
-          # Keep the installed SDK intact and expose its legacy directory name
-          # only on this disposable build machine. Never replace a real SDK.
+          "$sdk_root/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk_root" \
+            "platforms;android-37.0" "build-tools;35.0.0"
+          # Flutter and sdkmanager must use the same SDK. Gradle selects the
+          # published 37.0 target via compileSdkMinor, not a directory alias.
+          flutter config --android-sdk "$sdk_root"
           test -f "$sdk_root/platforms/android-37.0/android.jar"
-          if [ ! -e "$sdk_root/platforms/android-37" ]; then
-            ln -s android-37.0 "$sdk_root/platforms/android-37"
-          fi
-          test -f "$sdk_root/platforms/android-37/android.jar"
       - &android-packages
         name: Fetch locked packages
         script: flutter pub get --enforce-lockfile
+      - &android-verify-sdk
+        name: Verify Gradle SDK targets
+        script: |
+          set -eu
+          cd android
+          ./gradlew --no-daemon -I ../../tools/android/verify_sdk.gradle verifyCitymateSdk
       - &android-analyze
         name: Analyze
         script: flutter analyze --no-pub
@@ -289,6 +291,7 @@ workflows:
       - *android-config
       - *android-sdk
       - *android-packages
+      - *android-verify-sdk
       - *android-analyze
       - *android-test
       - name: Build Android APK (onboarding forced)
@@ -312,6 +315,7 @@ workflows:
       - *android-config
       - *android-sdk
       - *android-packages
+      - *android-verify-sdk
       - name: Build Android preview APK
         script: |
           set -eu
