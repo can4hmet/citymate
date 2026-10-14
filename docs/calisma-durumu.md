@@ -25,6 +25,14 @@ bu dosya bir devir notudur, test kanıtı değildir.
   onboarding APK'sı yerelde başarıyla derlendi (89,5 MB). YAML şeması,
   üç Android akışının SDK kontrolü ve Bash sözdizimi geçti; iOS akışları aynı.
   Bu sonuç Codemagic makinesinde yeni bir derleme yapıldığı anlamına gelmez.
+- Kullanıcının yeni logu: `Verify Gradle SDK targets` adımında
+  `./gradlew: Permission denied`. `app/android/gradlew` Git izni `100644` idi.
+  Yeni SDK kontrolü
+  wrapper'ı Flutter build'den önce doğrudan çağırdığından temiz macOS/Linux
+  checkout'unda çalıştırma izni gerekir. Git izni `100755` yapıldı; dosyanın
+  içeriği değişmedi. İzin kontrolü önce başarısız, düzeltme sonrası başarılı;
+  Bash sözdizimi de doğrulandı. Güncel commit ile yeni Codemagic derlemesi
+  bekleniyor; bulutta başarılı APK henüz doğrulanmadı.
 - Yerelde `flutter build apk --release --no-pub` ve `--debug --no-pub`,
   mevcut git dışı dart-define dosyasıyla başarılı: release 89,5 MB, debug
   yaklaşık 220 MB. Release derlemesinde CupertinoIcons fontu ve eski Android
