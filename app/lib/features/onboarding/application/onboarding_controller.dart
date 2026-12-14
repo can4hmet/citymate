@@ -35,9 +35,15 @@ class OnboardingController extends Notifier<bool> {
     return prefs.getBool(_prefsKey) ?? false;
   }
 
-  Future<void> markCompleted() async {
+  /// Completes this run immediately. The future reports whether the next
+  /// launch will remember it, even if the platform store is unavailable.
+  Future<bool> markCompleted() async {
     state = true;
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs.setBool(_prefsKey, true);
+    try {
+      return await prefs.setBool(_prefsKey, true);
+    } on Exception {
+      return false;
+    }
   }
 }

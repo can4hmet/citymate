@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · İlk açılıştan şehir seçimine
+
+**Hata ve karar** — `41eca73` üzerinde `onboarding_completed` yazımını geciktiren iki test, hem “Zaten hesabım var” hem “Hesap oluşturun” seçiminde form yerine şehir seçiminin açıldığını gösterdi. Yönlendirici bayrak değiştiğinde tanıtımı kapatıyor, diski bekleyen ekran artık kullanıcının seçtiği rotaya gidemiyordu. `onboarding_controller.dart` ve `first_run_flow_screen.dart` artık bayrağı değiştirip aynı turda ilk seçimi açıyor. Yazma başarısızsa kullanıcı devam edebiliyor ve tanıtımın tekrarlanabileceği bildiriliyor. Kimlik doğrulama ve rota yetkileri değişmedi.
+
+**Küçük ekran** — 320 × 568 misafir testinde logo yüklenince Premium başlığı yatayda 38 piksel taştı. 272 piksel içerik alanı ve %150 yazı ölçeğiyle ayrı testte 99 piksel taşma tekrarlandı. `premium_offer.dart` başlığı kalan genişliğe sığdırıp satıra bölebiliyor. Bant gerekirse 116 pikselin üzerine büyüyor.
+
+**Kanıt** — `app/test/features/onboarding/first_run_flow_test.dart` ile gerçek uygulama, yönlendirici ve paketli il verileri sınandı. İzin kanalında sırasıyla bildirim ve konum için ret yanıtı verildi. Misafir açık temada, kayıtlı kullanıcı koyu temada şehir seçiminden “mersin” aramasına ulaştı. Hatalı parola ve yeniden deneme, geciken yazma, çift dokunma, tercih yazımının başarısız olması ve tekrar açılış da sınandı. Kalıcı testlerde kimlik sağlayıcısı bellekte. İlk açılış dosyasındaki 16 test, hareket azaltma düzeltmeleriyle birlikte çalıştırılan 57 hedefli testin içinde geçti (çıkış 0).
+
+Ayrı bir geçici widget kontrolünde `SupabaseAuthRepository` yalnız yerel Supabase’e bağlandı. Mailpit üzerinden doğrulanan geçici hesabın e-posta ve parolasıyla formdan giriş yapıldı. Tercih yazımı giriş ekranı açılana kadar bekletildi. Oturumdaki kullanıcı kimliği, e-posta onayı ve Mersin sonucu doğrulandı (çıkış 0). Hesap silindi, son sayılar 0/0/0/0. 390 × 844 mantıksal pikselde giriş öncesi ve arama sonrası kareler aşağıda.
+
+| Hesap seçimi | Giriş | Şehir seçimi | Arama |
+|---|---|---|---|
+| [Seçim](kanit/2026-12-14/hesap-secimi.png) | [Form](kanit/2026-12-14/giris.png) | [İller](kanit/2026-12-14/sehir-secimi.png) | [Mersin](kanit/2026-12-14/mersin-arama.png) |
+
+**Sınırlar** — İşletim sistemi izin pencereleri, Android yaklaşık konum, güvenli oturum saklama, Apple ve Google servisleri, SMS ve fiziksel cihazlar doğrulanmadı. Geri dönüş için bu değişikliğin commit’ini geri çevir. Sıradaki iş hareket azaltma açıkken ilk açılışı düzeltmek.
+
 ## 14 Aralık 2026 · İlk geliştirme dönemi, ortam ve başlangıç ölçümü
 
 [Planın 0. adımı](teknik-plan.md) için `dev/cloud-readiness` dalındaki [41eca73](https://github.com/can4hmet/citymate/commit/41eca73ae3972e62c2c9414b6ff0e463e15d5a76) temiz kurulumda sınandı. Yeni görev `master` tabanlı `a622cc0` ile açıldı. Yayımlanmış ortam yapılandırması etkin, ancak `/workspace/cm-tools` ve Flutter otomatik gelmedi. Yeni görevde önce geliştirme dalını getir, ardından aşağıdaki [kurulum adımlarını](#tekrar-çalıştırma) çalıştır.

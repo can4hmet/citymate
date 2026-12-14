@@ -1,16 +1,51 @@
-import 'package:citymate/core/routing/app_router.dart';
+import 'dart:async';
+
+import 'package:citymate/app.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
+import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
+import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/geo_fixtures.dart';
+
+/// Delay only the platform write that races with leaving the first-run flow.
+class _DelayedPreferences extends Fake implements SharedPreferences {
+  _DelayedPreferences(this.prefs, this.write);
+
+  final SharedPreferences prefs;
+  final Future<bool> write;
+
+  @override
+  bool? getBool(String key) => prefs.getBool(key);
+
+  @override
+  String? getString(String key) => prefs.getString(key);
+
+  @override
+  Future<bool> setString(String key, String value) =>
+      prefs.setString(key, value);
+
+  @override
+  Future<bool> setBool(String key, bool value) async {
+    if (key == 'onboarding_completed' && !await write) return false;
+    return prefs.setBool(key, value);
+  }
+}
 
 /// End-to-end over the real router: a fresh install has no
 /// `onboarding_completed` flag, so the very first frame it can land on is
@@ -18,47 +53,55 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// continue as guest) has to actually get the user where they chose to go
 /// — and mark the flag, so the flow does not reappear.
 void main() {
+  setUpAll(loadGeoFixtures);
+
   // The auth screens carry two endless ambient animations — the core
   // inside the card's parked edge light, and the point travelling
   // around each control's ring — and pumpAndSettle cannot settle
   // either. Held still for the suite; see AmbientMotion.debugStill.
   AmbientMotion.debugStill = true;
 
-  Future<SharedPreferences> pumpFreshInstall(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  const account = SeedAccount(
+    email: 'ayse@example.com',
+    password: 'CokGuclu2026',
+    displayName: 'Ayşe Yılmaz',
+  );
+  late FakeAuthRepository auth;
+
+  Future<SharedPreferences> pumpApp(
+    WidgetTester tester, {
+    Future<bool>? write,
+    Size size = const Size(390, 844),
+    bool onboarded = false,
+    bool settle = true,
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    // No 'onboarding_completed' key at all: exactly what SharedPreferences
-    // looks like on a device that has never run the app.
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({
+      if (onboarded) 'onboarding_completed': true,
+    });
     final prefs = await SharedPreferences.getInstance();
 
-    final auth = FakeAuthRepository();
+    auth = FakeAuthRepository(seed: const [account]);
     await auth.resolveStoredSession();
     addTearDown(auth.dispose);
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWithValue(
+            write == null ? prefs : _DelayedPreferences(prefs, write),
+          ),
+          ...geoOverrides,
           authRepositoryProvider.overrideWithValue(auth),
         ],
-        child: Consumer(
-          builder: (context, ref, _) => MaterialApp.router(
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            // Wired the way the real app wires it, so the theme-step test
-            // below checks the choice actually reaching the app rather
-            // than just a provider being written to.
-            themeMode: ref.watch(themeModeControllerProvider),
-            routerConfig: ref.watch(appRouterProvider),
-          ),
-        ),
+        child: const CityMateApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) await tester.pumpAndSettle();
     return prefs;
   }
 
@@ -88,25 +131,41 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> reachChoice(WidgetTester tester) async {
+  Future<void> reachChoice(
+    WidgetTester tester, {
+    String theme = 'Sistem',
+  }) async {
+    const channel = MethodChannel('flutter.baseflow.com/permissions/methods');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final requests = <int>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method != 'requestPermissions') return null;
+      final id = (call.arguments as List<Object?>).single! as int;
+      requests.add(id);
+      return {id: PermissionStatus.denied.index};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
     for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
     }
     await startFromLastSlide(tester);
-    await answerTheme(tester, 'Sistem');
-    // Both permission steps carry a single button. The plugin's channel
-    // is not bound in a test, which is the same path a denial takes: the
-    // flow moves on regardless.
+    await answerTheme(tester, theme);
     for (final label in const [
       'Bildirimlere izin verin',
       'Konuma izin verin',
     ]) {
-      await tester.tap(find.widgetWithText(AppButton, label));
-      // The request is bounded at five seconds so an unanswering platform
-      // channel cannot strand the flow; a test is exactly that case.
-      await tester.pump(const Duration(seconds: 6));
+      final button = find.widgetWithText(AppButton, label);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
       await tester.pumpAndSettle();
     }
+    expect(requests, [
+      Permission.notification.value,
+      Permission.location.value,
+    ]);
+
     // The paywall sits between the permissions and the account choice.
     await tester.tap(find.widgetWithText(AppButton, 'Ücretsiz devam edin'));
     await tester.pumpAndSettle();
@@ -115,7 +174,7 @@ void main() {
   testWidgets('a fresh install opens on the first-run flow, not home', (
     tester,
   ) async {
-    await pumpFreshInstall(tester);
+    await pumpApp(tester);
 
     expect(find.textContaining('Tek şehir'), findsOneWidget);
   });
@@ -123,7 +182,7 @@ void main() {
   testWidgets('the intro slides can be swiped through in order', (
     tester,
   ) async {
-    await pumpFreshInstall(tester);
+    await pumpApp(tester);
 
     expect(find.textContaining('Tek şehir'), findsOneWidget);
 
@@ -140,7 +199,7 @@ void main() {
 
   testWidgets('the first slides carry no button, and the last one grows '
       'its button late', (tester) async {
-    await pumpFreshInstall(tester);
+    await pumpApp(tester);
 
     // Opacity rather than the IgnorePointer: the button sits inside
     // several of those (the PageView contributes its own), and the one
@@ -188,7 +247,7 @@ void main() {
 
   testWidgets('the theme step starts unanswered and only then offers a way '
       'on', (tester) async {
-    await pumpFreshInstall(tester);
+    await pumpApp(tester);
 
     for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
@@ -221,7 +280,7 @@ void main() {
 
   testWidgets('the theme step applies and persists the choice as soon as it '
       'is tapped, not on Devam et', (tester) async {
-    final prefs = await pumpFreshInstall(tester);
+    final prefs = await pumpApp(tester);
 
     // Light is the shipped default, so nothing is stored until a choice
     // is actually made.
@@ -244,15 +303,16 @@ void main() {
   });
 
   testWidgets('the flow reaches its last page', (tester) async {
-    await pumpFreshInstall(tester);
+    await pumpApp(tester);
     await reachChoice(tester);
 
     expect(find.text('Hazırsınız'), findsOneWidget);
   });
 
-  testWidgets('a permission answered either way still advances the flow — '
-      'denial cannot dead-end it', (tester) async {
-    await pumpFreshInstall(tester);
+  testWidgets('an unavailable permission plugin cannot block the flow', (
+    tester,
+  ) async {
+    await pumpApp(tester);
 
     for (var i = 0; i < onboardingSlides.length - 1; i++) {
       await swipe(tester);
@@ -276,91 +336,127 @@ void main() {
     expect(find.byType(PremiumComparison), findsOneWidget);
   });
 
-  testWidgets('continuing as a guest marks onboarding complete and reaches '
-      'home', (tester) async {
-    final prefs = await pumpFreshInstall(tester);
-    await reachChoice(tester);
+  testWidgets('the offer title fits a small phone with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: Center(child: SizedBox(width: 272, child: PremiumCrest())),
+        ),
+      ),
+    );
+    expect(find.text('Premium'), findsOneWidget);
+  });
+
+  Future<void> searchCity(WidgetTester tester) async {
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
+    expect(find.text('Şehir seçin'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'mersin');
+    await tester.pumpAndSettle();
+    expect(find.text('Mersin', findRichText: true), findsOneWidget);
+  }
+
+  testWidgets('a guest can search cities after denying both permissions', (
+    tester,
+  ) async {
+    final prefs = await pumpApp(tester, size: const Size(320, 568));
+    await reachChoice(tester, theme: 'Açık');
 
     await tester.tap(find.text('Hesap açmadan devam edin'));
     await tester.pumpAndSettle();
 
     expect(find.text('Hazırsınız'), findsNothing);
     expect(prefs.getBool('onboarding_completed'), isTrue);
+    expect(auth.currentState, isA<AuthGuest>());
+    await searchCity(tester);
   });
 
-  testWidgets('choosing sign-up from the flow reaches the real sign-up '
-      'screen, and the flow does not return on its own', (tester) async {
-    final prefs = await pumpFreshInstall(tester);
-    await reachChoice(tester);
-
-    await tester.tap(find.text('Hesap oluşturun'));
+  testWidgets('an existing user can retry login and search cities after '
+      'denying both permissions', (tester) async {
+    final prefs = await pumpApp(tester);
+    await reachChoice(tester, theme: 'Koyu');
+    await tester.tap(find.text('Zaten hesabım var'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Hesap oluşturun'), findsWidgets);
     expect(prefs.getBool('onboarding_completed'), isTrue);
+    expect(find.byType(SignInScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, account.email);
+    Future<void> submit(String password) async {
+      await tester.enterText(find.byType(TextField).last, password);
+      await tester.pump();
+      await tester.tap(find.widgetWithText(PulseButton, 'Giriş yapın'));
+      await tester.pumpAndSettle();
+    }
+
+    await submit('YanlisSifre1');
+    expect(find.textContaining('E-posta veya şifre hatalı'), findsOneWidget);
+    expect(auth.currentState, isA<AuthGuest>());
+    await submit(account.password);
+    expect(auth.currentState.user?.email, account.email);
+    await searchCity(tester);
   });
+
+  for (final (label, screen) in [
+    ('Zaten hesabım var', SignInScreen),
+    ('Hesap oluşturun', SignUpScreen),
+  ]) {
+    testWidgets('$label keeps its destination during a slow write', (
+      tester,
+    ) async {
+      final write = Completer<bool>();
+      final prefs = await pumpApp(tester, write: write.future);
+      await reachChoice(tester);
+
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(CityCanvasScreen), findsNothing);
+      expect(find.byType(screen), findsOneWidget);
+
+      write.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.byType(screen), findsOneWidget);
+      expect(prefs.getBool('onboarding_completed'), isTrue);
+    });
+  }
+
+  for (final throws in [false, true]) {
+    testWidgets('the first tap wins even if writing the flag '
+        '${throws ? 'throws' : 'returns false'}', (tester) async {
+      final write = Completer<bool>();
+      await pumpApp(tester, write: write.future);
+      await reachChoice(tester);
+      await tester.tap(find.text('Zaten hesabım var'));
+      await tester.tap(find.text('Hesap oluşturun'));
+      await tester.pumpAndSettle();
+
+      if (throws) {
+        write.completeError(PlatformException(code: 'write_failed'));
+      } else {
+        write.complete(false);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(
+        find.textContaining('Tanıtım tekrar gösterilebilir'),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets('a returning guest — flag already set — never sees the flow '
       'again', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
-    final prefs = await SharedPreferences.getInstance();
-    final auth = FakeAuthRepository();
-    await auth.resolveStoredSession();
-    addTearDown(auth.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          authRepositoryProvider.overrideWithValue(auth),
-        ],
-        child: Consumer(
-          builder: (context, ref, _) => MaterialApp.router(
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            routerConfig: ref.watch(appRouterProvider),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await pumpApp(tester, onboarded: true);
 
     expect(find.textContaining('Tek şehir'), findsNothing);
   });
 
   testWidgets('a returning user never sees a frame of the flow — not even '
       'through the launch portal', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    SharedPreferences.setMockInitialValues({'onboarding_completed': true});
-    final prefs = await SharedPreferences.getInstance();
-    final auth = FakeAuthRepository();
-    await auth.resolveStoredSession();
-    addTearDown(auth.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          authRepositoryProvider.overrideWithValue(auth),
-        ],
-        child: Consumer(
-          builder: (context, ref, _) => MaterialApp.router(
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
-            routerConfig: ref.watch(appRouterProvider),
-          ),
-        ),
-      ),
-    );
+    await pumpApp(tester, onboarded: true, settle: false);
 
     // **Frame by frame, not pumpAndSettle.** Settling jumps to the end and
     // would have passed while the bug this covers was live: the launch

@@ -37,7 +37,8 @@ class PremiumCrest extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.cardLarge),
       child: Container(
-        height: 116,
+        // Let the title wrap on small screens and at larger text scales.
+        constraints: const BoxConstraints(minHeight: 116),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -51,6 +52,7 @@ class PremiumCrest extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadii.cardLarge),
         ),
         child: Stack(
+          alignment: Alignment.centerLeft,
           children: [
             // The mark at a scale that reads as texture rather than as a
             // logo, running off the edge so the band has somewhere to go.
@@ -87,27 +89,29 @@ class PremiumCrest extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.space2),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'CITYMATE',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: gold,
-                          letterSpacing: 2,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'CITYMATE',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: gold,
+                            letterSpacing: 2,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Premium',
-                        style: AppTextStyles.display.copyWith(
-                          color: colors.textPrimary,
-                          fontSize: 30,
-                          height: 1.05,
+                        const SizedBox(height: 2),
+                        Text(
+                          'Premium',
+                          style: AppTextStyles.display.copyWith(
+                            color: colors.textPrimary,
+                            fontSize: 30,
+                            height: 1.05,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),

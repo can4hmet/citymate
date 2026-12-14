@@ -205,9 +205,24 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
   }
 
   Future<void> _finish(String destination) async {
-    await ref.read(onboardingControllerProvider.notifier).markCompleted();
-    if (!mounted) return;
+    if (ref.read(onboardingControllerProvider)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    // Marking the flow complete refreshes the router. Set the chosen route
+    // in the same turn, before that refresh can send a guest to the picker.
+    final saved = ref
+        .read(onboardingControllerProvider.notifier)
+        .markCompleted();
     context.go(destination);
+
+    if (!await saved && messenger.mounted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tercihiniz kaydedilemedi. Tanıtım tekrar gösterilebilir.',
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -1114,44 +1129,47 @@ class _BrandSignature extends StatelessWidget {
           );
 
     return Center(
-      child: Container(
-        width: 172,
-        height: 172,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              colors.brand.withValues(alpha: dark ? 0.24 : 0.14),
-              colors.brand.withValues(alpha: 0),
-            ],
-          ),
-        ),
-        child: Container(
-          width: 124,
-          height: 124,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: colors.surface.withValues(alpha: dark ? 0.55 : 0.75),
-            border: Border.all(color: colors.hairline),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.gradientBottom.withValues(alpha: 0.18),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
+          child: Container(
+            width: 172,
+            height: 172,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                colors: [
+                  colors.brand.withValues(alpha: dark ? 0.24 : 0.14),
+                  colors.brand.withValues(alpha: 0),
+                ],
               ),
-            ],
+            ),
+            child: Container(
+              width: 124,
+              height: 124,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.surface.withValues(alpha: dark ? 0.55 : 0.75),
+                border: Border.all(color: colors.hairline),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.gradientBottom.withValues(alpha: 0.18),
+                    blurRadius: 28,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
+              ),
+              child: mark,
+            ),
           ),
-          child: mark,
-        ),
-      ),
-    ).animate().fadeIn(duration: reduced ? Duration.zero : 460.ms).scale(
-      begin: Offset(reduced ? 1 : 0.82, reduced ? 1 : 0.82),
-      end: const Offset(1, 1),
-      duration: reduced ? Duration.zero : 560.ms,
-      curve: Curves.easeOutBack,
-    );
+        )
+        .animate()
+        .fadeIn(duration: reduced ? Duration.zero : 460.ms)
+        .scale(
+          begin: Offset(reduced ? 1 : 0.82, reduced ? 1 : 0.82),
+          end: const Offset(1, 1),
+          duration: reduced ? Duration.zero : 560.ms,
+          curve: Curves.easeOutBack,
+        );
   }
 }
 
