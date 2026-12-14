@@ -1,6 +1,6 @@
 # CityMate teknik çalışma planı
 
-14 Aralık 2026 · Yaklaşık bir yıllık planlama ufku. Takvim sıralama içindir. Her aşamanın çıkış ölçütleri doğrulanmadan sonraki aşamayı açma. Şu an yalnızca geliştirme ortamı kapsamda.
+14 Aralık 2026 · Yaklaşık bir yıllık planlama ufku. Takvim sıralama içindir. Her aşamanın çıkış ölçütleri doğrulanmadan sonraki aşamayı açma. Bu plan ürün geliştirmesini kendiliğinden başlatmaz.
 
 ## Yeni oturumda başlangıç
 
@@ -17,6 +17,21 @@
 - Görsel değişikliklerde önce üç tasarım referansı ve mevcut tasarım sistemiyle karşılaştırma yap. Açık/koyu tema, küçük ekran, büyük yazı, uzun Türkçe metin, hareketi azaltma, ekran okuyucu, ağsız kullanım, izin reddi, yükleme, boş ve hata durumlarını doğrula. İlk açılış ve geri dönüşleri kaydet. Widget, Android, iOS ve fiziksel cihaz kanıtını ayrı tut.
 - Profil ölçümünde cihaz, işletim sistemi, sürüm, veri seti, senaryo ve tekrar sayısı aynı kalmalı. Başlangıç süresi, kare süreleri, takılma, bellek ve ağ tüketimini baz sürümle karşılaştır. §1.9 kapsamındaki 60 FPS ve 16 ms hedefini alt sınırdaki fiziksel Android cihazda ölç. Cihaz olmadan performans kabulü verme.
 - Her oturum sonunda önce kaynak farkını incele, gerekli Graphify güncellemesini çalıştır. [Çalışma durumu](calisma-durumu.md) başına tarih, test edilen SHA, kapsam, karar, ölçüm/kanıt, geçmeyen veya koşulmayan kontroller, engel ve sıradaki tek işi ekle. Gizli değerleri, kişisel verileri veya ham servis günlüklerini ekleme. Yalnız amaçlanan dosyaları ayrı dala gönder. Uzak SHA'yı doğrula. Ana dala birleştirme ve yayın işlemlerini durum kaydından ayrı tut.
+
+## İlk geliştirme dönemi · Tek şehirde temel keşif
+
+[Ürün gereksinimleri §14](urun-gereksinimleri.md) sırasını izle. Her oturumda tek doğrulanabilir hedef seç. Kredi azaldığında yeni işe başlamadan önce çalışan kısmı ve kalan işi kaydet. Her tamamlanan büyük adımı ilgili testlerle ayrı commit olarak çalışma dalına gönder. Uzak SHA’yı doğrula, bağlantıyı paylaş. Ana dala birleştirme ayrı karardır.
+
+| Sıra | İş | Tamamlanma kanıtı |
+|---|---|---|
+| 0 | Ortamı tekrarlanabilir kıl | Yeni görevde `dev/cloud-readiness` dalını getir. Önce araçların otomatik gelip gelmediğini kaydet. Eksikse `bash tools/cloud/bootstrap.sh` ile kur. Yerel Supabase ve kilitli testleri doğrula. #3 ile çakışan betiği birleştirme öncesinde karşılaştır. |
+| 1 | Mevcut kullanıcı yolculuğunu doğrula | Tanıtım, izin reddi, misafir ve kayıtlı girişten şehir seçimine kadar kanıt topla. Apple ile giriş, iki adımlı doğrulama ve hesap kurtarma açıklarını ayrı kaydet. Cihaz gerektiren kontrolleri açık bırak. |
+| 2 | Ayarlar bölümünü tamamla | Önce mevcut ekranları gereksinimlerle karşılaştır. İlk eksik bölümden başla. Tema ve tercihlerin yeniden açılışta korunduğunu, geri dönüşü ve erişilebilirliği test et. |
+| 3 | Mersin haritasını doğrula | Yerel MapLibre yüzeyinde ilk kadrajı kaydet. Mersin adını, Tarsus etiketini ve il maskesini kontrol et. Tekrarlanan hatayı düzelt, yakınlaştırma ve çevrimdışı davranışı cihazda ölç. |
+| 4 | Pilot keşfi tamamla | Veri lisansı ve güncelliğini doğrula. Bir kategoride harita, liste ve profil aynı işletmeyi göstermeli. Ardından diğer kategoriler, puan ve yorum akışlarını sırayla ele al. |
+| 5 | Pilot sürümü değerlendir | Sunucu yetkileri, bakım ve sürüm uyumluluğu, moderasyon, reklam, gizlilik ve hukuk kontrollerini tamamla. Android ve iOS için aynı commit üzerinden cihaz kanıtı ve ayrı yayın kararı gerekir. |
+
+İlk kullanıcı akışında engel çıkarsa önce onu çöz. Maliyet belirsizken mobil derleme veya Quick Launch başlatma. Premium, işletme yönetimi, ulaşım ve çevrimdışı paketler sonraki sürümlerde kalır.
 
 ## İş sırası
 

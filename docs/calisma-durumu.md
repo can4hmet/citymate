@@ -1,5 +1,9 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Geliştirme planı
+
+Ortam araçları `dev/cloud-readiness` dalında `3f11e55` ile kaydedildi. Önceki yerel çalışma notları bu kayıttan öncedir. [İlk geliştirme dönemi](teknik-plan.md) ve büyük adımlarda GitHub kayıt kuralı eklendi. Ürün kodu değişmedi. Sıradaki iş yeni görevde bu dalı getirip kurulumun kalıcılığını kontrol etmek. Ürün geliştirmesine başlama kararı sonrasında ilk hedef mevcut açılış ve giriş akışını doğrulamak.
+
 ## 14 Aralık 2026 · Yayımlanan ortamda yeni görev
 
 Devir dalı `0069010d5ecd334c3f19de3f63e4da9168af8d0b`, ana dal `a622cc0`, #3 `59cf735`. Uygulama ağacı üçünde aynı. Amaç, temiz görevde geliştirme araçlarını geri kurup kilitli testleri ve yerel hesap akışını doğrulamak. Ürün kodu, uzak Supabase, Codemagic ayarları ve mağazalar değişmedi.
