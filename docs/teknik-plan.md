@@ -1,0 +1,42 @@
+# CityMate teknik çalışma planı
+
+14 Aralık 2026 · Yaklaşık bir yıllık planlama ufku. Takvim sıralama içindir. Her aşamanın çıkış ölçütleri doğrulanmadan sonraki aşamayı açma. Şu an yalnızca geliştirme ortamı kapsamda.
+
+## Yeni oturumda başlangıç
+
+1. `git status -sb`, `git log -3 --oneline` ve `git ls-remote origin refs/heads/master refs/heads/docs/engineering-handover` ile sürümleri kontrol et. Yerel değişiklikleri koru. Devir dalı birleşmediyse önce uzak dalı getir ve `git show origin/docs/engineering-handover:docs/calisma-durumu.md` ile son kaydı oku.
+2. [AGENTS.md](../AGENTS.md), [çalışma durumu](calisma-durumu.md), [ürün gereksinimleri](urun-gereksinimleri.md) §1 ve ilgili bölüm esas alınır. [Kod haritası](kod-haritasi.md) ve [önceki inceleme](proje-incelemesi.md) başlangıç ipuçlarıdır. Eski tespitleri güncel sürümde tekrarla.
+3. Bulutta her kabukta `cd /workspace/citymate && source /workspace/cm-tools/activate`. Flutter ve Dart sürümlerini denetle. Tanımadığın kaynakları okumadan önce `graphify query "<konu>" --budget 700` çalıştır. Dizin eksikse veya dal değiştiyse yerel AST ile `graphify update .` çalıştır. Sır içeren dosyaları dizine alma. Ücretli semantik çıkarım çalıştırma.
+4. Önce açık engelleri yeniden dene. Her iş için tek hedef, kabul ölçütü, etkilenen dosyalar ve geri dönüş yöntemi kaydet. Ödeme, üretim veritabanı değişikliği ve mağazaya gönderim ayrı ayrı ürün sahibinin açık onayını gerektirir. Derleme ve önizlemenin maliyeti belirsizse başlatma.
+
+## İnceleme ve kanıt
+
+- Kapsamı küçük tut. Doküman değişikliğinde bağlantıları ve diff'i kontrol et. Uygulama değişikliğinde planner → tasarım kararı varsa ui-agent → builder → reviewer sırasını kullan. Veri kaynağı ve lisans için data-agent, şema ve yetki için supabase-agent katılır. Kimlik, ödeme, veri üretimi ve erişim denetiminde ikinci inceleyen sonuçları bağımsız üretir. Rol tanımının bulunması, inceleme yapıldığı anlamına gelmez.
+- Ajan kaynağı `.claude/agents/`. Eşleme aracı `tools/agents/sync_codex_agents.py`. Kod ve tasarım kararları için [dağıtım kuralları](../.agents/skills/dispatching-citymate-agents/SKILL.md) geçerlidir. Ajan veya araç çalışmıyorsa ilgili işi taslakta bırak.
+- Hata önce yeniden üretilir. İlgili test, analiz ve regresyon paketi ayrı kaydedilir. `app/` altında `flutter pub get --enforce-lockfile`, `flutter analyze --no-pub`, `flutter test --no-pub --concurrency=3 --reporter expanded`, `git diff --exit-code -- pubspec.lock` çalıştır. Test sayısını ve çıkış kodunu kaydet. Coğrafi veri için kökten `/workspace/cm-tools/geo/bin/python -m unittest discover -s tools/geo`, harita stili için `python3 -m unittest discover -s tools/map` kullan.
+- Görsel değişikliklerde önce üç tasarım referansı ve mevcut tasarım sistemiyle karşılaştırma yap. Açık/koyu tema, küçük ekran, büyük yazı, uzun Türkçe metin, hareketi azaltma, ekran okuyucu, ağsız kullanım, izin reddi, yükleme, boş ve hata durumlarını doğrula. İlk açılış ve geri dönüşleri kaydet. Widget, Android, iOS ve fiziksel cihaz kanıtını ayrı tut.
+- Profil ölçümünde cihaz, işletim sistemi, sürüm, veri seti, senaryo ve tekrar sayısı aynı kalmalı. Başlangıç süresi, kare süreleri, takılma, bellek ve ağ tüketimini baz sürümle karşılaştır. §1.9 kapsamındaki 60 FPS ve 16 ms hedefini alt sınırdaki fiziksel Android cihazda ölç. Cihaz olmadan performans kabulü verme.
+- Her oturum sonunda önce kaynak farkını incele, gerekli Graphify güncellemesini çalıştır. [Çalışma durumu](calisma-durumu.md) başına tarih, test edilen SHA, kapsam, karar, ölçüm/kanıt, geçmeyen veya koşulmayan kontroller, engel ve sıradaki tek işi ekle. Gizli değerleri, kişisel verileri veya ham servis günlüklerini ekleme. Yalnız amaçlanan dosyaları ayrı dala gönder. Uzak SHA'yı doğrula. Ana dala birleştirme ve yayın işlemlerini durum kaydından ayrı tut.
+
+## İş sırası
+
+| Öncelik | İş | Çıkış ölçütü |
+|---|---|---|
+| P0 | Bulutun tekrar kurulması | Yeni görevde Flutter 3.38.4, Dart 3.10.3, paket kilidi, Graphify sorgusu, analiz ve tam testler geçer. #3 resmî indirme yolu ayrıca doğrulanır. |
+| P0 | Güvenli test altyapısı | İzole Supabase üzerinde migration, iki kullanıcıyla veri ayrımı, kayıt, oturum, onay ve silme doğrulanır. Mobil önizleme yalnız ayrı test projesine bağlanır. |
+| P0 | Mobil önizleme | Codemagic'te salt okunur erişim, ekip ve maliyet kontrolü. Aynı SHA için Android APK ve iOS simulator çıktısı, açılış ve etkileşim kanıtı. Android Gradle izinleri ile SDK 37.0 kontrolü dahil. |
+| P0 | Açık PR'lar | Her başlık değiştiğinde taban ve uç SHA, içerik, CI sonuçları ve riskleri yeniden incele. #1 macOS derlemesi, #2 güncel ortam bilgisi, #3 temiz kurulum doğrulaması. |
+| P1 | İlk cihaz turu | Şehir seçimi, Mersin ilk kadrajı, Tarsus etiketinin kesilmesi, yakınlaştırma, iki tema ve çevrimdışı yazı davranışı için [harita devri](harita-devralma.md) ile karşılaştırmalı kanıt. Önce gözlem. |
+| P1 | Güvenlik ve erişilebilirlik | Kayıt yolları arasında rıza kanıtı, zaman damgası, yaklaşık konum, hesap kurtarma ve oturum sonlandırma risklerini ayrı testlerle değerlendir. |
+
+## Yaklaşık bir yıllık yön
+
+| Dönem | Odak | Karar için kanıt |
+|---|---|---|
+| Ay 1–2 | Güvenilir kurulum, erişim, mevcut davranışın kaydı | P0 kontrolleri, iki mobil platform, fiziksel cihaz planı, güvenlik risk listesi |
+| Ay 3–4 | Kimlik, izinler, tasarım sistemi ve erişilebilirlik | Regresyon matrisi, rol ayrımı, ekran incelemeleri ve hata senaryoları |
+| Ay 5–7 | Tek şehirde harita, veri güvenilirliği ve performans | Mersin pilotu, kaynak lisansları, gerçek sınırlar, ağ kaybı ve cihaz profilleri |
+| Ay 8–10 | §14 sürüm 1 kapsamında pilot keşif ve operasyon hazırlığı | Yalnız onaylanmış kapsam, doğrulanmış işletme verisi, moderasyon, sunucu yetkileri, ölçülen performans |
+| Ay 11–12 | Pilot değerlendirmesi, güvenlik, hukuk ve dağıtım hazırlığı | §1.12–1.13 ve §13 kontrol listesi, geri dönüş denemesi, açık risk kararı ve ayrı yayın onayı |
+
+Her ay kapsamı ve riskleri tekrar değerlendir. Eksik kalite kanıtı süreyi uzatır. Premium, ulaşım, çevrimdışı paketler ve Pusula için §14 sırasını koru. Bu belge yeni ürün geliştirme veya yayın izni vermez.

@@ -1,5 +1,52 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Bulut ortamı ve teknik devir
+
+**Sıradaki iş** — Ortam taslağının çalışan makineye uygulanıp uygulanmadığını kontrol et. Resmî Flutter arşivi ve Codemagic erişimini tekrar dene. Ücret ve yetki doğrulanmadan derleme veya Quick Launch başlatma. Yeni özellik çalışmasına geçme. [Çalışma sistemi ve yaklaşık bir yıllık plan](teknik-plan.md) bu oturumda oluşturuldu.
+
+Ana dal `a622cc090a5ceebf7d09d9ec3aacd3f314fa820f`. Flutter analizi ve tam test paketi #3 başında (`59cf735`) çalıştı. Ana dal ile üç PR'ın `app/` Git ağacı aynı (`51132e8be911e5370fbbb4dd5d703b6d97001558`). Etkileşim kontrolü ana dal tabanlı `docs/engineering-handover` üzerinde yapıldı. Bu devir yalnız dokümantasyon ve test görüntüleri içerir.
+
+### Doğrulama
+
+| Alan | Gözlenen sonuç |
+|---|---|
+| Araçlar | Linux x86_64, Java 21, Flutter 3.38.4 (`66dd93f9a27f`), Dart 3.10.3, DevTools 2.51.1. Flutter kaynağı GitHub etiketiyle eşleşti. Sabit sürüm nedeniyle doctor kanal/upstream uyarısı veriyor. |
+| Flutter | `flutter pub get --enforce-lockfile` geçti. Kilit dosyası değişmedi. `flutter analyze --no-pub` temiz. `flutter test --no-pub --concurrency=3 --reporter expanded` 526 geçti, 0 hata, 0 atlama. |
+| Harita araçları | 11 stil testi ve 81 ili denetleyen 1 sınır testi geçti. İzole Python ortamında Shapely 2.2.0, TopoJSON 2.2. |
+| Ajan ve beceriler | Altı TOML ile yönlendirme becerisi geçici dizinde yeniden üretildi ve kaynaklarla eşleşti. 39 Codex ve 33 Claude beceri dosyası envantere alındı. Bu dokümantasyon işinde altı ajan ayrı görevlerde çalıştırılmadı. `CLAUDE.md` ve ürün gereksinimleri aynı. |
+| Graphify | İzole 0.9.130, yerel AST ve `CityScreen MapSurfaceSpec` sorgusu geçti. Desteklenmeyen dosya türleri ve `tools/android/verify_sdk.gradle` ayrıştırma uyarısı var. İlgili satırları kaynaktan doğrula. |
+| Supabase | CLI 3.6.0 ve yalnız yerel Docker. PostgreSQL 17.12, Auth, REST, Kong, Mailpit. Üç migration uygulandı. Şema denetimi temiz. İki ayrı test hesabı oluşturuldu, her hesap yalnız kendi profilini ve dört rıza satırını okudu. İki hesap da kendi silme RPC'siyle silindi. Son kullanıcı, profil ve rıza sayıları sıfır. Bu deneme tüm yetki kurallarını, e-posta doğrulamasını veya uzak projeyi kapsamaz. |
+| Codemagic | CLI 0.73.2 çalıştı. YAML ve Bash kontrolleri geçti. API ile şema adresleri ağda HTTP 403 aldı. Hesap, son derleme, artifact ve Quick Launch doğrulanmadı. |
+
+### Etkileşimli ekran kontrolü
+
+Gerçek `CityMateApp`, Türkçe yerelleştirme, depodaki fontlar, yönlendirici ve yerel Supabase istemcisi kullanıldı. Tercihler test belleğinde. Koordinatlar 390 × 844 mantıksal piksel. Dört tanıtım sayfası kaydırıldı, başlama düğmesine basıldı, koyu tema seçildi ve bildirim hazırlığına geçildi. İlk sürümde test aracının kapanışı takıldı. İstemci ve abonelik yaşam döngüsünü gerçek asenkron bağlama alıp tekrar çalıştırınca ek kontrol geçti. Dört kare iki çalıştırmada bayt düzeyinde aynıydı.
+
+| Tanıtım | Tema seçimi | Koyu tema | Bildirim hazırlığı |
+|---|---|---|---|
+| [Ekran](kanit/2026-12-14/tanitim.png) | [Ekran](kanit/2026-12-14/tema-acik.png) | [Ekran](kanit/2026-12-14/tema-koyu.png) | [Ekran](kanit/2026-12-14/bildirim.png) |
+
+Bu Flutter widget oturumunda işletim sistemi izinleri, güvenli depolama, uygulama içi canlı giriş, yerel MapLibre yüzeyi ve cihaz performansı doğrulanmadı. Android SDK ve KVM yok. iOS için macOS gerekir. Web ve Linux hedefleri depoda tanımlı değil. Önceki Mersin/Tarsus bulgusu açık.
+
+### Yeniden çalıştırma
+
+1. Her yeni kabukta `cd /workspace/citymate && source /workspace/cm-tools/activate`. Klasör yoksa kayıtlı ortam kurulum betiğini çalıştır. Bulut taslağında kurulum ve başlangıç yönergeleri mevcut. Yeni yayımlanmış bir görevden geri yükleme henüz denenmedi.
+2. `/workspace/cm-tools/start-local.sh` izole `/workspace/cm-local` kopyasında Supabase'i başlatır ve iki geçici hesapla yerel kontrol yapar. Uygulama migration'larıyla kopya farklıysa durur. Gizli değer içerebilen CLI durum çıktısını paylaşma. Yerel veri dışında işlem yapma.
+3. `cd /workspace/citymate/app && city-inspect --check` 15 kare üretip metinleri denetler. Elle inceleme için `city-inspect` çalıştır. İkinci kabukta `cd /workspace/cm-tools/view` ardından en yeni `frame-N.png` dosyasına bak. İlk geçişi tamamlamak için `printf '%s\n' wait >send && mv send next` kullan. Aynı yolla `'drag 355 420 -335 0'`, `'tap 199 798'` veya `stop` gönder. Her komuttan sonra yeni kareyi bekle. Görüntüler iki kat ölçekte. Kişisel veriyle kayıt yapma.
+4. Resmî arşiv alan adı engelliyken test SDK'sı için Flutter GitHub etiketi ve Cirrus Labs'ın GHCR Linux amd64 imajındaki test önbelleği kullanıldı. OCI manifest özeti `sha256:987f5af471faccea4d8340a3ea01a7f0c8a44824452702e1997575c54d85e59c`, katman özeti `sha256:9cbe18f5667c067a537b3caa804fcddd85d24882b1134ba5d4ccd7d7e713db8e`. İkinci SDK dizininde SHA-256 ve paket kurulumu tekrar geçti. Resmî arşivle birebir karşılaştırma yapılmadı. Bu yolun kapsamı Linux analizi ve widget testleri.
+
+### Pull request incelemesi
+
+Üçü de bu incelemede açık taslak. GitHub başlık SHA'ları Git referanslarıyla eşleşti. Her birinde check-run ve commit status sayısı sıfırdı. Birleştirme yapılmadı.
+
+- [#1](https://github.com/can4hmet/citymate/pull/1) · `b03bebf` · Dört iOS iş akışında paket kilidi zorlanıyor. Var olan analiz, test ve derleme adımlarında `--no-pub` var. Üç Android tanımı aynı, otomatik tetikleyici yok. Önizleme ve TestFlight kendi başına tam test paketi çalıştırmıyor. Aynı SHA için test kanıtı ve macOS derlemesi bekleniyor.
+- [#2](https://github.com/can4hmet/citymate/pull/2) · `0fdcec0` · Önceki AGENTS metni korunmuş. Kalite kuralları uygun. Ortam erişimiyle ilgili ilk gözlemleri bu kayıtla güncelle. Yayımlama sırasını #3 ile tutarlı hale getir. Önce doğrula, sonra ürün sahibine sun.
+- [#3](https://github.com/can4hmet/citymate/pull/3) · `59cf735` · `bash -n`, eksik checkout ve yarım SDK dizini hata kontrolleri geçti. Resmî manifest isteği HTTP 403 aldığı için bu betiğin uçtan uca kabulü açık. Mevcut önbellekte ayrıca Dart sürümünü ve SDK kaynağını denetle. Linux masaüstü önbelleği ile başsız test ihtiyaçlarını ayrı değerlendir.
+
+Ücretli işlem, üretim değişikliği, otomatik derleme, ana dala gönderim veya yayın yapılmadı.
+
+## Önceki devir
+
 14 Ekim 2026. Önce `git status --short` ve son commit'leri kontrol et;
 bu dosya bir devir notudur, test kanıtı değildir.
 
