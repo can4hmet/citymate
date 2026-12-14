@@ -1,5 +1,15 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Android’de yaklaşık konum
+
+**Kapsam** — [Premium ve tema düzeltmesinin](https://github.com/can4hmet/citymate/commit/0b314af0aa0045b20baa480553d118ab1632bee7) ardından ilk kullanıcı yolculuğundaki Android 12+ konum izni ele alındı. Kaynak manifestte yalnızca hassas konum vardı. Mevcut konum açıklamasından sonra aynı istekte yaklaşık ve hassas konumun sunulabilmesi için `ACCESS_COARSE_LOCATION` eklendi. Arka plan konumu istenmiyor. Zamanlama, ret sonrası devam etme ve iOS akışı değişmedi.
+
+**Doğrulama** — Uygulama ağacı `157c34dc984abe92e81adf8e9e3764d40eb45981`. Depo kökünde `python3 -B -m unittest discover -s tools/android` eski manifestte eksik yaklaşık konum nedeniyle başarısız oldu. Yeni manifestte iki ön plan iznini ve arka plan izninin yokluğunu denetleyen test geçti (1/1, çıkış 0). Bağımsız incelemede XML farkı ve kilitli `permission_handler_android` 13.0.1 kaynakları kontrol edildi. `PermissionUtils` mevcut iki izni aynı isteğe ekliyor. Flutter testindeki izin yanıtları taklit edildi. Ortak kontrol turunda kilitli kurulum, analiz ve 540 Flutter testi geçti (çıkış 0). Graphify yerel dizini yenilendi.
+
+**Cihazda açık** — Birleştirilmiş manifest ve Android 12+ sistem penceresi burada sınanmadı. Temiz kurulumda yaklaşık, hassas ve ret seçenekleriyle akış ayrı ayrı kontrol edilmeli. Eklenti izin grubunun sonucunu son izinle güncelleyebiliyor. İlk açılış sonucu kullanmıyor. Konuma dayalı işlevlerde yalnızca grup yanıtına bakarak yaklaşık erişimi reddedilmiş sayma. Geri almak için bu Android commit’ini geri çevir.
+
+**Sıradaki tek iş** — [Girişte doğrulama e-postasını yeniden gönderme hatasını](proje-incelemesi.md#p2--doğrulama-e-postası-yeniden-gönderilemezse-hata-ekrana-yansımıyor) ağ kesintisi ve istek sınırı için yeniden üret. Kullanıcıya hata ve yeniden deneme olanağı sunulduğunu test et.
+
 ## 14 Aralık 2026 · Premium ve temalarda yazı boyutu
 
 **Başlangıç** — [9bfe8f9](https://github.com/can4hmet/citymate/commit/9bfe8f9dd0b11140ddddd26e29bc7f62d9889537) üzerinde karşılaştırma tablosu dar alana sığarken yazıları küçültüyordu. 320 × 568 ekranda %200 yazıyla sabit alt alan 118 piksel, önceki Pusula tanıtımı 204 piksel taştı. İlk açılış tamamlanmadan Koşullar belgesi açılmıyordu.

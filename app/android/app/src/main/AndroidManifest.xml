@@ -1,12 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Requested from the permission-priming screens in the first-run
-         flow (features/onboarding), never at raw app start — CLAUDE.md's
-         own research on this: an unexplained system prompt on launch is
-         what collapses opt-in rates. POST_NOTIFICATIONS only matters on
-         API 33+; declaring it is a no-op on older Android. Coarse location
-         is not requested anywhere yet — fine is enough for "nearby
-         businesses" and the app never asks for background location. -->
+    <!-- Requested only after the corresponding first-run explanation.
+         POST_NOTIFICATIONS is a runtime permission on Android 13+. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 12+ needs both foreground permissions in one request so
+         people can choose approximate or precise location. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Flutter scaffolds this into the debug manifest only, which hides the
          fact that a release build has no network at all: Supabase sign-in and
