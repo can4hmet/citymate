@@ -1,5 +1,16 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · İlk geliştirme dönemi, ortam ve başlangıç ölçümü
+
+[Planın 0. adımı](teknik-plan.md) için `dev/cloud-readiness` dalındaki [41eca73](https://github.com/can4hmet/citymate/commit/41eca73ae3972e62c2c9414b6ff0e463e15d5a76) temiz kurulumda sınandı. Yeni görev `master` tabanlı `a622cc0` ile açıldı. Yayımlanmış ortam yapılandırması etkin, ancak `/workspace/cm-tools` ve Flutter otomatik gelmedi. Yeni görevde önce geliştirme dalını getir, ardından aşağıdaki [kurulum adımlarını](#tekrar-çalıştırma) çalıştır.
+
+- `bash tools/cloud/bootstrap.sh` resmî arşiv özetini, Flutter 3.38.4 ve Dart 3.10.3 sürümlerini doğruladı. Graphify yerel AST sorgusu, harita stilinde 11 ve il sınırlarında 1 test geçti. Kilitli paket kurulumu, analiz ve 526 Flutter testi geçti (çıkış 0). `pubspec.lock` değişmedi.
+- [#3](https://github.com/can4hmet/citymate/pull/3) başı `59cf735` ile aynı Flutter arşivi kullanılıyor. #3 özeti manifestten okuyor ve Linux masaüstü önbelleğini indiriyor. Bu dal özeti sabitliyor, Git revizyonunu ve Dart sürümünü denetliyor, yerel doğrulama araçlarını da kuruyor. Aynı yoldaki iki betiği birleştirmeden önce tek sürüm seçilmeli. #3 bu görevde yeniden çalıştırılmadı.
+- İzole Supabase CLI 3.6.0 ile üç migration uygulandı. Şema kontrolü, iki hesapla Mailpit onayı, giriş, yalnız kişiye ait profil ve dört rıza satırına erişim, hesap silme geçti (çıkış 0). Son kullanıcı, oturum, profil ve rıza sayıları 0/0/0/0. Bu kontrol tüm yetki kurallarını kapsamaz.
+- Codemagic şeması ve 37 Bash adımı geçti. Salt okunur uygulama sorgusunda proje erişilebilir, yedi manuel akış için dönen dosya iş akışı kimliği sayısı sıfır. Ücret ve uzak derleme doğrulanmadı. Üretim ortamına dokunulmadı. Mobil derleme veya ortam yayını başlatılmadı.
+
+**Sıradaki iş** — İlk açılışta kayıt veya giriş seçiminin yavaş tercih yazımı sırasında kaybolmasını gider. Bu kayıt yalnızca devir notudur. Geri almak için belge commit’ini geri çevir.
+
 ## 14 Aralık 2026 · Geliştirme planı
 
 Ortam araçları `dev/cloud-readiness` dalında `3f11e55` ile kaydedildi. Önceki yerel çalışma notları bu kayıttan öncedir. [İlk geliştirme dönemi](teknik-plan.md) ve büyük adımlarda GitHub kayıt kuralı eklendi. Ürün kodu değişmedi. Sıradaki iş yeni görevde bu dalı getirip kurulumun kalıcılığını kontrol etmek. Ürün geliştirmesine başlama kararı sonrasında ilk hedef mevcut açılış ve giriş akışını doğrulamak.
