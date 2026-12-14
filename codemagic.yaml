@@ -57,15 +57,15 @@ workflows:
     scripts:
       - name: Flutter version
         script: flutter --version
-      - name: Fetch packages
-        script: flutter pub get
+      - name: Fetch locked packages
+        script: flutter pub get --enforce-lockfile
       - name: Analyze
-        script: flutter analyze
+        script: flutter analyze --no-pub
       - name: Test
-        script: flutter test
+        script: flutter test --no-pub
       - name: Build iOS (unsigned)
         script: |
-          flutter build ios --release --no-codesign \
+          flutter build ios --release --no-codesign --no-pub \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
       - name: Package unsigned .ipa
@@ -110,15 +110,15 @@ workflows:
       groups:
         - supabase
     scripts:
-      - name: Fetch packages
-        script: flutter pub get
+      - name: Fetch locked packages
+        script: flutter pub get --enforce-lockfile
       - name: Analyze
-        script: flutter analyze
+        script: flutter analyze --no-pub
       - name: Test
-        script: flutter test
+        script: flutter test --no-pub
       - name: Build iOS (unsigned, onboarding forced)
         script: |
-          flutter build ios --release --no-codesign \
+          flutter build ios --release --no-codesign --no-pub \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY \
             --dart-define=ALWAYS_ONBOARDING=true
@@ -153,11 +153,11 @@ workflows:
       groups:
         - supabase
     scripts:
-      - name: Fetch packages
-        script: flutter pub get
+      - name: Fetch locked packages
+        script: flutter pub get --enforce-lockfile
       - name: Build iOS simulator .app
         script: |
-          flutter build ios --simulator \
+          flutter build ios --simulator --no-pub \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
       - name: List what came out
@@ -190,8 +190,8 @@ workflows:
     scripts:
       - name: Flutter version
         script: flutter --version
-      - name: Fetch packages
-        script: flutter pub get
+      - name: Fetch locked packages
+        script: flutter pub get --enforce-lockfile
       - name: Fetch signing files
         script: |
           keychain initialize
@@ -201,7 +201,7 @@ workflows:
           xcode-project use-profiles
       - name: Build signed .ipa
         script: |
-          flutter build ipa --release \
+          flutter build ipa --release --no-pub \
             --build-number=$PROJECT_BUILD_NUMBER \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY \
