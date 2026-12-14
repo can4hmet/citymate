@@ -1,8 +1,14 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Ortam yayımlandı, yeni görevde doğrulama bekliyor
+
+CityMate için yeni bir yapılandırma sürümü yayımlandı. Kurulum sohbetinin kaynak sürümü son yayımlanan sürümden farklı. Eski oturumda dört alan adı HTTP 403 verdi ve Codemagic anahtarı sürece aktarılmadı. Bu sonuç yeni sürümde anahtarın geçerliliğini göstermez.
+
+**Sıradaki iş** — Yeni bir Codex Cloud sohbetinde `citymate` ortamını seç. Önce çalışan sürümü yayımlanan sürümle karşılaştır. Ayarları yeniden girmeden dört alan adını ve HTTP gizli anahtarının hazır olduğunu kontrol et. Anahtar değerini göstermeden yalnızca Codemagic uygulama listesinden CityMate erişimini doğrula. Flutter sürüm manifestini ve kurulu araçları denetle. Sonra aşağıdaki kurulum kontrollerine devam et. Yeni özellik, ücretli işlem, derleme başlatma veya üretim değişikliği yok.
+
 ## 14 Aralık 2026 · Bulut ortamı ve teknik devir
 
-**Sıradaki iş** — Ortam taslağının çalışan makineye uygulanıp uygulanmadığını kontrol et. Resmî Flutter arşivi ve Codemagic erişimini tekrar dene. Ücret ve yetki doğrulanmadan derleme veya Quick Launch başlatma. Yeni özellik çalışmasına geçme. [Çalışma sistemi ve yaklaşık bir yıllık plan](teknik-plan.md) bu oturumda oluşturuldu.
+**Yayın öncesi not** — Ortam taslağının çalışan makineye uygulanıp uygulanmadığını kontrol et. Resmî Flutter arşivi ve Codemagic erişimini tekrar dene. Ücret ve yetki doğrulanmadan derleme veya Quick Launch başlatma. Yeni özellik çalışmasına geçme. [Çalışma sistemi ve yaklaşık bir yıllık plan](teknik-plan.md) bu oturumda oluşturuldu.
 
 Ana dal `a622cc090a5ceebf7d09d9ec3aacd3f314fa820f`. Flutter analizi ve tam test paketi #3 başında (`59cf735`) çalıştı. Ana dal ile üç PR'ın `app/` Git ağacı aynı (`51132e8be911e5370fbbb4dd5d703b6d97001558`). Etkileşim kontrolü ana dal tabanlı `docs/engineering-handover` üzerinde yapıldı. Bu devir yalnız dokümantasyon ve test görüntüleri içerir.
 
