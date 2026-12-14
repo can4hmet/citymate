@@ -1,312 +1,364 @@
 import 'dart:async';
 
-import 'package:citymate/core/routing/app_routes.dart';
+import 'package:citymate/core/theme/app_color_scheme.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
-import 'package:citymate/design_system/components/surfaces/glass_surface.dart';
+import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
+import 'package:citymate/features/onboarding/presentation/widgets/premium_map.dart';
 import 'package:citymate/features/premium/domain/premium_plan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 
-/// The band that opens the paywall.
-///
-/// **Built from the product's own mark, not a stock trophy.** The usual
-/// paywall opens with a purple 3D crown or a gem, which says "this is a
-/// paid tier" in a visual language borrowed from every other paid tier.
-/// CityMate already owns a shape — the location pin — so the crest is that
-/// pin, oversized and bled off the right edge in gold, with the wordmark
-/// set against it. Gold because §10 assigns that colour exactly one job in
-/// this product: marking what Premium touches.
-///
-/// The silhouette (`mark_mono.png`) is used rather than the full-colour
-/// mark because the pin in the real mark is negative space — on a gold
-/// ground the hole fills in and the pin disappears.
+// The textured onboarding field carries more tint than a flat surface.
+// Keep plan details on their original opaque-card colour.
+extension _OfferInk on AppColorScheme {
+  Color get fieldCaption => Color.lerp(textSecondary, textPrimary, .22)!;
+}
+
+/// A preview of the planned subscription. Only the free exit, which lives
+/// outside this scroll view in the first-run flow, advances onboarding.
+class PremiumOffer extends StatelessWidget {
+  const PremiumOffer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.sizeOf(context).width < 340
+        ? AppSpacing.space2
+        : AppSpacing.space3;
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: inset),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const PremiumCrest(),
+              const SizedBox(height: AppSpacing.space3),
+              const _Benefits(),
+              const SizedBox(height: AppSpacing.space2),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Abonelik seçenekleri',
+                  style: AppTextStyles.heading.copyWith(
+                    color: context.colors.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.space1),
+              const _Plans(),
+              const _LegalLinks(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class PremiumCrest extends StatelessWidget {
   const PremiumCrest({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final gold = colors.premiumGold;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadii.cardLarge),
-      child: Container(
-        // Let the title wrap on small screens and at larger text scales.
-        constraints: const BoxConstraints(minHeight: 116),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              gold.withValues(alpha: 0.22),
-              gold.withValues(alpha: 0.06),
-            ],
-          ),
-          border: Border.all(color: gold.withValues(alpha: 0.28)),
-          borderRadius: BorderRadius.circular(AppRadii.cardLarge),
-        ),
-        child: Stack(
-          alignment: Alignment.centerLeft,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // In Baloo 2 ExtraBold, “Premium” spans just over four em.
+        // Use the compact display size only if it would break mid-word.
+        final titleWidth =
+            MediaQuery.textScalerOf(
+              context,
+            ).scale(AppTextStyles.display.fontSize!) *
+            4.1;
+        final title = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // The mark at a scale that reads as texture rather than as a
-            // logo, running off the edge so the band has somewhere to go.
-            // Its size and the band's height are a pair: shrink the band
-            // and this gets cut in half, which is what happened the one
-            // time the crest was trimmed to buy vertical space.
-            Positioned(
-              right: -34,
-              top: -26,
-              child: Opacity(
-                opacity: 0.16,
-                child: ColorFiltered(
-                  colorFilter: ColorFilter.mode(gold, BlendMode.srcIn),
-                  child: const Image(
-                    image: AssetImage('assets/brand/mark_mono.png'),
-                    height: 172,
-                    // Decorative: the name is set in text beside it, so
-                    // announcing it again would just be noise.
-                    excludeFromSemantics: true,
-                  ),
+            Text(
+              'CITYMATE',
+              style: AppTextStyles.label.copyWith(
+                color: colors.fieldCaption,
+                letterSpacing: 2,
+              ),
+            ),
+            Semantics(
+              header: true,
+              child: Text(
+                'Premium',
+                style: AppTextStyles.display.copyWith(
+                  color: colors.textPrimary,
+                  fontSize: titleWidth > width ? 32 : null,
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.space2 + 2),
-              child: Row(
-                children: [
-                  ColorFiltered(
-                    colorFilter: ColorFilter.mode(gold, BlendMode.srcIn),
-                    child: const Image(
-                      image: AssetImage('assets/brand/mark_mono.png'),
-                      height: 44,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.space2),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'CITYMATE',
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: gold,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Premium',
-                          style: AppTextStyles.display.copyWith(
-                            color: colors.textPrimary,
-                            fontSize: 30,
-                            height: 1.05,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            const SizedBox(height: AppSpacing.half),
+            Text(
+              'Şehri çevrimdışı keşfedin.',
+              style: AppTextStyles.bodyLarge.copyWith(
+                color: colors.fieldCaption,
               ),
             ),
           ],
-        ),
-      ),
+        );
+
+        if (width < 300 || titleWidth > width * .54) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: SizedBox(width: 168, child: PremiumMap())),
+              title,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: title),
+            SizedBox(width: width * .46, child: const PremiumMap()),
+          ],
+        );
+      },
     );
   }
 }
 
-/// Free against Premium, line by line.
-///
-/// **The free column is not empty, and that is the point.** §8 is explicit
-/// that the free app is complete — exploring, filtering, transit, reviews
-/// and appointments all work without paying — so a table listing only what
-/// is withheld would misrepresent the product it is selling. The first
-/// four rows are ticked in both columns, which is what makes the last six
-/// read as additions rather than as a hostage list.
-///
-/// The pharmacy-on-duty alert sits in the free column deliberately: §8
-/// keeps it outside the paywall because it can matter at three in the
-/// morning, and saying so here is worth more than the row it costs.
-///
-/// "Pusula asistanı" is named rather than described here. The table is a
-/// list of rows, not a place to explain a feature; what it is — an
-/// assistant that answers only from this app's own data — belongs to the
-/// slide that introduces it and to the assistant's own screen.
-class PremiumComparison extends StatelessWidget {
-  const PremiumComparison({super.key});
-
-  /// (row label, included in the free version).
-  static const _rows = <(String, bool)>[
-    ('Harita, kategoriler, arama', true),
-    ('Toplu taşıma ve duraklar', true),
-    ('Yorum, puan ve randevu', true),
-    ('Nöbetçi eczane uyarısı', true),
-    // First in the paid block, because it is the row nobody can guess the
-    // meaning of from the free tier — the rest of this list is "more of
-    // what you already have".
-    ('Pusula asistanı', false),
-    ('Çevrimdışı şehir paketi', false),
-    ('Reklamsız kullanım', false),
-    ('Tüm harita temaları', false),
-    ('Sınırsız favori ve koleksiyon', false),
-    ('Akıllı filtreler', false),
-    ('Fiyat ve menü takibi', false),
-  ];
-
-  /// Wide enough for the longer column heading at label size, with a tick
-  /// centred under it.
-  static const _column = 62.0;
+class _Benefits extends StatelessWidget {
+  const _Benefits();
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    return GlassSurface(
-      borderRadius: AppRadii.card,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space2,
-        AppSpacing.space2,
-        AppSpacing.half,
-        AppSpacing.space2,
-      ),
-      child: Stack(
-        children: [
-          // A tint down the Premium column, full height, behind the rows.
-          // It does the job a bolder header would do — say which column
-          // the page is about — without shouting again in every row.
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Container(
-                width: _column,
-                decoration: BoxDecoration(
-                  color: colors.premiumGold.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(AppRadii.small),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (icon, title, detail) in const [
+          (
+            AppIcons.offlineMode,
+            'İnternetsiz harita',
+            'Şehir paketini indirip yanınızda taşıyın.',
+          ),
+          (
+            AppIcons.assistant,
+            'Pusula asistanı',
+            'Yakınınızdaki yerleri Pusula’ya sorun.',
+          ),
+          (
+            AppIcons.rate,
+            'Sınırsız favori ve koleksiyon',
+            'Sevdiğiniz yerleri listelere ayırın.',
+          ),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.space2),
+            child: Row(
+              children: [
+                Icon(icon, size: 24, color: colors.premiumGold),
+                const SizedBox(width: AppSpacing.space2),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTextStyles.bodyLarge
+                            .weighted(FontWeight.w800)
+                            .copyWith(color: colors.textPrimary),
+                      ),
+                      Text(
+                        detail,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: colors.fieldCaption,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
+        const PremiumComparison(),
+      ],
+    );
+  }
+}
+
+/// Group the shared features so even a narrow screen never needs to
+/// squeeze two plan columns alongside a feature name.
+class PremiumComparison extends StatefulWidget {
+  const PremiumComparison({super.key});
+
+  @override
+  State<PremiumComparison> createState() => _PremiumComparisonState();
+}
+
+class _PremiumComparisonState extends State<PremiumComparison> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final duration = context.reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          expanded: _open,
+          button: true,
+          child: InkWell(
+            onTap: () => setState(() => _open = !_open),
+            borderRadius: BorderRadius.circular(AppRadii.small),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
                 children: [
-                  const Spacer(),
-                  SizedBox(
-                    width: _column,
+                  Expanded(
                     child: Text(
-                      'ÜCRETSİZ',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: colors.textTertiary,
-                      ),
+                      'Tüm özellikleri karşılaştır',
+                      style: AppTextStyles.body
+                          .weighted(FontWeight.w700)
+                          .copyWith(color: colors.textPrimary),
                     ),
                   ),
-                  SizedBox(
-                    width: _column,
-                    child: Text(
-                      'PREMIUM',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: colors.premiumGold,
-                      ),
+                  AnimatedRotation(
+                    turns: _open ? -.25 : .25,
+                    duration: duration,
+                    child: Icon(
+                      AppIcons.forward,
+                      size: 20,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.half),
-              for (final (index, (label, inFree)) in _rows.indexed)
-                _ComparisonRow(
-                  label: label,
-                  inFree: inFree,
-                  // One rule where the free rows end and the paid ones
-                  // begin, rather than a rule under every row. It is the
-                  // only division in this table that means anything.
-                  dividedAbove: index > 0 && _rows[index - 1].$2 && !inFree,
-                ),
-            ],
+            ),
           ),
-        ],
-      ),
+        ),
+        if (_open)
+          for (final (title, features) in const [
+            (
+              'Ücretsiz ve Premium',
+              [
+                'Harita, kategoriler ve arama',
+                'Toplu taşıma ve duraklar',
+                'İşletme profilleri ve menüler',
+                'Yorum, puan ve randevu',
+                'Nöbetçi eczane uyarısı',
+              ],
+            ),
+            (
+              'Premium ile ek olarak',
+              [
+                'Pusula asistanı',
+                'Çevrimdışı şehir paketi',
+                'Reklamsız kullanım',
+                'Tüm harita temaları',
+                'Sınırsız favori ve koleksiyon',
+                'Akıllı filtreler',
+                'Fiyat ve menü takibi',
+                'Erken erişim ve Premium rozeti',
+              ],
+            ),
+          ]) ...[
+            const SizedBox(height: AppSpacing.space1),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: AppTextStyles.body
+                    .weighted(FontWeight.w800)
+                    .copyWith(color: colors.textPrimary),
+              ),
+            ),
+            for (final feature in features)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.half),
+                child: Row(
+                  children: [
+                    Icon(
+                      AppIcons.fieldValid,
+                      size: 16,
+                      color: colors.textSecondary,
+                    ),
+                    const SizedBox(width: AppSpacing.space1),
+                    Expanded(
+                      child: Text(
+                        feature,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: colors.fieldCaption,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: AppSpacing.space1),
+          ],
+        Divider(height: 1, color: colors.border),
+      ],
     );
   }
 }
 
-class _ComparisonRow extends StatelessWidget {
-  const _ComparisonRow({
-    required this.label,
-    required this.inFree,
-    required this.dividedAbove,
-  });
+class _Plans extends StatefulWidget {
+  const _Plans();
 
-  final String label;
-  final bool inFree;
-  final bool dividedAbove;
+  @override
+  State<_Plans> createState() => _PlansState();
+}
+
+class _PlansState extends State<_Plans> {
+  PremiumPlan _selected = PremiumPlan.initial;
+
+  void _select(PremiumPlan plan) {
+    if (plan == _selected) return;
+    unawaited(HapticFeedback.selectionClick());
+    setState(() => _selected = plan);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (dividedAbove)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.half + 2),
-            child: Container(height: 1, color: colors.hairline),
+        Material(
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            side: BorderSide(color: colors.border),
           ),
-        Semantics(
-          label: inFree
-              ? '$label, ücretsiz sürümde ve Premium’da var'
-              : '$label, yalnızca Premium’da',
-          excludeSemantics: true,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: PremiumComparison._column,
-                  child: inFree
-                      ? Icon(
-                          AppIcons.fieldValid,
-                          size: 17,
-                          color: colors.textSecondary,
-                        )
-                      // A dash, not a cross. The row is absent from the
-                      // free tier; it did not fail.
-                      : Center(
-                          child: Container(
-                            width: 10,
-                            height: 1.5,
-                            color: colors.textTertiary,
-                          ),
-                        ),
-                ),
-                SizedBox(
-                  width: PremiumComparison._column,
-                  child: Icon(
-                    AppIcons.fieldValid,
-                    size: 17,
-                    color: colors.premiumGold,
-                  ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final plan in const [
+                PremiumPlan.yearly,
+                PremiumPlan.monthly,
+              ]) ...[
+                if (plan == PremiumPlan.monthly) const Divider(height: 1),
+                _PlanRow(
+                  plan: plan,
+                  selected: plan == _selected,
+                  onTap: () => _select(plan),
                 ),
               ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.space2),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            'Premium henüz satışta değil. ${_selected.label} plan için 7 gün ücretsiz deneme planlıyoruz.',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: colors.fieldCaption,
             ),
           ),
         ),
@@ -315,59 +367,12 @@ class _ComparisonRow extends StatelessWidget {
   }
 }
 
-/// The two terms, priced, side by side.
-///
-/// Selection lives here rather than in the flow because nothing outside
-/// this widget acts on it yet: the trial button starts the same seven days
-/// either way, and a term is only charged once the store products exist
-/// (Sürüm 2). Lifting the state before there is a second reader would be
-/// plumbing built for an imagined caller.
-class PremiumPlans extends StatefulWidget {
-  const PremiumPlans({super.key});
-
-  @override
-  State<PremiumPlans> createState() => _PremiumPlansState();
-}
-
-class _PremiumPlansState extends State<PremiumPlans> {
-  PremiumPlan _selected = PremiumPlan.initial;
-
-  void _select(PremiumPlan plan) {
-    if (_selected == plan) return;
-    unawaited(HapticFeedback.selectionClick());
-    setState(() => _selected = plan);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final plan in PremiumPlan.values) ...[
-            if (plan != PremiumPlan.values.first)
-              const SizedBox(width: AppSpacing.space1 + 4),
-            Expanded(
-              child: _PlanCard(
-                plan: plan,
-                selected: _selected == plan,
-                onTap: () => _select(plan),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
+class _PlanRow extends StatelessWidget {
+  const _PlanRow({
     required this.plan,
     required this.selected,
     required this.onTap,
   });
-
   final PremiumPlan plan;
   final bool selected;
   final VoidCallback onTap;
@@ -375,209 +380,144 @@ class _PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${plan.label}, ${plan.price} / ${plan.period}, ${plan.caption}',
-      excludeSemantics: true,
-      child: Material(
-        color: selected
-            ? colors.brand.withValues(alpha: 0.12)
-            : colors.surface.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(AppRadii.control),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadii.control),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.space2 - 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadii.control),
-              border: Border.all(
-                color: selected ? colors.brand : colors.border,
-                width: selected ? 2 : 1,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // **Term, saving and selection share one line.** The
-                // saving had a row to itself, which forced the monthly
-                // card to reserve an empty row to match it, and the pair
-                // cost about 30dp for one short phrase — enough that the
-                // comparison above had to scroll. Shrinking the card
-                // costs nothing in reach: the whole card is the tap
-                // target and stays far above the 48dp floor, and a
-                // control's drawn size may be smaller than its hit area.
-                Row(
-                  children: [
-                    // The label is the only flexible child here. With a
-                    // Spacer in the row as well, the two shared the
-                    // leftover width and the badge lost its half of it —
-                    // "2 ay bedava" arrived as "2 a…", which is worse
-                    // than no badge at all.
-                    Expanded(
-                      child: Text(
-                        plan.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySmall
-                            .weighted(FontWeight.w800)
-                            .copyWith(color: colors.textPrimary),
-                      ),
-                    ),
-                    // The tick belongs on the card, not only in its
-                    // border: colour alone must never be the only signal
-                    // that something is selected.
-                    if (selected) ...[
-                      const SizedBox(width: AppSpacing.half),
-                      Icon(AppIcons.fieldValid, size: 16, color: colors.brand),
-                    ],
-                  ],
-                ),
-                // The saving sits on its own line under the term. Sharing
-                // the line above saved a row, but the badge had to share
-                // the width with the label there and came out cramped;
-                // this is the one phrase on the card doing the selling.
-                if (plan.badge != null) ...[
-                  const SizedBox(height: AppSpacing.half),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.half + 2,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.premiumGold.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(AppRadii.pill),
-                      ),
-                      child: Text(
-                        plan.badge!,
-                        maxLines: 1,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: colors.premiumGold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ] else
-                  // Keeps the two cards on the same rhythm without
-                  // stretching one of them.
-                  const SizedBox(height: AppSpacing.half + 18),
-                const SizedBox(height: AppSpacing.half + 2),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        plan.price,
-                        maxLines: 1,
-                        style: AppTextStyles.heading.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      ' / ${plan.period}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  plan.caption,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: colors.textTertiary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The one reassurance a person wants at the moment they are asked for
-/// money, in the app's own hand.
-///
-/// Handwritten because it is the app speaking rather than labelling
-/// anything — a note in the margin instead of more small print. It is the
-/// only place in the product that uses the script face.
-class PremiumTrialNote extends StatelessWidget {
-  const PremiumTrialNote({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      'Deneme bitmeden iptal ederseniz ücret alınmaz.',
-      textAlign: TextAlign.center,
-      style: AppTextStyles.script.copyWith(color: context.colors.textSecondary),
-    );
-  }
-}
-
-/// Terms, privacy, and restore — under the buttons, where a store paywall
-/// is expected to carry them.
-///
-/// Required rather than decorative: §12 says the subscription terms have
-/// to be readable before the purchase, not after it, and §8 promises that
-/// someone who changes phone can get their subscription back. Both link to
-/// something real — the documents open over the flow and come back to it,
-/// and restore answers honestly while the store products do not exist.
-class PremiumLegalRow extends StatelessWidget {
-  const PremiumLegalRow({required this.onRestore, super.key});
-
-  final VoidCallback onRestore;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final style = AppTextStyles.labelSmall.copyWith(
+    final title = AppTextStyles.bodyLarge
+        .weighted(FontWeight.w800)
+        .copyWith(color: colors.textPrimary);
+    final detail = AppTextStyles.bodySmall.copyWith(
       color: colors.textSecondary,
     );
-
-    Widget link(String label, VoidCallback onTap) => InkWell(
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      excludeSemantics: true,
+      label: [
+        plan.label,
+        '${plan.price} / ${plan.period}',
+        plan.caption,
+        ?plan.badge,
+      ].join(', '),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadii.small),
-      child: Padding(
-        // Keeps the tap target at the 44px floor without the labels
-        // looking spaced out.
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.half,
-          vertical: AppSpacing.half + 2,
+      child: InkWell(
+        onTap: onTap,
+        child: Ink(
+          color: selected ? colors.brand.withValues(alpha: .08) : null,
+          padding: const EdgeInsets.all(AppSpacing.space2),
+          child: Row(
+            children: [
+              Icon(
+                selected ? AppIcons.fieldValid : AppIcons.ruleUnmet,
+                color: selected ? colors.brand : colors.textSecondary,
+                size: 22,
+              ),
+              const SizedBox(width: AppSpacing.space1 + AppSpacing.half),
+              Expanded(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.space1,
+                  runSpacing: AppSpacing.half,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: AppSpacing.space1,
+                          children: [
+                            Text(plan.label, style: title),
+                            if (plan.badge case final badge?)
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadii.pill,
+                                  ),
+                                  color: colors.premiumGold.withValues(
+                                    alpha: .18,
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.space1,
+                                    vertical: 2,
+                                  ),
+                                  child: Text(
+                                    badge,
+                                    style: AppTextStyles.labelSmall.copyWith(
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(plan.caption, style: detail),
+                      ],
+                    ),
+                    Text.rich(
+                      TextSpan(
+                        text: plan.price,
+                        style: title,
+                        children: [
+                          TextSpan(text: ' / ${plan.period}', style: detail),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        child: Text(label, style: style),
       ),
     );
+  }
+}
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+class _LegalLinks extends StatelessWidget {
+  const _LegalLinks();
+
+  // Before onboarding is complete the router redirects every app path
+  // to the flow. Present only these bundled documents over that route.
+  void _open(BuildContext context, String id) {
+    unawaited(
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => LegalDocumentScreen(documentId: id)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppTextStyles.bodySmall
+        .weighted(FontWeight.w700)
+        .copyWith(color: context.colors.fieldCaption);
+    Widget link(String label, VoidCallback tap) {
+      return TextButton(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space1),
+        ),
+        onPressed: tap,
+        child: Text(label, style: style, textAlign: TextAlign.center),
+      );
+    }
+
+    return Wrap(
+      alignment: WrapAlignment.center,
       children: [
-        Flexible(
-          child: link(
-            'KOŞULLAR',
-            () => context.push(
-              AppRoutes.legalDocumentPath(LegalDocuments.termsId),
-            ),
-          ),
-        ),
-        Text('·', style: style),
-        Flexible(
-          child: link(
-            'GİZLİLİK',
-            () => context.push(
-              AppRoutes.legalDocumentPath(LegalDocuments.privacyId),
-            ),
-          ),
-        ),
-        Text('·', style: style),
-        Flexible(child: link('GERİ YÜKLE', onRestore)),
+        link('Koşullar', () => _open(context, LegalDocuments.termsId)),
+        link('Gizlilik', () => _open(context, LegalDocuments.privacyId)),
+        link('Satın alımları geri yükle', () {
+          ScaffoldMessenger.of(context)
+            ..clearSnackBars()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Premium henüz satışta değil. Satın alımları geri yükleme şu anda kullanılamıyor.',
+                ),
+              ),
+            );
+        }),
       ],
     );
   }

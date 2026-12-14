@@ -1406,40 +1406,44 @@ class _AssistantAnswerState extends State<_AssistantAnswer> {
             child: const SizedBox.expand(),
           ),
         ),
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: _QuestionBubble(text: exchange.question),
-            ),
-            const SizedBox(height: AppSpacing.space1 + 2),
-            _ReplyBubble(
-              reply: exchange.reply,
-              glyph: exchange.glyph,
-              accent: accent,
-              resultTitle: exchange.resultTitle,
-              resultDetail: exchange.resultDetail,
-            ),
-            const SizedBox(height: AppSpacing.space2),
-            // The other two questions, offered rather than described. A
-            // slide that only says "you can ask it things" is asking to be
-            // taken on faith; two real questions say what kind of thing it
-            // answers, and tapping one answers it.
-            Wrap(
-              spacing: AppSpacing.half + 2,
-              runSpacing: AppSpacing.half + 2,
+        Center(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (index, other) in _exchanges.indexed)
-                  if (index != _asked)
-                    _SuggestionChip(
-                      label: other.question,
-                      onTap: () => _ask(index),
-                    ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: _QuestionBubble(text: exchange.question),
+                ),
+                const SizedBox(height: AppSpacing.space1 + 2),
+                _ReplyBubble(
+                  reply: exchange.reply,
+                  glyph: exchange.glyph,
+                  accent: accent,
+                  resultTitle: exchange.resultTitle,
+                  resultDetail: exchange.resultDetail,
+                ),
+                const SizedBox(height: AppSpacing.space2),
+                // The other two questions, offered rather than described. A
+                // slide that only says "you can ask it things" is asking to be
+                // taken on faith; two real questions say what kind of thing it
+                // answers, and tapping one answers it.
+                Wrap(
+                  spacing: AppSpacing.half + 2,
+                  runSpacing: AppSpacing.half + 2,
+                  children: [
+                    for (final (index, other) in _exchanges.indexed)
+                      if (index != _asked)
+                        _SuggestionChip(
+                          label: other.question,
+                          onTap: () => _ask(index),
+                        ),
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ],
     );

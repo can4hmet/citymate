@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Premium ve temalarda yazı boyutu
+
+**Başlangıç** — [9bfe8f9](https://github.com/can4hmet/citymate/commit/9bfe8f9dd0b11140ddddd26e29bc7f62d9889537) üzerinde karşılaştırma tablosu dar alana sığarken yazıları küçültüyordu. 320 × 568 ekranda %200 yazıyla sabit alt alan 118 piksel, önceki Pusula tanıtımı 204 piksel taştı. İlk açılış tamamlanmadan Koşullar belgesi açılmıyordu.
+
+**Karar** — [Yeni Premium ekranı ve örnekler](onboarding-redesign.md#aynı-ölçekte-iki-tema) üç yararı öne çıkarıyor. Karşılaştırma isteğe bağlı açılıyor. Dönem seçimi, fiyat ve yasal bağlantılar birlikte kayıyor. Ücretsiz devam düğmesi görünür kalıyor. Koşullar ile Gizlilik uygulamaya gömülü belgeleri açıyor ve dönüşte seçim korunuyor. Pusula’daki soru ve yanıtlar dar alanda kaydırılabiliyor. Mağaza entegrasyonu ileride yapılacak. Seçim deneme veya ödeme başlatmıyor.
+
+**Yazı ölçümü** — Uygulamanın iki teması zaten ortak yazı stillerini kullanıyordu. Önceki kanıtlar farklı ekran ve sistem yazı ölçeklerindeydi. Aynı ayarlarda bildirim izni, Premium, hesap seçimi ve girişte yazı boyutları eşleşti. Ortak stiller için 24 rolü, Premium yerleşimi için %100, %150 ve %200 ölçeği doğrulayan testler eklendi. Dar ekranda “Premium” başlığının son harfinin alt satıra düşmesi de gerçek fontla yeniden üretilip düzeltildi.
+
+**Erişilebilirlik** — Yeni kontrast testleri önce Premium açıklamasında 3,83 ve ortak ana düğmenin en açık dokulu noktasında 2,35 oranıyla başarısız oldu. Premium açıklamalarının zeminle kontrastı artırıldı. Ortak birincil düğmelerin etkin durumunda gradyanın ilk iki tonu koyulaştırıldı. Yeni testlerde iki oran da 4,5 eşiğini geçiyor. Ortak `AppButton` artık etiketini ekran okuyucuya bir kez veriyor. Yükleme sırasında etiket kalıyor ve dokunma eylemi kaldırılıyor. 390 × 844 ölçümünde her iki temada yedi kontrolün tamamı tek etiketli ve en az 48 piksel yüksekliğinde.
+
+**Doğrulama** — Uygulama ağacı `cb8daf9f9900ae93c064ce84a2a5f97651185105`. Flutter 3.38.4 ile kilitli kurulum, analiz, 35 hedefli test, tam pakette 540 test ve dokuz Dart dosyası için biçim denetimi geçti (çıkış 0). Paket kilidi değişmedi. Ayrı widget kontrolünde hareket azaltma ve iki izin reddiyle 10 senaryo geçti. 23 açık-koyu görünüm çiftinin görünen metinleri, yazı tipleri, ağırlıkları, boyutları ve yerleşim ölçüleri eşleşti. Bağımsız incelemede kritik veya yüksek öncelikli bulgu yok.
+
+**Kalan kontroller** — Fiziksel cihazda ekran okuyucu, sistem izinleri ve kare süreleri ölçülmedi. Satış ve geri yükleme mağazada sınanmadı. Geri dönüş için Premium commit’ini geri çevir.
+
+**Sıradaki tek iş** — Android 12 ve üstünde ilk açılıştaki konum isteğine yaklaşık konum seçeneğini ekle.
+
 ## 14 Aralık 2026 · Hareket azaltıldığında açılış ve şehir araması
 
 **Gözlem** — Sistem animasyonları kapalıyken iki hata yeniden üretildi. İlkinde `SplashScreen.didChangeDependencies` ekran kurulurken Riverpod durumunu değiştirdi. İkincisinde şehir arama sonucu açılıp kapanırken sıfır süreli `AnimatedSize` yerleşim sırasında yeniden yerleşim istedi.

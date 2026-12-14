@@ -7,13 +7,13 @@
 
 ## Akışın yapısı
 
-Tek route (`FirstRunFlowScreen`), içinde bir `PageView`, sekiz adım:
+Tek route (`FirstRunFlowScreen`), içinde bir `PageView`, dokuz adım.
 
 1–4. Tanıtım slaytları (yerler, hatlar, çevrimdışı, asistan)
 5. Tema seçimi (açık / koyu / sistem)
 6. Bildirim izni ön hazırlığı
 7. Konum izni ön hazırlığı
-8. Paywall
+8. Premium önizlemesi
 9. Hesap seçimi (kayıt / giriş / misafir)
 
 Kaydırma yalnızca slaytlar arasında açık; sonraki adımlar karar veya izin
@@ -82,13 +82,66 @@ atlanır) ve palet. Kart paylaşmıyorlar — bilerek.
   bakmamasına yol açıyor.
 - **İzin adımları**: iznin ne satın aldığı çiziliyor; tek buton, çünkü
   reddetme zaten işletim sisteminin diyaloğunda var.
-- **Paywall ve son sayfa**: alttaki metinlerin altında zemin sönüyor
+- **Premium ve son sayfa**: alttaki metinlerin altında zemin sönüyor
   (gradyan scrim). Siluetin üstüne düşen küçük punto okunmuyordu; panel
   yerine scrim, çünkü sert kenarlı bir levha kenarı olmayan bir zeminin
   ortasına çizgi çeker.
 - **Son sayfa**: üstte yazılı logo yok. İşaret sayfanın ortasında, yazısız;
   başlığın üstündeki kilit hem aynı ismi iki kez söylüyordu hem de tek
   cümleyi ekranın ortasına itiyordu.
+
+## Premium · 14 Aralık 2026
+
+İzin sorularından sonra kullanıcı ücretsiz devam edebilir veya iki dönemin
+fiyatlarını ve özelliklerini inceleyebilir. Bu adımda mağaza bağlantısı yok.
+Bir dönemi seçmek abonelik veya deneme başlatmaz. Fiyatların tek kaynağı
+`PremiumPlan` olmaya devam eder. Gerçek satış başladığında tutar ve dönem
+mağazadan doğrulanmalı.
+
+### İncelenen üç uygulama örneği
+
+Kaynak kodları üzerinden incelenen kararlar aşağıdadır.
+
+| Örnek | Gözlem | CityMate kararı |
+|---|---|---|
+| [OsmAnd Android · ChoosePlanFragment](https://github.com/osmandapp/OsmAnd/blob/defc50c3e958109cd2ab3b87e84c58cd414d47af/OsmAnd/src/net/osmand/plus/chooseplan/ChoosePlanFragment.java#L124-L189) | Ekran okuyucuya özelliği ve ait olduğu planı birlikte söylüyor. Kullanıcı teklifi erteleyebiliyor. | Her iki sürümdeki haklar ile Premium’a eklenenler ayrı gruplar. Ücretsiz devam düğmesi ekranın altında kalıyor. |
+| [RevenueCat iOS · Template2View](https://github.com/RevenueCat/purchases-ios/blob/bea3eb13c9a379ecf9c4e325d2fb21f8690bd9cf/RevenueCatUI/Templates/Template2View.swift#L69-L191) | Dikey yerleşimde kaydırılan içerik, seçili döneme bağlı açıklama ve ayrı alt eylem var. | Yıllık ve aylık seçenekler tam genişlikte iki satır. Fiyat, dönem ve seçim durumu birlikte okunuyor. |
+| [Telegram iOS · PremiumIntroScreen](https://github.com/TelegramMessenger/Telegram-iOS/blob/4334a025cfdfcbf10ed5d98d5f07914797e7c19f/submodules/PremiumUI/Sources/PremiumIntroScreen.swift) | Özellikler kendi başlık ve açıklamalarıyla sunuluyor. Koşullar ile gizlilik ayrı bağlantılar. | İlk görünümde üç yarar öne çıkıyor. Tam karşılaştırma isteğe bağlı açılıyor. Belgelerden geri dönünce seçim korunuyor. |
+
+### Yerleşim ve yazı boyutu
+
+- Önceki sürümde fiyatlar ve eylemler sabit alandaydı. Karşılaştırma
+  tablosu kalan yüksekliğe göre küçülüyordu. Yeni sürümde başlık, özellikler,
+  dönemler ve yasal bağlantılar tek dikey alanda kaydırılır.
+- Açık ve koyu tema ortak Baloo 2 ve Manrope stillerini kullanır. Tema
+  değişimi puntoyu, ağırlığı, satır yüksekliğini ve harf aralığını değiştirmez.
+  Kullanıcının sistem yazı ölçeği her iki temada da geçerlidir.
+- Önceki açık tema örneği 360 × 740 ve %130 yazıyla, koyu tema örneği
+  390 × 844 ve %100 yazıyla alınmıştı. Tema karşılaştırmasında her iki
+  sütun için de aynı ekran ve yazı ölçeği kullanılmalı.
+- Marka işaretini taşıyan harita yerel olarak çizilir. Sabit çizim, plan
+  seçiminden ayrı tutulur. Panelin açılması ve dönem seçimi için yalnızca
+  ilgili bileşenin durumu yenilenir.
+- Birincil düğmelerde aynı üç marka tonu kullanılır. Beyaz yazının doku
+  üzerinde okunması için `AppGradients.primaryButton` ilk iki tonu bir kez
+  koyulaştırır. Bu düzeltme tüm etkin birincil `AppButton` düğmelerini kapsar.
+
+### Aynı ölçekte iki tema
+
+| Açık · 390 × 844 · %100 | Koyu · 390 × 844 · %100 |
+|---|---|
+| ![Açık temada Premium ekranı](kanit/2026-12-14/premium-acik.webp) | ![Koyu temada Premium ekranı](kanit/2026-12-14/premium-koyu.webp) |
+
+[Özelliklerin tamamı](kanit/2026-12-14/premium-karsilastirma.webp) ·
+[360 × 740 ve %130 yazıyla fiyatlar](kanit/2026-12-14/premium-buyuk-yazi.webp) ·
+[320 × 568 ve %200 yazıyla başlık](kanit/2026-12-14/premium-iki-kat.webp)
+
+Görseller Flutter widget testinde uygulamanın kendi fontlarıyla alındı.
+Açık ve koyu temada 390 × 844 ve 430 × 932 için %100, 360 × 740 için
+%130, 320 × 568 için %150 ve %200 sistem yazı ölçeği kullanıldı.
+Her birinde iki izni reddet, Premium ekranında aylık planı seç,
+karşılaştırmayı aç ve aşağı kaydır. Fiyatlara ve belgelere erişilebilmeli.
+Ücretsiz devam seçeneği kaydırma boyunca erişilebilir kalmalı.
 
 ## Açılış (splash) ile ilişkisi
 

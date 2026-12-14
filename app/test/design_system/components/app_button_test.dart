@@ -1,4 +1,5 @@
 import 'package:citymate/core/theme/app_theme.dart';
+import 'package:citymate/design_system/components/backdrop/grain_overlay.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,60 @@ void main() {
     );
 
     expect(find.text('Devam Et'), findsOneWidget);
+  });
+
+  testWidgets('primary label clears 4.5:1 across the textured gradient', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(AppButton(label: 'Devam Et', onPressed: () {})),
+    );
+    final label = DefaultTextStyle.of(tester.element(find.text('Devam Et')));
+    final ink = label.style.color!.computeLuminance();
+    final fill = tester
+        .widgetList<DecoratedBox>(find.byType(DecoratedBox))
+        .map((box) => box.decoration)
+        .whereType<BoxDecoration>()
+        .map((box) => box.gradient)
+        .whereType<LinearGradient>()
+        .single;
+    final grain = tester.widget<GrainOverlay>(find.byType(GrainOverlay));
+    // The brightest fleck over each stop bounds contrast for the sweep.
+    for (final stop in fill.colors) {
+      final background = Color.alphaBlend(
+        Colors.white.withValues(alpha: grain.opacity),
+        stop,
+      );
+      expect(
+        (ink + .05) / (background.computeLuminance() + .05),
+        greaterThanOrEqualTo(4.5),
+        reason: 'Contrast over $stop',
+      );
+    }
+  });
+
+  testWidgets('announces one label and offers a tap only when ready', (
+    tester,
+  ) async {
+    for (final loading in [false, true]) {
+      await tester.pumpWidget(
+        _wrap(
+          AppButton(
+            label: 'Devam Et',
+            isLoading: loading,
+            onPressed: () {},
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.byType(AppButton)),
+        containsSemantics(
+          label: 'Devam Et',
+          isButton: true,
+          hasTapAction: !loading,
+        ),
+      );
+    }
   });
 
   testWidgets('calls onPressed when tapped while enabled', (tester) async {

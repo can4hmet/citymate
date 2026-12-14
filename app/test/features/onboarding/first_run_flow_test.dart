@@ -6,12 +6,16 @@ import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/onboarding/domain/onboarding_slide.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_offer.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +58,17 @@ class _DelayedPreferences extends Fake implements SharedPreferences {
 /// — and mark the flag, so the flow does not reappear.
 void main() {
   setUpAll(loadGeoFixtures);
+  // Ahem cannot reproduce Turkish line breaks or the real display width.
+  setUpAll(() async {
+    for (final (family, file) in const [
+      (AppFontFamily.balooTwo, 'Baloo2-VariableFont_wght.ttf'),
+      (AppFontFamily.manrope, 'Manrope-VariableFont.ttf'),
+    ]) {
+      final loader = FontLoader(family)
+        ..addFont(rootBundle.load('assets/fonts/$family/$file'));
+      await loader.load();
+    }
+  });
 
   // The auth screens carry two endless ambient animations — the core
   // inside the card's parked edge light, and the point travelling
@@ -131,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> reachChoice(
+  Future<void> reachOffer(
     WidgetTester tester, {
     String theme = 'Sistem',
   }) async {
@@ -165,7 +180,13 @@ void main() {
       Permission.notification.value,
       Permission.location.value,
     ]);
+  }
 
+  Future<void> reachChoice(
+    WidgetTester tester, {
+    String theme = 'Sistem',
+  }) async {
+    await reachOffer(tester, theme: theme);
     // The paywall sits between the permissions and the account choice.
     await tester.tap(find.widgetWithText(AppButton, 'Ücretsiz devam edin'));
     await tester.pumpAndSettle();
@@ -195,6 +216,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining(next), findsOneWidget);
     }
+  });
+
+  testWidgets('Pusula suggestions remain usable with 200% text on '
+      'a small phone', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester, size: const Size(320, 568));
+    for (var i = 0; i < onboardingSlides.length - 1; i++) {
+      await swipe(tester);
+    }
+    final question = find.text('Şu an açık eczane var mı?');
+    await tester.ensureVisible(question);
+    await tester.pumpAndSettle();
+    await tester.tap(question);
+    await tester.pumpAndSettle();
+    expect(find.text('Merkez Eczanesi'), findsOneWidget);
+    await startFromLastSlide(tester);
+    expect(find.text('Nasıl görünsün?'), findsOneWidget);
   });
 
   testWidgets('the first slides carry no button, and the last one grows '
@@ -302,6 +341,58 @@ void main() {
     expect(app.themeMode, ThemeMode.dark);
   });
 
+  testWidgets('legal documents open over the offer without completing '
+      'onboarding or losing the selected plan', (tester) async {
+    final prefs = await pumpApp(tester);
+    await reachOffer(tester);
+    await tester.ensureVisible(find.text('Aylık'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aylık'));
+    await tester.pumpAndSettle();
+    for (final (label, document) in [
+      ('Koşullar', LegalDocuments.terms),
+      ('Gizlilik', LegalDocuments.privacy),
+    ]) {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.byType(LegalDocumentScreen), findsOneWidget);
+      expect(find.text(document.title), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(prefs.getBool('onboarding_completed'), isNull);
+      expect(find.textContaining('Aylık plan'), findsOneWidget);
+    }
+  });
+
+  testWidgets('comparison expands in place and restore explains store status', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(320, 568));
+    await reachOffer(tester);
+    expect(find.text('7 gün ücretsiz deneyin'), findsNothing);
+    expect(find.textContaining('Premium henüz satışta değil'), findsOneWidget);
+    expect(find.textContaining('Yıllık plan'), findsOneWidget);
+    expect(find.text('Nöbetçi eczane uyarısı'), findsNothing);
+    final toggle = find.text('Tüm özellikleri karşılaştır');
+    await tester.ensureVisible(toggle);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.text('Nöbetçi eczane uyarısı'), findsOneWidget);
+    expect(find.text('Akıllı filtreler'), findsOneWidget);
+    final restore = find.text('Satın alımları geri yükle');
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Ücretsiz devam edin').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('the flow reaches its last page', (tester) async {
     await pumpApp(tester);
     await reachChoice(tester);
@@ -336,20 +427,72 @@ void main() {
     expect(find.byType(PremiumComparison), findsOneWidget);
   });
 
-  testWidgets('the offer title fits a small phone with large text', (
+  testWidgets('light offer captions clear 4.5:1 over the tinted field', (
     tester,
   ) async {
-    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light(),
-        home: const Scaffold(
-          body: Center(child: SizedBox(width: 272, child: PremiumCrest())),
-        ),
+        home: const Scaffold(body: PremiumOffer()),
       ),
     );
-    expect(find.text('Premium'), findsOneWidget);
+    // The onboarding field overlays a brand light at up to 20% opacity.
+    final ground = Color.alphaBlend(
+      AppColors.gradientBottom.withValues(alpha: .2),
+      AppColors.lightBackground,
+    );
+    for (final label in [
+      'CITYMATE',
+      'Şehri çevrimdışı keşfedin.',
+      'Koşullar',
+    ]) {
+      final ink = tester.widget<Text>(find.text(label)).style!.color!;
+      expect(
+        (ground.computeLuminance() + .05) / (ink.computeLuminance() + .05),
+        greaterThanOrEqualTo(4.5),
+        reason: label,
+      );
+    }
+  });
+
+  testWidgets('offer typography has the same dimensions in each theme '
+      'at the same accessibility scale', (tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    Future<List<Rect>> measure(ThemeData theme, double scale) async {
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: const Scaffold(body: PremiumOffer()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Premium'), findsOneWidget);
+      final text = find.descendant(
+        of: find.byType(PremiumOffer),
+        matching: find.byType(Text),
+      );
+      return [
+        for (var i = 0; i < text.evaluate().length; i++)
+          tester.getRect(text.at(i)),
+      ];
+    }
+
+    final regular = await measure(AppTheme.dark(), 1);
+    expect(await measure(AppTheme.light(), 1), regular);
+    final enlarged = await measure(AppTheme.dark(), 1.5);
+    expect(await measure(AppTheme.light(), 1.5), enlarged);
+    expect(enlarged.first.height, greaterThan(regular.first.height));
+    final largest = await measure(AppTheme.dark(), 2);
+    expect(await measure(AppTheme.light(), 2), largest);
+    final title = tester.getSize(find.text('Premium'));
+    // One line at up to 36 logical pixels, 1.2 line height and 200% zoom.
+    expect(title.height, lessThanOrEqualTo(87));
   });
 
   Future<void> searchCity(WidgetTester tester) async {

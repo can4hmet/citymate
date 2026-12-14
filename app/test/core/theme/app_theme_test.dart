@@ -6,6 +6,53 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('light and dark use identical type metrics across all roles', () {
+    final light = AppTheme.light();
+    final dark = AppTheme.dark();
+
+    List<TextStyle> styles(ThemeData theme) {
+      final type = theme.extension<AppTypography>()!;
+      final text = theme.textTheme;
+      return [
+        type.display,
+        type.displayLarge,
+        type.heading,
+        type.headingLarge,
+        type.bodySmall,
+        type.body,
+        type.bodyLarge,
+        type.labelSmall,
+        type.label,
+        text.displayLarge!,
+        text.displayMedium!,
+        text.displaySmall!,
+        text.headlineLarge!,
+        text.headlineMedium!,
+        text.headlineSmall!,
+        text.titleLarge!,
+        text.titleMedium!,
+        text.titleSmall!,
+        text.bodyLarge!,
+        text.bodyMedium!,
+        text.bodySmall!,
+        text.labelLarge!,
+        text.labelMedium!,
+        text.labelSmall!,
+      ];
+    }
+
+    final reference = styles(dark);
+    for (final (index, style) in styles(light).indexed) {
+      final expected = reference[index];
+      expect(style.fontFamily, expected.fontFamily);
+      expect(style.fontWeight, expected.fontWeight);
+      expect(style.fontVariations, expected.fontVariations);
+      expect(style.fontSize, expected.fontSize);
+      expect(style.height, expected.height);
+      expect(style.letterSpacing, expected.letterSpacing);
+    }
+  });
+
   group('AppTheme.dark', () {
     final theme = AppTheme.dark();
 

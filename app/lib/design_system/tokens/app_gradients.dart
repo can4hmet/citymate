@@ -44,6 +44,19 @@ abstract final class AppGradients {
     colors: _stops,
   );
 
+  /// Same diagonal sweep behind white action labels. Shade the two
+  /// brighter stops once so the text clears 4.5:1 even over the grain,
+  /// without painting a second overlay on each button.
+  static final LinearGradient primaryButton = LinearGradient(
+    begin: diagonal.begin,
+    end: diagonal.end,
+    colors: [
+      Color.lerp(AppColors.gradientTop, AppColors.darkVoid, .35)!,
+      Color.lerp(AppColors.gradientMid, AppColors.darkVoid, .21)!,
+      AppColors.gradientBottom,
+    ],
+  );
+
   /// Centred glow for the splash mark's beacon-pulse and pressed/glow
   /// states — radiates the same three stops outward instead of across.
   static const RadialGradient glow = RadialGradient(

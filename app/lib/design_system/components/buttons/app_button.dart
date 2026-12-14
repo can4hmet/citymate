@@ -141,7 +141,7 @@ class AppButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: _isEnabled,
-      label: label,
+      label: isLoading ? label : null,
       child: _PressableScale(enabled: _isEnabled, child: glowing),
     );
   }
@@ -171,7 +171,7 @@ class _GradientPrimaryButton extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadii.control),
       child: DecoratedBox(
-        decoration: const BoxDecoration(gradient: AppGradients.diagonal),
+        decoration: BoxDecoration(gradient: AppGradients.primaryButton),
         child: Stack(
           children: [
             const Positioned.fill(

@@ -28,8 +28,8 @@ import 'package:permission_handler/permission_handler.dart';
 /// The whole first-run experience, as one screen with an internal
 /// [PageView].
 ///
-/// Three informational slides, a theme choice, two permission-priming
-/// pages, then the sign-in/sign-up/guest choice — seven pages, one flow.
+/// Four intro slides, a theme choice, two permission prompts, the
+/// Premium preview and the account choice share a single route.
 /// Kept as a single route because every page shares one job (get a
 /// first-time guest to their first real screen with informed consent
 /// along the way) and none of them is independently linkable.
@@ -185,25 +185,6 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
     if (mounted) await _next();
   }
 
-  /// In-app purchases are not wired yet — that is Sürüm 2 (§14) and it
-  /// needs store products configured before a single line of it can be
-  /// honest. §1.6 forbids a button that does nothing when pressed, so this
-  /// one answers instead of failing silently, and the free path beside it
-  /// works fully.
-  void _explainStoreNotReady(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Premium henüz satışta değil. Şimdilik ücretsiz sürümle '
-            'devam edebilirsiniz; hazır olduğunda ayarlardan '
-            'başlatabileceksiniz.',
-          ),
-        ),
-      );
-  }
-
   Future<void> _finish(String destination) async {
     if (ref.read(onboardingControllerProvider)) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -238,18 +219,7 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
           // through, when the slides' ribbon stopped and the steps after
           // them sat on a bare mesh.
           OnboardingField(page: _offset, pageCount: _steps.length),
-          // The last two steps are the ones whose bottom half is *text*
-          // rather than buttons — a handwritten note, three legal links
-          // and two price captions on the paywall; a plain-text way out on
-          // the page after it — and that is exactly where the ground draws
-          // its skyline. Line art running through small type is the one
-          // place this field stops being scenery and starts being noise.
-          //
-          // So the ground sinks under them instead of the text being moved
-          // off it: a gradient of the page colour, transparent where the
-          // comparison table still wants a background and solid by the
-          // time it reaches the terms. Nothing is boxed, nothing moves —
-          // the city simply fades out under the part you have to read.
+          // Keep the skyline out of the offer and account text.
           IgnorePointer(
             child: AnimatedOpacity(
               opacity: switch (_steps[_page]) {
@@ -335,38 +305,26 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         preview: const LocationPreview(),
                         onAllow: () => _requestPermission(Permission.location),
                       ),
-                      const _PremiumPage(),
+                      const PremiumOffer(),
                       const _ChoicePage(),
                     ],
                   ),
                 ),
-                // Every page's primary control lives here, outside the
-                // PageView, so it sits in the same place on all seven
-                // steps and no page has to find room for it in its own
-                // layout. The final page's three buttons used to be inside
-                // the page body, where a 390x844 phone pushed the last one
-                // off the bottom of the screen.
-                // **Three dots, not seven.** They belong to the slides,
-                // which is the only stretch you swipe; the steps after
-                // them are a sequence you are taken through, and counting
-                // those out turned an introduction into a form with a
-                // progress bar. Off entirely once the slides are done.
+                // Keep the free exit accessible while the offer scrolls.
+                // Only the introduction has position indicators.
                 if (_steps[_page] == _StepKind.intro) ...[
                   _PageDots(page: _page, pageCount: onboardingSlides.length),
                   const SizedBox(height: AppSpacing.space2),
-                ] else
+                ] else if (_steps[_page] == _StepKind.premium)
+                  const SizedBox(height: AppSpacing.space1)
+                else
                   const SizedBox(height: AppSpacing.space2 + 7),
                 Padding(
-                  padding: EdgeInsets.fromLTRB(
+                  padding: const EdgeInsets.fromLTRB(
                     AppSpacing.space3,
                     0,
                     AppSpacing.space3,
-                    // The paywall carries a terms row below its buttons,
-                    // which already sits off the bottom edge; the flow's
-                    // usual inset under it would be a second margin.
-                    _steps[_page] == _StepKind.premium
-                        ? AppSpacing.space1
-                        : AppSpacing.space3,
+                    AppSpacing.space3,
                   ),
                   child: switch (_steps[_page]) {
                     // **A button on the last slide only.** The first two
@@ -427,50 +385,15 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                     _StepKind.locationPermission => const SizedBox(
                       height: 52,
                     ),
-                    _StepKind.premium => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // **Price and button are pinned; the comparison
-                        // scrolls.** Ten feature rows and a crest do not
-                        // fit above two price cards on a normal phone, and
-                        // the version that tried showed half a price on
-                        // arrival — the one thing on a paywall that must
-                        // never be cut. A table that scrolls its last row
-                        // reads as a list; a price cut in half reads as a
-                        // broken screen.
-                        const PremiumPlans(),
-                        const SizedBox(height: AppSpacing.space1 + 2),
-                        const PremiumTrialNote(),
-                        const SizedBox(height: AppSpacing.half + 2),
-                        AppButton(
-                          label: '7 gün ücretsiz deneyin',
+                    _StepKind.premium => Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        child: AppButton(
+                          label: 'Ücretsiz devam edin',
                           trailingIcon: AppIcons.proceed,
-                          onPressed: () => _explainStoreNotReady(context),
+                          onPressed: _next,
                         ),
-                        // Plain text, not a second filled button. The free
-                        // app is the product (§8); this is the option most
-                        // people take and it should not look like the
-                        // consolation prize.
-                        //
-                        // Held at the 44px touch floor rather than the
-                        // button's usual 52: three stacked controls each
-                        // carrying their own padding left this corner
-                        // looking like three separate decisions with air
-                        // between them, when it is one decision with two
-                        // ways out.
-                        SizedBox(
-                          height: 44,
-                          child: AppButton(
-                            label: 'Ücretsiz devam edin',
-                            variant: AppButtonVariant.text,
-                            onPressed: _next,
-                          ),
-                        ),
-                        PremiumLegalRow(
-                          onRestore: () => _explainStoreNotReady(context),
-                        ),
-                      ],
+                      ),
                     ),
                     _StepKind.choice => Column(
                       mainAxisSize: MainAxisSize.min,
@@ -524,8 +447,6 @@ class _GroundScrim extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomCenter,
       child: FractionallySizedBox(
-        // Just over half the screen: the ramp has to start above the price
-        // cards, and the cards begin around a third of the way up.
         heightFactor: 0.56,
         // Both factors, so the box below is given a *tight* size. With the
         // width left to the incoming constraints the align above hands it
@@ -891,66 +812,6 @@ class _PermissionPage extends StatelessWidget {
         // either way (see _requestPermission).
         AppButton(label: allowLabel, leadingIcon: icon, onPressed: onAllow),
       ],
-    );
-  }
-}
-
-/// The paywall, at the one point in the flow where it is a fair question.
-class _PremiumPage extends StatelessWidget {
-  const _PremiumPage();
-
-  @override
-  Widget build(BuildContext context) {
-    // Not _StepBody. Every other page in the flow is a heading with one
-    // sentence and a short payload, and this one is a paywall: it has to
-    // carry a crest, a comparison, two prices and the terms, in the order
-    // someone deciding whether to pay reads them. Forcing it into the
-    // shared shape is what produced an earlier version — a display title
-    // with six lines drifting in the middle of an empty screen.
-    //
-    // **Scaled to the space, not scrolled past it.** The crest and the
-    // eleven-row comparison used to sit in a CustomScrollView, and on a
-    // normal phone that space is shorter than the two together — the
-    // table's last rows sat under the fold, unreachable without scrolling
-    // a paywall whose price and button were already fixed below it. A
-    // scrollbar on a table that is supposed to be read whole, on the one
-    // screen where the price must never be the thing that got cut, is
-    // exactly what §1.6 calls unfinished. FittedBox measures this block
-    // at its natural size and only shrinks it — never grows it past that
-    // size — by whatever the current device's leftover height actually
-    // is, so the same code lands unscaled on a tall phone and slightly
-    // smaller on a short one, instead of one fixed size guessed for
-    // "iPhone" and wrong everywhere else.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.space3,
-        AppSpacing.space1,
-        AppSpacing.space3,
-        AppSpacing.space2,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth < 460
-              ? constraints.maxWidth
-              : 460.0;
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: SizedBox(
-              width: width,
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  PremiumCrest(),
-                  SizedBox(height: AppSpacing.space2),
-                  PremiumComparison(),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
     );
   }
 }
