@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+unset CODEMAGIC_API_TOKEN SUPABASE_ACCESS_TOKEN
+umask 077
+source /workspace/cm-tools/activate
+[[ -f pubspec.yaml && -f lib/app.dart ]]
+here="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+view=/workspace/cm-tools/view
+mkdir -p "$view"
+exec 9>"$view/lock"
+flock -n 9
+cfg=$(mktemp "$view/config.XXXXXX.json")
+trap 'rm -f "$cfg"' EXIT
+(cd /workspace/cm-local && supabase status --env --output-format json 2>/dev/null) | python3 -c '
+import json,sys,re
+v=json.load(sys.stdin)
+if not re.fullmatch(r"http://127[.]0[.]0[.]1:[0-9]+", v["API_URL"]):sys.exit("Local API required")
+json.dump(dict(SUPABASE_URL=v["API_URL"], SUPABASE_PUBLISHABLE_KEY=v["PUBLISHABLE_KEY"]),sys.stdout)' >"$cfg"
+flutter test --no-pub --reporter expanded --dart-define-from-file="$cfg" --dart-define="INSPECT_MODE=${1:-interactive}" "$here/inspect.dart"

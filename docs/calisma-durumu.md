@@ -1,5 +1,34 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Yayımlanan ortamda yeni görev
+
+Devir dalı `0069010d5ecd334c3f19de3f63e4da9168af8d0b`, ana dal `a622cc0`, #3 `59cf735`. Uygulama ağacı üçünde aynı. Amaç, temiz görevde geliştirme araçlarını geri kurup kilitli testleri ve yerel hesap akışını doğrulamak. Ürün kodu, uzak Supabase, Codemagic ayarları ve mağazalar değişmedi.
+
+- **Bulut** — Çalışan ve yayımlanan yapılandırma aynı. Ağ kısıtlı. Dört özel alan adı etkin. Codemagic uygulama listesi, canlı YAML şeması, Flutter Linux sürüm listesi ve Supabase belgeleri HTTP 200 verdi. Önceki `/workspace/cm-tools` dizini bu görevde gelmedi. Kurulumu yeniden yaptık. Çalışan makinedeki araçlar yeni bir ortam yayınına dahil edilmedi.
+- **Flutter** — #3 betiği ayrı temiz çalışma dizininde resmî Linux arşivini indirip SHA-256 ile doğruladı. Flutter stable 3.38.4 (`66dd93f9a27f`), Dart 3.10.3, DevTools 2.51.1, Java 21. #3 ve devir dalında ayrı ayrı kilitli kurulum ve analiz temiz, 526 test geçti, hata ve atlama yok (çıkış 0). Devir dalındaki betik mevcut resmî SDK ile denendi. Çevrimdışı kilitli kurulum da geçti. Paket kilidi değişmedi.
+- **Araçlar** — Graphify 0.9.130 yerel AST ve `CityScreen MapSurfaceSpec` sorgusu geçti. SQL ayrıştırıcısı eklenince üç migration için 12 düğüm bulundu. Desteklenmeyen türler ve `tools/android/verify_sdk.gradle` uyarısı sürüyor. Harita stilinde 11 test ve 81 ili kapsayan 1 sınır testi geçti. Codemagic CLI 0.73.2 çalıştı.
+- **Sınırlar** — `flutter doctor` Android SDK, Chrome ve Linux masaüstü araçlarını bulamadı. KVM yok. `maven.google.com` ve `cocoapods.org` bağlantıları proxy üzerinden 403 aldı. `dl.google.com` Android Maven meta verisi ve `pub.dev` erişilebilir. Bu Linux görevinde Android/iOS derlemesi, emülatör veya telefon testi yok.
+- **Codemagic** — API yalnızca `GET /apps`. Etkin CityMate kaydı GitHub deposuyla eşleşiyor, ekip atanmış, yapılandırma kaynağı dosya. Yanıtın `fileWorkflowIds` dizisi boş. Yedi elle başlatılan akış canlı şemadan, 37 adım Bash sözdizimi kontrolünden geçti. Gradle wrapper izni `100755`. Uzak tarama sonucu, ekip tarifesi, ücret, derleme, çıktı ve Quick Launch doğrulanmadı.
+- **Yerel Supabase** — Docker 29.9.2 çalışıyor, fakat `vfs` katmanları PostgreSQL indirilirken diski doldurdu. CLI 3.6.0 deneysel native modunda PostgreSQL 17.12, REST, Auth ve Mailpit sağlıklı. CLI indirme istemcisi DNS hatası verdiği için dört sabit GitHub sürümü geçici loopback sunucusu ve ortamın HTTPS vekiliyle sağlanıyor. CLI dosyaları yerel kilide göre denetliyor. Boş önbellekle ikinci kurulum geçti. Üç migration, public şema denetimi, iki hesapla Mailpit e-posta onayı, çıkış, parolayla giriş, hesaba özgü tek profil ve dört rıza satırı, kendi hesabını silme RPC'si geçti. Kullanıcı, oturum, profil, rıza sayıları sonda 0/0/0/0. Tüm yetki politikalarını veya gerçek posta teslimini kapsamaz.
+- **İnceleme** — Uygulama kodu değişmeden `city-inspect --check` 15 kare üretti. İlk testte simge fontları eksikti. Test aracı artık `FontManifest.json` içindeki fontları yüklüyor. Açık ve koyu tema ile bildirim kareleri önceki üç PNG ile birebir eşleşti. Tanıtımda aynı kafe seçiliyken fark alt ok simgesinin 11 × 18 piksellik alanıyla sınırlı. Etkileşimli bekleme, kaydırma ve durdurma denendi. Bu bir widget testidir.
+
+### Tekrar çalıştırma
+
+Depo kökünde aşağıdaki komutları kullan. Kurulum betiği #3 taslağından türetildi. Yerel sürüm `/workspace/cm-tools` kullanır. #3 ile aynı arşiv özetini sabitler, önbellekteki Git ve Dart sürümlerini de kontrol eder. Masaüstü için ayrı önbellek indirmez. İki dalda aynı betik yolu olduğu için birleştirme sırasında tek sürümü koru. API anahtarını yalnız bulutun HTTP gizli değeri olarak sağla. Servis durumunu veya anahtarları yazdırma.
+
+```bash
+cd /workspace/citymate
+bash tools/cloud/bootstrap.sh
+source /workspace/cm-tools/activate
+/workspace/cm-tools/ci/bin/python tools/cloud/check_ci.py
+/workspace/cm-tools/start-local.sh
+(cd app && city-inspect --check)
+```
+
+Yerel kontrol yalnız `/workspace/cm-local` altında çalışır. Migration kopyası değişmişse veya veritabanında hesap varsa durur. Durdurmak için `(cd /workspace/cm-local && supabase stop)` kullan. Geri almak için yerel araç değişikliklerini ve bu kaydı ayır, önceki devir dalına dön. Ana dalda veya uzak hizmetlerde geri alma gerekmiyor.
+
+**Sıradaki tek iş** — Yerel kurulum betiklerinin kalıcı bulut yapılandırmasına alınmasını ve yeni bir görevde otomatik çalışmasını doğrula. Bu oturumda commit, push veya ortam yayını yapılmadı. Ücret ve yetki netleşmeden derleme, Quick Launch veya yayın başlatma.
+
 ## 14 Aralık 2026 · Ortam yayımlandı, yeni görevde doğrulama bekliyor
 
 CityMate için yeni bir yapılandırma sürümü yayımlandı. Kurulum sohbetinin kaynak sürümü son yayımlanan sürümden farklı. Eski oturumda dört alan adı HTTP 403 verdi ve Codemagic anahtarı sürece aktarılmadı. Bu sonuç yeni sürümde anahtarın geçerliliğini göstermez.
