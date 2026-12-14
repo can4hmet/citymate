@@ -1,5 +1,23 @@
 # Çalışma durumu
 
+## 14 Aralık 2026 · Hareket azaltıldığında açılış ve şehir araması
+
+**Gözlem** — Sistem animasyonları kapalıyken iki hata yeniden üretildi. İlkinde `SplashScreen.didChangeDependencies` ekran kurulurken Riverpod durumunu değiştirdi. İkincisinde şehir arama sonucu açılıp kapanırken sıfır süreli `AnimatedSize` yerleşim sırasında yeniden yerleşim istedi.
+
+**Düzeltme** — `splash_screen.dart` geçişi ilk karenin sonunda bildiriyor. `city_dock.dart` hareket azaltıldığında sonuçları animasyon sarmalayıcısı olmadan gösteriyor. Normal animasyon süresi korunuyor. `splash_screen_test.dart` tanıtıma beklemeden geçildiğini ve ikinci sayfaya kaydırılabildiğini, `city_canvas_screen_test.dart` Mersin sonucunu açıp temizlemeyi denetliyor.
+
+**Kimlik açıkları** — [Ürün gereksinimleri §1.11](urun-gereksinimleri.md) için üç ayrı eksik doğrulandı.
+
+- Apple ile giriş düğmesi bilgilendirme gösteriyor. Uygulamada Apple oturumu açılmıyor.
+- İki adımlı doğrulama için Ayarlar’da açıklama var. İkinci faktörü kaydetme ve girişte doğrulama akışı yok.
+- İkinci faktörünü kaybeden kullanıcı için bağımsız hesap kurtarma akışı yok. Mevcut e-posta ile parola yenileme bu ihtiyacı karşılamıyor.
+
+**Kanıt ve sınır** — Gerçek uygulama, yerel fontlar, 360 × 740 ekran, %130 yazı, hareket azaltma, açık tema ve iki izin reddiyle geçici widget denemesi geçti (çıkış 0). [Misafir araması](kanit/2026-12-14/misafir-arama.png) Mersin’i gösteriyor. [Premium karşılaştırmasında](kanit/2026-12-14/karsilastirma-buyuk-yazi.png) başlık taşmıyor, ancak mevcut tablo kalan yüksekliğe küçüldüğü için metinler çok küçük. Okunabilirlik kabulü açık. Android/iOS izinleri, ekran okuyucu ve gerçek cihaz performansı, güvenli oturum saklama ve yerel MapLibre yüzeyi bu kanıtın dışında.
+
+**Sonuç** — [İlk açılış düzeltmesi](https://github.com/can4hmet/citymate/commit/79266006964f324d4dcda3cd7167fc2d3b54c53d) ve bu değişiklik birlikte test edildi. Uygulama ağacı `0cf52e85b57db75f6bd063d3909f9c1abc6cb3d2`. Kilitli kurulum, analiz ve 533 Flutter testi geçti (çıkış 0). Paket kilidi değişmedi. Sekiz Dart dosyası biçim kontrolünden geçti. Bağımsız incelemede analiz ve 57 hedefli test tekrar geçti, kritik veya yüksek öncelikli bulgu yok. Graphify yerel dizini yenilendi. Yerel Supabase durduruldu. Bu düzeltmeyi geri almak için hareket azaltma commit’ini geri çevir.
+
+**Sıradaki tek iş** — İlk açılıştaki Premium karşılaştırmasının küçük ekranda büyütülmüş yazıyı korumasını sağla. Fiyatlara ve ücretsiz devam seçeneğine erişimi hem açık hem koyu temada doğrula. Ayarlar aşamasına henüz geçilmedi.
+
 ## 14 Aralık 2026 · İlk açılıştan şehir seçimine
 
 **Hata ve karar** — `41eca73` üzerinde `onboarding_completed` yazımını geciktiren iki test, hem “Zaten hesabım var” hem “Hesap oluşturun” seçiminde form yerine şehir seçiminin açıldığını gösterdi. Yönlendirici bayrak değiştiğinde tanıtımı kapatıyor, diski bekleyen ekran artık kullanıcının seçtiği rotaya gidemiyordu. `onboarding_controller.dart` ve `first_run_flow_screen.dart` artık bayrağı değiştirip aynı turda ilk seçimi açıyor. Yazma başarısızsa kullanıcı devam edebiliyor ve tanıtımın tekrarlanabileceği bildiriliyor. Kimlik doğrulama ve rota yetkileri değişmedi.

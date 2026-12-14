@@ -160,6 +160,24 @@ void main() {
   });
 
   group('searching', () {
+    testWidgets('reduced motion shows and clears results without animating '
+        'the dock size', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await pumpPicker(tester);
+
+      await tester.enterText(find.byType(TextField), 'mersin');
+      await tester.pump();
+      expect(find.text('Mersin', findRichText: true), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Aramayı temizle'));
+      await tester.pump();
+      expect(find.text('Mersin', findRichText: true), findsNothing);
+    });
+
     testWidgets('finds a province typed without its Turkish letters', (
       tester,
     ) async {

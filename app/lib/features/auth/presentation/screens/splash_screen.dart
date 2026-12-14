@@ -69,7 +69,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     if (MediaQuery.disableAnimationsOf(context)) {
       _sequence.value = 1;
-      _open();
+      // Updating the router's gate during build would invalidate its parent.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _open());
     } else {
       unawaited(_sequence.forward().then((_) => _open()));
     }

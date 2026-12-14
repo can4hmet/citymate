@@ -323,12 +323,14 @@ class _Rise extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A zero-duration AnimatedSize can notify its listener during layout.
+    if (still) return child;
     return AnimatedSize(
-      duration: still ? Duration.zero : _duration,
+      duration: _duration,
       curve: Curves.easeOutCubic,
       alignment: Alignment.bottomCenter,
       child: AnimatedSwitcher(
-        duration: still ? Duration.zero : _duration,
+        duration: _duration,
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeIn,
         layoutBuilder: (current, previous) => Stack(
