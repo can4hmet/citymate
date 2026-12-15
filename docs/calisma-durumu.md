@@ -1,5 +1,13 @@
 # Çalışma durumu
 
+## 15 Aralık 2026 · Premium başlığında minyatür kıyı kenti
+
+**Değişiklik** — [7acc466](https://github.com/can4hmet/citymate/commit/7acc46611bb36866323a54cb53871857de6b07f6) üzerindeki katlı haritanın ve büyük konum işaretinin yerine Mersin sahilinden esinlenen [minyatür kent](onboarding-redesign.md#aynı-ölçekte-iki-tema) yerleştirildi. Saydam WebP uygulamayla birlikte geliyor (640 × 548, 84.502 bayt). Görsel yüklenirken başlığa ayrılan alan değişmiyor. Ücretler, satın alma ve ilk açılış davranışı korunuyor.
+
+**Kanıt** — Uygulama ağacı `bddcc0f8981a8eb0424bf617e5d771f243e47d28`. Yeni test eski uygulamada marka siluetini bulunca başarısız oldu. Yerel görsel, sığdırma ve 168 × 144 boyutu artık doğrulanıyor. Kilitli paket kurulumu, analiz, iki Dart dosyasının biçim kontrolü ve 541 Flutter testi geçti (çıkış 0). Paket kilidi değişmedi. Gerçek uygulama fontlarıyla 10 ayrı widget senaryosu geçti. %100 ile %200 arasında iki temada 46 görünümün metin ölçüleri önceki sürümle aynı kaldı. Standart incelemede engel yok. Fiziksel cihazda görünüm ve bellek ölçülmedi. Geri almak için bu görsel değişikliğinin commit’ini geri çevir.
+
+**Sıradaki tek iş** — Doğrulama e-postası yeniden gönderilirken ağ hatası ve istek sınırını yeniden üret. Giriş ekranında hata ve yeniden deneme davranışını doğrula.
+
 ## 14 Aralık 2026 · Android’de yaklaşık konum
 
 **Kapsam** — [Premium ve tema düzeltmesinin](https://github.com/can4hmet/citymate/commit/0b314af0aa0045b20baa480553d118ab1632bee7) ardından ilk kullanıcı yolculuğundaki Android 12+ konum izni ele alındı. Kaynak manifestte yalnızca hassas konum vardı. Mevcut konum açıklamasından sonra aynı istekte yaklaşık ve hassas konumun sunulabilmesi için `ACCESS_COARSE_LOCATION` eklendi. Arka plan konumu istenmiyor. Zamanlama, ret sonrası devam etme ve iOS akışı değişmedi.

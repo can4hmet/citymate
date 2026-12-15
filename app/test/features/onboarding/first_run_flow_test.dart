@@ -427,6 +427,27 @@ void main() {
     expect(find.byType(PremiumComparison), findsOneWidget);
   });
 
+  testWidgets('compact Premium header keeps one local illustration '
+      'in its reserved space', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(
+          body: SizedBox(width: 288, child: PremiumCrest()),
+        ),
+      ),
+    );
+
+    final artwork = find.descendant(
+      of: find.byType(PremiumCrest),
+      matching: find.byType(Image),
+    );
+    final image = tester.widget<Image>(artwork);
+    expect(image.image, const AssetImage('assets/city/premium_coast.webp'));
+    expect(image.fit, BoxFit.contain);
+    expect(tester.getSize(artwork), const Size(168, 144));
+  });
+
   testWidgets('light offer captions clear 4.5:1 over the tinted field', (
     tester,
   ) async {

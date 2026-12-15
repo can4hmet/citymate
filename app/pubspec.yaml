@@ -59,6 +59,7 @@ flutter:
     # before release.
     - assets/city/plan.jpg
     - assets/city/skyline.png
+    - assets/city/premium_coast.webp
     # The identity-provider marks, taken from each owner's own assets:
     # Google's sign-in G from developers.google.com, Apple's from the
     # Simple Icons set. Drawn approximations were the first attempt and

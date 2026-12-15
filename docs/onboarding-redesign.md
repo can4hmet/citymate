@@ -119,9 +119,13 @@ Kaynak kodları üzerinden incelenen kararlar aşağıdadır.
 - Önceki açık tema örneği 360 × 740 ve %130 yazıyla, koyu tema örneği
   390 × 844 ve %100 yazıyla alınmıştı. Tema karşılaştırmasında her iki
   sütun için de aynı ekran ve yazı ölçeği kullanılmalı.
-- Marka işaretini taşıyan harita yerel olarak çizilir. Sabit çizim, plan
-  seçiminden ayrı tutulur. Panelin açılması ve dönem seçimi için yalnızca
-  ilgili bileşenin durumu yenilenir.
+- Başlıktaki minyatür kıyı kenti, indirilen şehir paketini temsil eder.
+  Katlı haritadaki büyük işaret küçük ekranda ayrıntıları kapatıyordu.
+  Mersin sahilinden esinlenen yeni illüstrasyon CityMate için OpenAI görsel
+  üretim aracıyla oluşturuldu. Kule ve sahil temsili, konum verisi içermez.
+  `assets/city/premium_coast.webp` saydamdır ve uygulamada paketlenir.
+  Görsel yüklenmeden önce de 168/144 oranında yer ayrılır. Genişlik yetmezse
+  üstte ortalanır. Fiyat veya karşılaştırma seçimi görseli değiştirmez.
 - Birincil düğmelerde aynı üç marka tonu kullanılır. Beyaz yazının doku
   üzerinde okunması için `AppGradients.primaryButton` ilk iki tonu bir kez
   koyulaştırır. Bu düzeltme tüm etkin birincil `AppButton` düğmelerini kapsar.
