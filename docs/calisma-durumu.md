@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 15 Aralık 2026 · Doğrulama e-postası yeniden gönderilemediğinde giriş
+
+**Başlangıç** — [da4f049](https://github.com/can4hmet/citymate/commit/da4f0491437b8bb5ccff5c02e537d8791a26268a) üzerinde onaysız hesapla girişte ikinci isteğin ağ ve istek sınırı hataları yakalanmadı. İki testte de beklenen uyarı yoktu. Başka bir testte gönderim beklerken e-posta alanı değiştiğinde kod ekranı yeni adresi gösterdi.
+
+**Düzeltme** — `sign_in_screen.dart` giriş ve yeniden gönderim için aynı hata yönetimini kullanıyor. Kod ekranı yalnızca başarılı gönderimden sonra açılıyor. Gönderim ve kod ekranı, girişe basıldığı andaki e-posta adresini kullanıyor. Önceki dönüş hedefi korunuyor. Ağ hatasında bağlantı, çok sık istek yapıldığında bekleme uyarısı var. Form korunuyor. “Giriş yapın” ile yeniden denemeyi kullanıcı başlatıyor. İstekler üst üste binmiyor. Oturum ve sunucu sınırları değişmedi.
+
+**Küçük ekran** — 320 × 568 ve %130 yazıda klavye kapanırken uyarının üstü ekranın 111 piksel dışında kalıyordu. Ekran artık gerektiğinde hata mesajını görünür alana kaydırıyor. Hareket azaltıldığında bu geçiş anlık. Ekran görüntüleri örnek hesapla alındı. [Bağlantı hatası](kanit/2026-12-15/dogrulama-ag.webp) · [İstek sınırı](kanit/2026-12-15/dogrulama-sinir.webp) · [320 × 568 ve %130 yazı](kanit/2026-12-15/dogrulama-dar.webp)
+
+**Doğrulama** — Uygulama ağacı `f45f9d9cac3ba31e56f65c57704a37b7da5fa38b`. Kalıcı regresyonlar `app/test/features/auth/auth_flow_test.dart` içinde. Ağ kesintisi, istek sınırı, yeniden deneme, çift dokunma, işlem sırasında adres düzenleme ve ekrandan ayrılma kontrol ediliyor. Kilitli paket kurulumu, biçim kontrolü, 30 giriş testi ve tam paketteki 545 test geçti (çıkış 0). Analizdeki eksik tür bildirimi düzeltildi. Son analiz temiz. Bağımsız incelemede analiz ve giriş ile hata eşlemeye yönelik 46 test geçti (çıkış 0). Kritik veya yüksek öncelikli bulgu yok. Paket kilidi aynı kaldı. Graphify yerel dizini yenilendi.
+
+**Sınırlar** — Ayrı bir widget denemesinde gerçek Supabase istemcisi ve uygulama yönlendiricisi kullanıldı. HTTP yanıtları bellekte üretildi. Ağ kesintisi ve HTTP 429 sonrası tekrar deneme, kod sayfası, dönüş hedefi ve kapalı oturum için sekiz senaryo geçti. 320 × 568, 360 × 740 ve 390 × 844 ölçülerinde klavye, iki tema ve iki hareket ayarı kapsandı. Gerçek posta teslimi, canlı sunucuda bekleme süresi ve fiziksel cihaz sınanmadı. Geri almak için bu giriş düzeltmesinin commit’ini geri çevir.
+
+**Sıradaki tek iş** — Misafir oturumunda başlatılan bir işlem için girişten kayda geçildiğinde dönüş hedefinin kaybolmasını yeniden üret. Kayıt ve e-posta doğrulaması sonrası yalnızca güvenli uygulama içi hedeflere dönüldüğünü test et.
+
 ## 15 Aralık 2026 · Premium başlığında minyatür kıyı kenti
 
 **Değişiklik** — [7acc466](https://github.com/can4hmet/citymate/commit/7acc46611bb36866323a54cb53871857de6b07f6) üzerindeki katlı haritanın ve büyük konum işaretinin yerine Mersin sahilinden esinlenen [minyatür kent](onboarding-redesign.md#aynı-ölçekte-iki-tema) yerleştirildi. Saydam WebP uygulamayla birlikte geliyor (640 × 548, 84.502 bayt). Görsel yüklenirken başlığa ayrılan alan değişmiyor. Ücretler, satın alma ve ilk açılış davranışı korunuyor.

@@ -1,5 +1,6 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/routing/auth_redirect.dart';
+import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/controls/flash_notice.dart';
 import 'package:citymate/design_system/components/controls/neon_field.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
@@ -50,6 +51,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
+  final GlobalKey _noticeKey = GlobalKey();
 
   bool _isSubmitting = false;
 
@@ -89,37 +91,59 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
 
     try {
-      await ref
-          .read(authRepositoryProvider)
-          .signInWithEmail(email: _email.text, password: _password.text);
+      await _signInOrVerify();
+    } on AuthFailure catch (failure) {
       if (!mounted) return;
-      // go, not push: the sign-in screen must not stay on the stack behind
-      // the destination. safeReturnTarget rejects anything that is not a
-      // plain in-app path, so a hostile ?from= lands on home instead.
-      context.go(safeReturnTarget(widget.returnTo));
+      setState(() => _failure = failure);
+      // Scrolling to submit above the keyboard can leave the newly inserted
+      // notice above the viewport. Allow room for the floating back control
+      // and the form's entrance animation without moving a visible notice.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || _failure != failure) return;
+        final notice = _noticeKey.currentContext;
+        if (notice == null) return;
+        final box = notice.findRenderObject()! as RenderBox;
+        final top = box.localToGlobal(Offset.zero).dy;
+        if (top >= MediaQuery.paddingOf(context).top + kToolbarHeight) return;
+        await Scrollable.ensureVisible(
+          notice,
+          alignment: .2,
+          duration: context.reducedMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _signInOrVerify() async {
+    // The fields stay editable. Sign-in, resend and verification must all
+    // use the same address even if the user types during either request.
+    final email = _email.text.trim();
+    final repository = ref.read(authRepositoryProvider);
+    try {
+      await repository.signInWithEmail(email: email, password: _password.text);
     } on EmailNotConfirmedFailure {
       if (!mounted) return;
-      // Not an error notice: the account exists and the only thing left to
-      // do is type the code. Sending them straight there — with a fresh one
-      // on its way — is the whole answer, and leaving them on this form to
-      // work it out is not.
-      await ref
-          .read(authRepositoryProvider)
-          .resendConfirmationEmail(_email.text);
+      // Only open code entry after a successful resend. If sending fails,
+      // _submit displays the failure and re-enables the form for a retry.
+      await repository.resendConfirmationEmail(email);
       if (!mounted) return;
       await context.push(
         AppRoutes.verifyCodePath(
           channel: VerificationChannel.email.wireValue,
-          destination: _email.text.trim(),
+          destination: email,
           returnTo: widget.returnTo,
         ),
       );
-    } on AuthFailure catch (failure) {
-      if (!mounted) return;
-      setState(() => _failure = failure);
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      return;
     }
+    if (!mounted) return;
+    // Replace sign-in and reject any destination outside the app.
+    context.go(safeReturnTarget(widget.returnTo));
   }
 
   @override
@@ -189,10 +213,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         onPressed: _isSubmitting ? null : () => context.push(AppRoutes.signUp),
       ),
       children: [
-        if (failure != null) ...[
-          FlashNotice(message: authFailureMessage(failure)),
-          const SizedBox(height: AppSpacing.space2 + 4),
-        ],
+        if (failure != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.space2 + 4),
+            child: FlashNotice(
+              key: _noticeKey,
+              message: authFailureMessage(failure),
+            ),
+          ),
         NeonField(
           key: const ValueKey('email'),
           label: 'E-posta',

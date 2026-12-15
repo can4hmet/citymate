@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/components/controls/flash_notice.dart';
 import 'package:citymate/design_system/components/controls/mark_checkbox.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
+import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/verify_code_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +26,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_map_surface.dart';
 import '../../support/geo_fixtures.dart';
+
+const _unconfirmed = SeedAccount(
+  email: 'deniz@example.com',
+  password: 'CokGuclu2026',
+  displayName: 'Deniz',
+  isConfirmed: false,
+);
+
+class _DelayedResend extends FakeAuthRepository {
+  _DelayedResend() : super(seed: const [_unconfirmed]);
+
+  final firstSend = Completer<void>();
+  final attempts = <String>[];
+
+  @override
+  Future<void> resendConfirmationEmail(String email) async {
+    attempts.add(email);
+    if (attempts.length == 1) await firstSend.future;
+    await super.resendConfirmationEmail(email);
+  }
+}
 
 /// End-to-end tests over the real router, the real screens and the fake
 /// identity provider. They cover the promises §1.11 makes that are easy to
@@ -63,6 +90,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     bool resolveSession = true,
+    FakeAuthRepository? repository,
   }) async {
     tester.view.physicalSize = const Size(420, 1600);
     tester.view.devicePixelRatio = 1.0;
@@ -74,15 +102,17 @@ void main() {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     final prefs = await SharedPreferences.getInstance();
 
-    auth = FakeAuthRepository(
-      seed: const [
-        SeedAccount(
-          email: 'ayse@example.com',
-          password: 'CokGuclu2026',
-          displayName: 'Ayşe Yılmaz',
-        ),
-      ],
-    );
+    auth =
+        repository ??
+        FakeAuthRepository(
+          seed: const [
+            SeedAccount(
+              email: 'ayse@example.com',
+              password: 'CokGuclu2026',
+              displayName: 'Ayşe Yılmaz',
+            ),
+          ],
+        );
     addTearDown(auth.dispose);
     if (resolveSession) await auth.resolveStoredSession();
 
@@ -519,6 +549,101 @@ void main() {
       isNotNull,
       reason: 'a fresh code should be on its way, not just a screen',
     );
+  });
+
+  Future<_DelayedResend> startResend(
+    WidgetTester tester, {
+    bool smallScreen = false,
+  }) async {
+    final repository = _DelayedResend();
+    await pumpApp(tester, repository: repository);
+    await openAccountDoor(tester);
+    if (smallScreen) {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+    }
+    await tester.enterText(find.byType(TextField).first, _unconfirmed.email);
+    await tester.enterText(find.byType(TextField).last, _unconfirmed.password);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final submit = find.widgetWithText(PulseButton, 'Giriş yapın');
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.tap(submit);
+    tester.view.resetViewInsets();
+    await tester.pump();
+    expect(repository.attempts, [_unconfirmed.email]);
+    return repository;
+  }
+
+  for (final failure in const [
+    AuthFailure.network(),
+    AuthFailure.rateLimited(),
+  ]) {
+    testWidgets('confirmation resend handles ${failure.runtimeType} and '
+        'allows a manual retry', (tester) async {
+      final repository = await startResend(tester, smallScreen: true);
+      repository.firstSend.completeError(failure);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(VerifyCodeScreen), findsNothing);
+      expect(find.text(authFailureMessage(failure)), findsOneWidget);
+      final notice = tester.getRect(find.byType(FlashNotice));
+      expect(notice.top, greaterThanOrEqualTo(0));
+      expect(notice.bottom, lessThanOrEqualTo(tester.view.physicalSize.height));
+      expect(repository.currentState.isAuthenticated, isFalse);
+      expect(repository.sentCodes, isEmpty);
+      expect(repository.attempts, [_unconfirmed.email]);
+      final fields = tester.widgetList<TextField>(find.byType(TextField));
+      expect(fields.first.controller!.text, _unconfirmed.email);
+      expect(fields.last.controller!.text, _unconfirmed.password);
+
+      final retry = find.widgetWithText(PulseButton, 'Giriş yapın');
+      await tester.ensureVisible(retry);
+      await tester.pumpAndSettle();
+      await tester.tap(retry);
+      await tester.pumpAndSettle();
+      expect(repository.attempts, [_unconfirmed.email, _unconfirmed.email]);
+      expect(repository.sentCodes, contains(_unconfirmed.email));
+      final verify = tester.widget<VerifyCodeScreen>(
+        find.byType(VerifyCodeScreen),
+      );
+      expect(verify.destination, _unconfirmed.email);
+      expect(verify.returnTo, AppRoutes.settings);
+    });
+  }
+
+  testWidgets('confirmation resend keeps the submitted address when the '
+      'field changes mid-request', (tester) async {
+    final repository = await startResend(tester);
+    await tester.enterText(find.byType(TextField).first, 'other@example.com');
+    repository.firstSend.complete();
+    await tester.pumpAndSettle();
+
+    final verify = tester.widget<VerifyCodeScreen>(
+      find.byType(VerifyCodeScreen),
+    );
+    expect(verify.destination, _unconfirmed.email);
+    expect(repository.sentCodes.keys, [_unconfirmed.email]);
+  });
+
+  testWidgets('confirmation resend can fail after leaving sign-in', (
+    tester,
+  ) async {
+    final repository = await startResend(tester);
+    tester.element(find.byType(SignInScreen)).go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen, skipOffstage: false), findsNothing);
+
+    repository.firstSend.completeError(const AuthFailure.network());
+    await tester.pumpAndSettle();
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
+    expect(repository.currentState.isAuthenticated, isFalse);
   });
 
   testWidgets('a phone number signs a new user in through the code screen', (
