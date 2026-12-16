@@ -210,7 +210,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       footer: AuthSwitchLink(
         question: 'Hesabınız yok mu?',
         action: 'Kayıt olun',
-        onPressed: _isSubmitting ? null : () => context.push(AppRoutes.signUp),
+        onPressed: _isSubmitting
+            ? null
+            : () => context.push(
+                AppRoutes.authPath(AppRoutes.signUp, returnTo: widget.returnTo),
+              ),
       ),
       children: [
         if (failure != null)
@@ -266,7 +270,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             label: 'Şifremi unuttum',
             onPressed: _isSubmitting
                 ? null
-                : () => context.push(AppRoutes.forgotPassword),
+                : () => context.push(
+                    AppRoutes.authPath(
+                      AppRoutes.forgotPassword,
+                      returnTo: widget.returnTo,
+                    ),
+                  ),
           ),
         ),
         const SizedBox(height: AppSpacing.space2),

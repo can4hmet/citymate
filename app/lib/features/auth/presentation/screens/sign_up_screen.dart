@@ -1,4 +1,5 @@
 import 'package:citymate/core/routing/app_routes.dart';
+import 'package:citymate/core/routing/auth_redirect.dart';
 import 'package:citymate/design_system/components/controls/flash_notice.dart';
 import 'package:citymate/design_system/components/controls/neon_field.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
@@ -48,7 +49,9 @@ import 'package:go_router/go_router.dart';
 /// form already says, and the encryption note as a single line at the very
 /// bottom rather than a block of reassurance.
 class SignUpScreen extends ConsumerStatefulWidget {
-  const SignUpScreen({super.key});
+  const SignUpScreen({super.key, this.returnTo});
+
+  final String? returnTo;
 
   @override
   ConsumerState<SignUpScreen> createState() => _SignUpScreenState();
@@ -82,8 +85,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       PasswordPolicy.isAcceptable(_password.text) &&
       _acceptedRequired;
 
-  void _goToSignIn() =>
-      context.canPop() ? context.pop() : context.go(AppRoutes.signIn);
+  void _goToSignIn() => context.canPop()
+      ? context.pop()
+      : context.go(AppRoutes.signInPathReturningTo(widget.returnTo));
 
   Future<void> _submit() async {
     setState(() => _triedToSubmit = true);
@@ -95,11 +99,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       _failure = null;
     });
 
+    final email = _email.text.trim();
     try {
       final outcome = await ref
           .read(authRepositoryProvider)
           .signUpWithEmail(
-            email: _email.text,
+            email: email,
             password: _password.text,
             displayName: _name.text,
             // Always personal. See the class doc for why the choice moved.
@@ -113,13 +118,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               marketing: false,
             ),
           );
-      if (!mounted) return;
+      // During a back transition the form is still mounted, but replacing
+      // the top route would now replace the screen the user returned to.
+      if (!mounted || !(ModalRoute.isCurrentOf(context) ?? false)) return;
       switch (outcome) {
         // Confirmation is off on this project: the account is live and the
         // session already exists, so sending them to a code screen would be
         // asking for a code nobody will send.
         case SignUpOutcome.signedIn:
-          context.go(AppRoutes.home);
+          context.go(safeReturnTarget(widget.returnTo));
         // Replaces rather than pushes: coming "back" to a filled-in sign-up
         // form after the account already exists only invites a second,
         // pointless attempt.
@@ -127,7 +134,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           context.pushReplacement(
             AppRoutes.verifyCodePath(
               channel: VerificationChannel.email.wireValue,
-              destination: _email.text.trim(),
+              destination: email,
+              returnTo: widget.returnTo,
             ),
           );
       }
@@ -165,7 +173,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       // screen. Someone who would rather not invent another password wants
       // that option at the moment they are being asked to invent one, not
       // only afterwards.
-      secondary: AlternativeSignIn(enabled: !_isSubmitting),
+      secondary: AlternativeSignIn(
+        enabled: !_isSubmitting,
+        returnTo: widget.returnTo,
+      ),
       // **No switch-flow line at the foot of this screen.** Sign-in has one
       // because sign-up is somewhere a person may not have realised they
       // needed to go. The reverse is not true: nobody arrives at the sign-up

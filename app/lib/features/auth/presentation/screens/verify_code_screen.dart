@@ -212,9 +212,13 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
           when widget.purpose == VerificationPurpose.passwordReset:
         context.go(AppRoutes.forgotPassword);
       case VerificationChannel.email:
-        context.go(AppRoutes.signUp);
+        context.go(
+          AppRoutes.authPath(AppRoutes.signUp, returnTo: widget.returnTo),
+        );
       case VerificationChannel.phone:
-        context.go(AppRoutes.phoneSignIn);
+        context.go(
+          AppRoutes.authPath(AppRoutes.phoneSignIn, returnTo: widget.returnTo),
+        );
     }
   }
 
@@ -231,6 +235,10 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
 
     final resetting = widget.purpose == VerificationPurpose.passwordReset;
 
+    void goToSignIn() => context.go(
+      AppRoutes.signInPathReturningTo(resetting ? null : widget.returnTo),
+    );
+
     return AuthShell(
       title: resetting
           ? 'Kodu girin'
@@ -246,13 +254,12 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
                       'hesabınız etkinleşir.'
                 : 'Size SMS ile altı haneli bir kod gönderdik.')
           : 'Kodun nereye gönderildiğini bu ekrandan okuyamıyoruz.',
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
+      onBack: () => context.canPop() ? context.pop() : goToSignIn(),
       children: [
         if (!hasDestination)
           PulseButton(
             label: 'Giriş ekranına dön',
-            onPressed: () => context.go(AppRoutes.signIn),
+            onPressed: goToSignIn,
           )
         else ...[
           Container(
@@ -368,13 +375,7 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
             PulseButton(
               label: 'Bağlantıya tıkladım, giriş yapayım',
               variant: PulseButtonVariant.quiet,
-              onPressed: _isVerifying
-                  ? null
-                  : () => context.go(
-                      widget.returnTo == null
-                          ? AppRoutes.signIn
-                          : AppRoutes.signInPathReturningTo(widget.returnTo!),
-                    ),
+              onPressed: _isVerifying ? null : goToSignIn,
             ),
           ],
         ],

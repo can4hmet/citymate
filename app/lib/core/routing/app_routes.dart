@@ -98,24 +98,39 @@ abstract final class AppRoutes {
     required String destination,
     String? purpose,
     String? returnTo,
-  }) {
-    final query = <String>[
-      '$channelParam=$channel',
-      '$destinationParam=${Uri.encodeQueryComponent(destination)}',
-      if (purpose != null) '$purposeParam=$purpose',
-      if (returnTo != null && returnTo.isNotEmpty)
-        '$returnToParam=${Uri.encodeQueryComponent(returnTo)}',
-    ];
-    return '$verifyCode?${query.join('&')}';
-  }
+  }) => authPath(
+    verifyCode,
+    returnTo: returnTo,
+    parameters: {
+      channelParam: channel,
+      destinationParam: destination,
+      purposeParam: ?purpose,
+    },
+  );
 
   /// The query parameter carrying "where the user was heading" through the
   /// sign-in detour. Named once here so the guard and the screens cannot
   /// drift apart on the spelling.
   static const String returnToParam = 'from';
 
-  static String signInPathReturningTo(String location) =>
-      '$signIn?$returnToParam=${Uri.encodeQueryComponent(location)}';
+  /// Keep the entire destination (including its own query and fragment)
+  /// as one value. It is validated by safeReturnTarget before navigation.
+  static String authPath(
+    String path, {
+    required String? returnTo,
+    Map<String, String> parameters = const {},
+  }) {
+    final query = {
+      ...parameters,
+      if (returnTo != null && returnTo.isNotEmpty) returnToParam: returnTo,
+    };
+    return query.isEmpty
+        ? path
+        : Uri(path: path, queryParameters: query).toString();
+  }
+
+  static String signInPathReturningTo(String? location) =>
+      authPath(signIn, returnTo: location);
 
   /// Screens a guest may not open. Everything not listed is public, which
   /// is the right default for this product: §1.11 says a visitor explores

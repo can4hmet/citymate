@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 16 Aralık 2026 · Misafirin kayıt sonrası başladığı ekrana dönmesi
+
+**Hedef ve hata** — [309863b](https://github.com/can4hmet/citymate/commit/309863b7a15ccd7d2ad94acac43f0bc28c6cf8dc) üzerinde Ayarlar’dan girişe, oradan kayda geçen misafir hem doğrudan kayıtta hem de e-posta kodunu girdikten sonra şehir seçimine gidiyordu. İki yol için de önce hatayı gösteren testler yazıldı. Kabul ölçütü, oturum açıldığında Ayarlar’da hesap adını görmek ve geri tuşuyla doldurulmuş forma dönmemekti.
+
+**Karar** — `app_routes.dart` ile `app_router.dart` dönüş adresini sorgusu ve sayfa içi bağlantısıyla birlikte taşıyor. Giriş, kayıt, şifremi unuttum ekranındaki kayıt önerisi, telefon ve kod ekranları aynı adresi kullanıyor. Uygulama dışı adresler, tekrar girişe yönlendiren adresler ve eksik hedefler mevcut `safeReturnTarget` kontrolüyle ana akışa dönüyor. Parola sıfırlama kodunun hedefi değişmedi. Doğrulamada isteğin gönderildiği e-posta kullanılıyor. Google ile girişte yönlendirme, oturumun açıldığı bilgisi geldiğinde yapılıyor. Yönlendirmeyi yalnızca ekranda kalan form yapıyor. Oturum kuralları, rızalar ve sunucu yapılandırması değişmedi. Uygulama kullanıcının kaldığı ekranı açıyor. Yorum gönderme veya rezervasyon yapma gibi işlemleri otomatik başlatmıyor.
+
+**Yerel doğrulama** — İki ayrı widget denemesinde (390 × 844) uygulamanın yönlendiricisi ve Supabase istemcisi yalıtılmış yerel sunucuyla çalıştı. [Açık temada](kanit/2026-12-16/kayit-kod.webp) yerel posta kutusundaki altı haneli kod forma girildi. [Koyu temada](kanit/2026-12-16/kayit-dogrudan.webp) e-posta onayı kapalıydı. İkisinde de Ayarlar açıldı ve geride form kalmadı. Her iki denemede de dört rıza kaydı gözlendi. Örnek hesaplar silindi. Kullanıcı, oturum, profil ve rıza tabloları başlangıçta ve sonda boştu.
+
+**Kontroller** — Uygulama ağacı `a189fae014de9798174fed2d909c9df2540bf99d`. `app/test/features/auth/auth_flow_test.dart` içinde geç gelen kayıt yanıtı, adres değişikliği, telefon, gecikmeli Google oturumu ve geçersiz hedefler de kapsandı. Bağımsız incelemede geri geçiş animasyonu sürerken geç gelen yanıtın tekrar kod ekranı açabildiği görüldü. Yeni test önce başarısız oldu, görünür rota kontrolüyle geçti. İlk bağımsız turda 61 test ve düzeltmeden sonra seçilen 19 test geçti. İki analiz uyarısı giderildi. İncelemede kayda engel bulgu kalmadı. Kilitli paket kurulumu, dokuz Dart dosyasında biçim kontrolü, son analiz ve tam paketteki 555 Flutter testi geçti (çıkış 0). Paket kilidi değişmedi. Yerel Graphify dizini yenilendi.
+
+**Sınırlar** — Google ve SMS akışları test sağlayıcısıyla sınandı. Dış posta teslimi, gerçek Google hesabı, operatör ve fiziksel cihaz sınanmadı. Üretimde işlem yapılmadı. Geri almak için bu değişikliğin commit’ini geri çevir.
+
+**Sıradaki tek iş** — [Şifre kurtarmada yönlendirme yarışını](proje-incelemesi.md#p2--şifre-kurtarmada-yönlendirme-yarışı-ihtimali) kök giriş rotası ile kurtarma bağlantısından başlatarak araştır. Kod kabulünden sonra yeni şifre ekranının atlanmadığını doğrula.
+
 ## 15 Aralık 2026 · Doğrulama e-postası yeniden gönderilemediğinde giriş
 
 **Başlangıç** — [da4f049](https://github.com/can4hmet/citymate/commit/da4f0491437b8bb5ccff5c02e537d8791a26268a) üzerinde onaysız hesapla girişte ikinci isteğin ağ ve istek sınırı hataları yakalanmadı. İki testte de beklenen uyarı yoktu. Başka bir testte gönderim beklerken e-posta alanı değiştiğinde kod ekranı yeni adresi gösterdi.

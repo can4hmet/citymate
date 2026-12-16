@@ -12,12 +12,17 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
+import 'package:citymate/features/auth/presentation/screens/phone_sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/verify_code_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +38,39 @@ const _unconfirmed = SeedAccount(
   displayName: 'Deniz',
   isConfirmed: false,
 );
+
+class _DelayedSignUp extends FakeAuthRepository {
+  final submitted = Completer<void>();
+
+  @override
+  Future<SignUpOutcome> signUpWithEmail({
+    required String email,
+    required String password,
+    required String displayName,
+    required AccountType accountType,
+    required ConsentDecisions consents,
+  }) async {
+    await submitted.future;
+    return super.signUpWithEmail(
+      email: email,
+      password: password,
+      displayName: displayName,
+      accountType: accountType,
+      consents: consents,
+    );
+  }
+}
+
+class _BrowserSignIn extends FakeAuthRepository {
+  bool launched = false;
+
+  @override
+  Future<void> signInWithGoogle() async {
+    launched = true;
+  }
+
+  Future<void> completeSignIn() => super.signInWithGoogle();
+}
 
 class _DelayedResend extends FakeAuthRepository {
   _DelayedResend() : super(seed: const [_unconfirmed]);
@@ -271,6 +309,26 @@ void main() {
     expect(wrongPassword, unknownAddress);
   });
 
+  Future<void> submitRegistration(
+    WidgetTester tester, {
+    bool waitForResult = true,
+  }) async {
+    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
+    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
+    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
+    await tester.pump();
+    await tester.tap(find.byType(MarkCheckbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
+    await tester.pump();
+    if (waitForResult) await tester.pumpAndSettle();
+  }
+
+  Future<void> openPath(WidgetTester tester, String path) async {
+    tester.element(find.byType(Navigator)).go(path);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('sign-up refuses to submit without the mandatory consent, and '
       'says so', (tester) async {
     await pumpApp(tester);
@@ -300,15 +358,7 @@ void main() {
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
-    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
-    await tester.pump();
-    await tester.tap(find.byType(MarkCheckbox).first);
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
-    await tester.pumpAndSettle();
+    await submitRegistration(tester);
 
     expect(find.text('E-postanızı doğrulayın'), findsOneWidget);
     expect(find.text('mehmet@example.com'), findsOneWidget);
@@ -389,6 +439,26 @@ void main() {
       findsOneWidget,
     );
     expect(auth.sentCodes, isEmpty, reason: 'nothing to send, nothing sent');
+
+    await tester.tap(find.text('Bu adresle kayıt olun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pumpAndSettle();
+    final login = tester.widget<SignInScreen>(find.byType(SignInScreen));
+    expect(login.returnTo, AppRoutes.settings);
+    await tester.tap(find.text('Şifremi unuttum'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'kimse@example.com');
+    await tester.pump();
+    await tester.tap(find.text('Sıfırlama kodu gönder'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bu adresle kayıt olun'));
+    await tester.pumpAndSettle();
+    await submitRegistration(tester);
+    final verify = tester.widget<VerifyCodeScreen>(
+      find.byType(VerifyCodeScreen),
+    );
+    expect(verify.returnTo, AppRoutes.settings);
   });
 
   testWidgets('a registered address gets a code and no verdict about '
@@ -442,7 +512,7 @@ void main() {
     expect(await auth.marketingConsentGranted(), isFalse);
   });
 
-  testWidgets('the emailed code finishes sign-up and lands in the app', (
+  testWidgets('the emailed code finishes sign-up and returns to Settings', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -450,14 +520,7 @@ void main() {
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
-    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
-    await tester.pump();
-    await tester.tap(find.byType(MarkCheckbox).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
-    await tester.pumpAndSettle();
+    await submitRegistration(tester);
 
     // A wrong code is refused and the field is cleared, so the next
     // attempt starts empty rather than asking the user to delete six
@@ -475,12 +538,13 @@ void main() {
 
     // Verified *and* signed in: the code is the confirmation, so there is
     // nothing left to do on a sign-in form.
-    expect(find.byType(CityCanvasScreen), findsOneWidget);
+    expect(find.text('Ayarlar'), findsWidgets);
+    expect(find.text('Mehmet Öztürk'), findsOneWidget);
     expect(auth.currentState.isAuthenticated, isTrue);
   });
 
-  testWidgets('with confirmation switched off, sign-up lands in the app and '
-      'never shows the code screen', (tester) async {
+  testWidgets('with confirmation switched off, sign-up returns to Settings '
+      'without a code screen', (tester) async {
     await pumpApp(tester);
     // What the project looks like while it has no mail sender of its own:
     // Authentication → Providers → Email → Confirm email, off.
@@ -490,17 +554,11 @@ void main() {
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
-    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
-    await tester.pump();
-    await tester.tap(find.byType(MarkCheckbox).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
-    await tester.pumpAndSettle();
+    await submitRegistration(tester);
 
     expect(find.text('E-postanızı doğrulayın'), findsNothing);
-    expect(find.byType(CityCanvasScreen), findsOneWidget);
+    expect(find.text('Ayarlar'), findsWidgets);
+    expect(find.text('Mehmet Öztürk'), findsOneWidget);
     expect(auth.currentState.isAuthenticated, isTrue);
     expect(
       auth.sentCodes,
@@ -516,6 +574,163 @@ void main() {
     );
   });
 
+  final settingsTarget = Uri(
+    path: AppRoutes.settings,
+    queryParameters: {'q': 'Mersin & Tarsus', 'k': 'a+b'},
+    fragment: 'şehir seçimi',
+  ).toString();
+
+  testWidgets('registration target survives nested query, fragment and edits '
+      'during submission', (tester) async {
+    final repository = _DelayedSignUp();
+    await pumpApp(tester, repository: repository);
+    await openPath(tester, AppRoutes.signInPathReturningTo(settingsTarget));
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+    await submitRegistration(tester, waitForResult: false);
+    await tester.enterText(find.byType(TextField).at(1), 'other@example.com');
+    repository.submitted.complete();
+    await tester.pumpAndSettle();
+    final verify = tester.widget<VerifyCodeScreen>(
+      find.byType(VerifyCodeScreen),
+    );
+    expect(verify.destination, 'mehmet@example.com');
+    expect(verify.returnTo, settingsTarget);
+    await tester.enterText(
+      find.byType(TextField).first,
+      FakeAuthRepository.validCode,
+    );
+    await tester.pumpAndSettle();
+    final settings = tester.element(find.byType(SettingsScreen));
+    expect(GoRouterState.of(settings).uri.toString(), settingsTarget);
+  });
+
+  testWidgets('a late registration response cannot replace sign-in after '
+      'the user goes back', (tester) async {
+    final repository = _DelayedSignUp();
+    await pumpApp(tester, repository: repository);
+    await openAccountDoor(tester);
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+    await submitRegistration(tester, waitForResult: false);
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pump();
+    repository.submitted.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(VerifyCodeScreen), findsNothing);
+    final login = tester.widget<SignInScreen>(find.byType(SignInScreen));
+    expect(login.returnTo, AppRoutes.settings);
+  });
+
+  for (final target in [
+    null,
+    'https://example.com/bad',
+    '//example.com/bad',
+    '/kayit?from=%2F',
+  ]) {
+    testWidgets('registration target falls back to home for $target', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      auth.requiresEmailConfirmation = false;
+      await openPath(
+        tester,
+        target == null
+            ? AppRoutes.signUp
+            : '/kayit?from=${Uri.encodeQueryComponent(target)}',
+      );
+      await submitRegistration(tester);
+      expect(auth.currentState.isAuthenticated, isTrue);
+      expect(find.byType(CityCanvasScreen), findsOneWidget);
+    });
+  }
+
+  testWidgets('registration target survives a direct link, changing email '
+      'and switching to sign-in', (tester) async {
+    await pumpApp(tester);
+    await openPath(
+      tester,
+      '/kayit?from=${Uri.encodeQueryComponent(settingsTarget)}',
+    );
+    await submitRegistration(tester);
+    await tester.tap(find.text('Değiştir'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignUpScreen), findsOneWidget);
+    await tester.tap(find.text('Giriş yap'));
+    await tester.pumpAndSettle();
+    final login = tester.widget<SignInScreen>(find.byType(SignInScreen));
+    expect(login.returnTo, settingsTarget);
+  });
+
+  testWidgets('registration target survives missing address and verification '
+      'back without a stack', (tester) async {
+    await pumpApp(tester);
+    for (final label in ['Giriş ekranına dön', 'Geri']) {
+      await openPath(
+        tester,
+        AppRoutes.verifyCodePath(
+          channel: 'eposta',
+          destination: '',
+          returnTo: settingsTarget,
+        ),
+      );
+      await tester.tap(
+        label == 'Geri' ? find.bySemanticsLabel(label) : find.text(label),
+      );
+      await tester.pumpAndSettle();
+      final login = tester.widget<SignInScreen>(find.byType(SignInScreen));
+      expect(login.returnTo, settingsTarget);
+    }
+  });
+
+  testWidgets('registration target follows phone sign-up, change number and '
+      'returning to email', (tester) async {
+    await pumpApp(tester);
+    await openAccountDoor(tester);
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Telefon ile giriş yapın'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '0555 111 22 33');
+    await tester.tap(find.byType(MarkCheckbox).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PulseButton, 'Kod gönderin'));
+    await tester.pumpAndSettle();
+    final verify = tester.widget<VerifyCodeScreen>(
+      find.byType(VerifyCodeScreen),
+    );
+    expect(verify.returnTo, AppRoutes.settings);
+    await tester.tap(find.text('Değiştir'));
+    await tester.pumpAndSettle();
+    final phone = tester.widget<PhoneSignInScreen>(
+      find.byType(PhoneSignInScreen),
+    );
+    expect(phone.returnTo, AppRoutes.settings);
+    await tester.tap(find.text('E-posta ile devam edin'));
+    await tester.pumpAndSettle();
+    final login = tester.widget<SignInScreen>(find.byType(SignInScreen));
+    expect(login.returnTo, AppRoutes.settings);
+  });
+
+  testWidgets('registration target survives Google session arrival', (
+    tester,
+  ) async {
+    final browser = _BrowserSignIn()..googleEnabled = true;
+    await pumpApp(tester, repository: browser);
+    await openAccountDoor(tester);
+    await tester.tap(find.text('Kayıt olun'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Google ile giriş yapın'));
+    await tester.pumpAndSettle();
+    expect(browser.launched, isTrue);
+    expect(find.byType(SignUpScreen), findsOneWidget);
+    await browser.completeSignIn();
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('Google Kullanıcısı'), findsOneWidget);
+  });
+
   testWidgets('signing in with an unconfirmed address goes straight to the '
       'code screen instead of an error', (tester) async {
     await pumpApp(tester);
@@ -523,14 +738,7 @@ void main() {
     await tester.tap(find.text('Kayıt olun'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(0), 'Mehmet Öztürk');
-    await tester.enterText(find.byType(TextField).at(1), 'mehmet@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'CokGuclu2026');
-    await tester.pump();
-    await tester.tap(find.byType(MarkCheckbox).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PulseButton, 'Hesap oluşturun'));
-    await tester.pumpAndSettle();
+    await submitRegistration(tester);
 
     // Leave without verifying — the back arrow is the way out, and
     // pushReplacement means it lands on sign-in rather than on a sign-up

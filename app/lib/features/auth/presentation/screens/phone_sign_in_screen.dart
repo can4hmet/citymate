@@ -102,8 +102,9 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
       subtitle:
           'Numaranıza altı haneli bir kod göndereceğiz. Hesabınız yoksa '
           'kod doğrulandığında oluşturulur.',
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
+      onBack: () => context.canPop()
+          ? context.pop()
+          : context.go(AppRoutes.signInPathReturningTo(widget.returnTo)),
       children: [
         if (failure != null) ...[
           FlashNotice(message: authFailureMessage(failure)),
@@ -183,7 +184,9 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
               ? null
               : () => context.canPop()
                     ? context.pop()
-                    : context.go(AppRoutes.signIn),
+                    : context.go(
+                        AppRoutes.signInPathReturningTo(widget.returnTo),
+                      ),
         ),
       ],
     );

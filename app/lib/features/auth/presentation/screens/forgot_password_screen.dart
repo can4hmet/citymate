@@ -26,7 +26,9 @@ import 'package:go_router/go_router.dart';
 /// account-enumeration endpoint, and this is the most commonly missed
 /// place to leak it (§1.11).
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.returnTo});
+
+  final String? returnTo;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -108,8 +110,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 'geçerlidir.'
           : 'E-posta adresinizi girin, şifrenizi sıfırlamanız için bir kod '
                 'gönderelim.',
-      onBack: () =>
-          context.canPop() ? context.pop() : context.go(AppRoutes.signIn),
+      onBack: () => context.canPop()
+          ? context.pop()
+          : context.go(AppRoutes.signInPathReturningTo(widget.returnTo)),
       children: [
         if (failure != null) ...[
           FlashNotice(message: authFailureMessage(failure)),
@@ -166,7 +169,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           PulseButton(
             label: 'Giriş ekranına dön',
             variant: PulseButtonVariant.quiet,
-            onPressed: () => context.go(AppRoutes.signIn),
+            onPressed: () =>
+                context.go(AppRoutes.signInPathReturningTo(widget.returnTo)),
           ),
         ] else ...[
           NeonField(
@@ -186,7 +190,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
             PulseButton(
               label: 'Bu adresle kayıt olun',
               trailingIcon: AppIcons.proceed,
-              onPressed: () => context.push(AppRoutes.signUp),
+              onPressed: () => context.pushReplacement(
+                AppRoutes.authPath(AppRoutes.signUp, returnTo: widget.returnTo),
+              ),
             ),
             const SizedBox(height: AppSpacing.space2),
           ],

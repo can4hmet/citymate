@@ -177,7 +177,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => buildAppTransitionPage(
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
-          child: const SignUpScreen(),
+          child: SignUpScreen(
+            returnTo: state.uri.queryParameters[AppRoutes.returnToParam],
+          ),
         ),
       ),
       GoRoute(
@@ -221,7 +223,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => buildAppTransitionPage(
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
-          child: const ForgotPasswordScreen(),
+          child: ForgotPasswordScreen(
+            returnTo: state.uri.queryParameters[AppRoutes.returnToParam],
+          ),
         ),
       ),
       GoRoute(

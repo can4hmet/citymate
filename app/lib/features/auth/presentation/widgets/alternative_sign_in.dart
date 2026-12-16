@@ -1,4 +1,5 @@
 import 'package:citymate/core/routing/app_routes.dart';
+import 'package:citymate/core/routing/auth_redirect.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/controls/provider_tile.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
@@ -30,7 +31,7 @@ class AlternativeSignIn extends ConsumerStatefulWidget {
 
   final bool enabled;
 
-  /// Carried through the phone flow so a guest stopped mid-action lands
+  /// Carried through phone and Google sign-in so a guest stopped mid-action lands
   /// back where they were.
   final String? returnTo;
 
@@ -40,9 +41,21 @@ class AlternativeSignIn extends ConsumerStatefulWidget {
 
 class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
   _Method? _busyWith;
+  bool _awaitingGoogle = false;
 
   @override
   Widget build(BuildContext context) {
+    // The browser can return after the launch future completes. A pushed
+    // form is invisible to the router's redirect, and another form may
+    // still be mounted underneath it. Only the visible one can navigate.
+    ref.listen(authControllerProvider, (_, next) {
+      if (!_awaitingGoogle || !next.isAuthenticated) return;
+      _awaitingGoogle = false;
+      if (widget.enabled && (ModalRoute.isCurrentOf(context) ?? false)) {
+        context.go(safeReturnTarget(widget.returnTo));
+      }
+    });
+
     final enabled = widget.enabled && _busyWith == null;
 
     return Column(
@@ -114,11 +127,9 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
   Future<void> _start(_Method method) async {
     switch (method) {
       case _Method.phone:
-        final path = widget.returnTo == null
-            ? AppRoutes.phoneSignIn
-            : '${AppRoutes.phoneSignIn}?${AppRoutes.returnToParam}='
-                  '${Uri.encodeQueryComponent(widget.returnTo!)}';
-        await context.push(path);
+        await context.push(
+          AppRoutes.authPath(AppRoutes.phoneSignIn, returnTo: widget.returnTo),
+        );
       case _Method.google:
         await _signInWithGoogle();
       case _Method.apple:
@@ -133,12 +144,11 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
 
   Future<void> _signInWithGoogle() async {
     setState(() => _busyWith = _Method.google);
+    _awaitingGoogle = true;
     try {
       await ref.read(authRepositoryProvider).signInWithGoogle();
-      // Nothing else to do on success: the session arrives on the auth
-      // state stream once the browser hands the callback back, and the
-      // route guard moves the user on.
     } on AuthFailure catch (failure) {
+      _awaitingGoogle = false;
       if (!mounted) return;
       _say(authFailureMessage(failure));
     } finally {
