@@ -43,6 +43,8 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
   /// skeletoned rather than shown off: showing "off" before the answer
   /// arrives states something about the account that may not be true.
   bool? _granted;
+  late bool _saved;
+  int _latestDecision = 0;
 
   /// Set when the read itself failed. A switch that cannot be trusted must
   /// not be operable, so the row says so and offers to try again.
@@ -60,17 +62,14 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
       final granted = await ref
           .read(authRepositoryProvider)
           .marketingConsentGranted();
-      if (mounted) setState(() => _granted = granted);
+      if (mounted) setState(() => _granted = _saved = granted);
     } on Object {
       if (mounted) setState(() => _unreadable = true);
     }
   }
 
   Future<void> _set(bool granted) async {
-    final previous = _granted;
-    // Moves immediately and rolls back if the write fails: a switch that
-    // waits for a round trip before moving feels broken on a slow network,
-    // and this one has nothing dangerous behind it.
+    final decision = ++_latestDecision;
     setState(() => _granted = granted);
 
     try {
@@ -80,14 +79,17 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
             granted: granted,
             documentVersion: LegalDocuments.currentVersion,
           );
-    } on AuthFailure catch (failure) {
-      if (!mounted) return;
-      setState(() => _granted = previous);
-      _complain(authFailureMessage(failure));
-    } on Object {
-      if (!mounted) return;
-      setState(() => _granted = previous);
-      _complain('Tercihiniz kaydedilemedi. Lütfen tekrar deneyin.');
+      // Writes finish in tap order. Only a confirmed decision is a safe
+      // fallback if the latest save fails.
+      _saved = granted;
+    } on Object catch (error) {
+      if (!mounted || decision != _latestDecision) return;
+      setState(() => _granted = _saved);
+      _complain(
+        error is AuthFailure
+            ? authFailureMessage(error)
+            : 'Tercihiniz kaydedilemedi. Lütfen tekrar deneyin.',
+      );
     }
   }
 
@@ -103,9 +105,17 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
     final loading = _granted == null && !_unreadable;
 
     return Semantics(
-      toggled: _granted ?? false,
-      enabled: !loading && !_unreadable,
-      label: 'Kampanya ve duyuru bildirimleri',
+      toggled: _granted,
+      enabled: !loading,
+      button: _unreadable,
+      label: _unreadable
+          ? 'Kampanya ve duyuru bildirimleri. Tercihiniz okunamadı. Tekrar dene'
+          : 'Kampanya ve duyuru bildirimleri',
+      onTap: switch (_granted) {
+        null when _unreadable => _load,
+        null => null,
+        final granted => () => _set(!granted),
+      },
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: 64),

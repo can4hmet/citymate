@@ -14,12 +14,21 @@ if [[ ! -e supabase ]]; then
   supabase init
   # CLI 3.6.0 uses JSONC. Only enable email confirmation, not SMS.
   sed -i '/^    "email": {/,/^    },/s/"enable_confirmations": false/"enable_confirmations": true/; s/"email_sent": 2,/"email_sent": 20,/' supabase/config.jsonc
-  cp -R "$root/supabase/migrations" supabase/
 fi
 grep -q '"project_id": "cm-local"' supabase/config.jsonc
 sed -n '/^    "email": {/,/^    },/p' supabase/config.jsonc | grep -q '"enable_confirmations": true'
+# An existing disposable stack can lag behind the repo. Add missing
+# versions only. Leave any local edits in place and fail on drift.
+mkdir -p supabase/migrations
+for migration in "$root"/supabase/migrations/*.sql; do
+  target="supabase/migrations/${migration##*/}"
+  [[ -e "$target" ]] || cp "$migration" "$target"
+done
 diff -qr "$root/supabase/migrations" supabase/migrations
 # The CLI prints keys on success. Keep its status output private.
 python3 "$root/tools/cloud/start_native.py"
+# CLI 3.6 targets the local stack by default. A restored volume can still
+# contain the previous schema even after copying the new migration files.
+supabase migration up
 supabase db lint --schema public --fail-on warning
 python3 "$root/tools/cloud/check_local.py"

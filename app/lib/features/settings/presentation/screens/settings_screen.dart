@@ -74,7 +74,7 @@ class SettingsScreen extends ConsumerWidget {
                   const _Gap(),
                   const _PrivacyGroup(),
                   const _Gap(),
-                  const _NotificationsGroup(),
+                  _NotificationsGroup(key: ValueKey(user?.id)),
                   const _Gap(),
                   const _AppearanceGroup(),
                   const _Gap(),
@@ -634,7 +634,7 @@ class _PrivacyGroup extends StatelessWidget {
 }
 
 class _NotificationsGroup extends StatelessWidget {
-  const _NotificationsGroup();
+  const _NotificationsGroup({super.key});
 
   @override
   Widget build(BuildContext context) {

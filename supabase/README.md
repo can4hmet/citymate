@@ -1,8 +1,7 @@
 # Supabase Backend
 
-Kimlik doğrulama akışının sunucu tarafı burada. Şu an tek bir migration
-var ve auth için gereken her şeyi kuruyor; şehir, işletme, yorum ve
-randevu tabloları kendi artımlarında gelecek.
+Kimlik doğrulama, profil ve onay kayıtları için veritabanı değişiklikleri
+`migrations/` altında tarih sırasıyla uygulanır.
 
 ## Şu an ne var
 
@@ -11,18 +10,19 @@ randevu tabloları kendi artımlarında gelecek.
 | Nesne | Ne yapıyor |
 |---|---|
 | `public.profiles` | Her `auth.users` satırına bir profil. Ad ve hesap türü (`user` / `business`) burada; kimlik `auth.users`'ı referans alır, kendi anahtarını üretmez. |
-| `public.user_consents` | **Eklemeli (append-only) rıza defteri.** Onay geri çekmek satırı silmez, `granted = false` olan yeni satır yazar. Güncel durum = (kullanıcı, tür) başına en yeni satır. |
-| `handle_new_user()` + `on_auth_user_created` | Kayıt anında profili ve zorunlu rızaları (`terms`, `privacy`, `kvkk_notice`) yazar. İstemci yazamaz: adres onaylanmadan oturum yoktur. |
+| `public.user_consents` | **Eklemeli (append-only) rıza defteri.** Onay geri çekmek satırı silmez, `granted = false` olan yeni satır yazar. Güncel karar, kullanıcı ve tür için sunucunun en büyük `id` değerini verdiği satırdır. |
+| `handle_new_user()` + `on_auth_user_created` | Kayıt anında profili, zorunlu belgelerin kayıtlarını ve ilk pazarlama tercihini yazar. Tetikleyicinin oluşturduğu kayıtlar tek başına kullanıcının belgeleri kabul ettiğini kanıtlamaz. |
 | `set_updated_at()` | `profiles.updated_at` tetikleyicisi. |
-| RLS politikaları | Her iki tabloda `enable` + `force`. Kullanıcı yalnızca kendi satırını görür ve yalnızca kendi rızasını ekleyebilir. |
+| RLS politikaları | Her iki tabloda `enable` + `force`. Kullanıcı yalnızca kendi kayıtlarını görür. İstemciye açık ekleme izni aşağıdaki son migration ile pazarlama tercihiyle sınırlandırıldı. |
 | Grant'ler | `profiles` üzerinde yalnızca `display_name` güncellenebilir — RLS tek başına kullanıcının kendi `account_type`'ını `business` yapıp §6'daki doğrulamayı atlamasına izin verirdi. `user_consents` üzerinde `update`/`delete` hiç verilmez; defteri eklemeli yapan budur. |
 
-Rıza türleri: `terms`, `privacy`, `kvkk_notice` (zorunlu), `marketing`,
-`analytics`, `location_personalisation` (isteğe bağlı, her biri ayrı ayrı
-geri çekilebilir — §12).
+Kayıtta zorunlu belgeler `terms`, `privacy` ve `kvkk_notice` olarak tutulur.
+Uygulamada kullanıcının değiştirebildiği tek isteğe bağlı tercih `marketing`.
+Şemada tanımlı `analytics` ve `location_personalisation` için henüz bir
+izin ekranı veya doğrudan yazma yetkisi yok.
 
-`marketing` rızası kayıt formunda **sorulmaz**; Hesabım ekranındaki
-anahtardan verilir ve geri alınır, her karar deftere yeni satır olarak
+Pazarlama izni kayıt formunda sorulmaz. Ayarlar ekranındaki anahtardan
+verilir ve geri alınır. Her karar deftere yeni satır olarak
 yazılır (bkz. `app/lib/features/auth/presentation/widgets/marketing_consent_row.dart`).
 
 `migrations/20260817104029_account_deletion.sql`
@@ -55,29 +55,50 @@ ekranı çağırır. Toplu taramaya karşı duran şey Supabase API ağ geçidin
 hız sınırı; yetersiz kalırsa doğru çözüm fonksiyonu yumuşatmak değil,
 kaldırmaktır.
 
-## Migration'ı uygulamak
+### Pazarlama tercihi ve kayıt sırası
 
-Supabase CLI ile:
+[`20261216130128_restrict_consent_writes.sql`](migrations/20261216130128_restrict_consent_writes.sql)
+istemcinin yazabileceği alanları ve karar türünü sınırlar.
+
+- Oturum açmış kullanıcı yalnızca kendi `marketing` kararını ekleyebilir. İstek
+  `user_id`, `consent_type`, `granted` ve boş olmayan `document_version` içerir.
+  Kayıt tetikleyicisinin yetkileri korunur. Diğer isteğe bağlı türler için
+  istemciden yazma izni verilmeden önce ilgili onay akışı ayrıca doğrulanmalı.
+- `recorded_at` için PostgreSQL’in `now()` varsayılanı kullanılır. `id` değerini
+  sunucu üretir. İstemci bu iki değeri veremez ve numara dizisini değiştiremez.
+- Uygulama kullanıcı ve türle filtreler, `ORDER BY id DESC LIMIT 1` ile okur.
+  Ölçüt, sunucunun numara verme sırasıdır. Eşzamanlı işlemler farklı sırada
+  tamamlanabilir. Aynı zaman damgası ve eskiden girilmiş ileri tarihler bu
+  sıralamayı etkilemez. Önceki kayıtlar değiştirilmez.
+- Eski uygulamalar için tarih indeksi korunur. Tarihe göre okuyan eski
+  sürümler geçmişte ileri tarih atılmış bir kararı hâlâ güncel sayabilir.
+  Düzeltmenin tamamı için hem migration hem güncel uygulama gerekir.
+
+### Yerel doğrulama
+
+CityMate bulut ortamında depo kökünden `tools/cloud/start-local.sh` çalıştırılır.
+Bu komut yalnızca `/workspace/cm-local` test ortamını kullanır. Eksik migration
+dosyalarını ekler ve yerel kopyası değişmiş dosya varsa durur. İki örnek
+hesapla kayıt, e-posta doğrulama, izin verme ve geri çekme, hesabın kendi
+satırlarına erişimi, yasak yazma işlemleri ve hesap silme sınanır. Test
+başında kullanıcı, oturum, profil ve onay tablolarının boş olması beklenir.
+
+## Şemayı güncellemek
+
+Başlatılmış yerel test ortamında Supabase CLI 3.6.0 ile önce geçmişi
+kontrol et. Yalnızca eksik sürümleri dosya sırasıyla uygula.
 
 ```bash
-supabase link --project-ref <proje-ref>
-supabase db push
+supabase migration list
+supabase migration up
+supabase db lint --schema public --fail-on warning
 ```
 
-CLI kurulu değilse dosyanın içeriği Supabase Studio → SQL Editor'e
-yapıştırılıp çalıştırılabilir. Migration baştan sona **idempotent**:
-ikinci kez çalıştırmak hata vermez, bir şeyi bozmaz.
-
-> Bu idempotentlik bir kez işe yaradı: şema ilk kez SQL Editor'den elle
-> çalıştırılmıştı, dolayısıyla Supabase'in migration defteri boştu ve
-> ileride `db push` dosyayı yeniden çalıştıracaktı. Aynı dosya deftere
-> kaydedilerek yeniden uygulandı; hiçbir şey bozulmadı çünkü her ifade
-> `if not exists` / `create or replace` ile yazılmıştı. Yerel dosya adı da
-> kaydedilen sürümle (`20260816171932`) hizalandı.
-
-`config.toml` bilinçli olarak yok. `supabase init` gerçek CLI ile
-çalıştırıldığında üretilecek; elle yazılmış bir kopya CLI sürümüyle
-uyuşmama riski taşır.
+Eski dosyaları SQL Editor üzerinden tek başına tekrar çalıştırma.
+Örneğin `20260816171932_auth_foundation.sql`, sonradan daraltılan
+`INSERT` yetkisini ve eski satır politikasını geri getirir. Uygulanan
+sürümlerle dosyalar uyuşmuyorsa önce farkı incele. Düzeltmeleri yeni
+bir migration ile yap. Üretim değişiklikleri ayrı onay gerektirir.
 
 ## Bağlantı
 
@@ -87,18 +108,16 @@ Anahtarlar koda gömülmez (§1.8).
 
 ## Açık güvenlik uyarısı
 
-Supabase'in kendi güvenlik denetimi (`get_advisors`) tek bir uyarı
-veriyor:
+Önceki Supabase denetiminde aşağıdaki uyarı kaydedildi. Yerel testler
+üretimdeki güncel Auth ayarlarını doğrulamaz.
 
 **Leaked Password Protection Disabled** — Supabase Auth, girilen şifreyi
 HaveIBeenPwned veritabanına karşı kontrol edip sızmış şifrelerin
-kullanılmasını engelleyebiliyor; şu an kapalı. §1.8'in "güçlü şifre
+kullanılmasını engelleyebiliyor. §1.8'in "güçlü şifre
 politikası" maddesi tam olarak bunu kapsıyor.
 
 Açmak için: **Authentication → Sign In / Providers → Email → Prevent use
 of leaked passwords**. Panelden yapılır, kodla açılamaz.
-
-Performans denetimi temiz.
 
 ## Sırada ne var
 

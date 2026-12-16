@@ -49,6 +49,7 @@ class SupabaseAuthRepository implements AuthRepository {
   final void Function()? _onLinkFailure;
   late final StreamSubscription<Uri>? _links;
   bool _changingSession = false;
+  Future<void> _consentWrites = Future<void>.value();
   final _controller = StreamController<AuthState>.broadcast();
   late final StreamSubscription<sb.AuthState> _subscription;
 
@@ -410,16 +411,18 @@ class SupabaseAuthRepository implements AuthRepository {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) return false;
 
-    // The newest row wins: the table is a ledger, so "granted" is whatever
-    // the latest decision said. RLS already restricts this to the caller's
-    // own rows; the explicit user_id filter is what lets the query use the
-    // (user_id, consent_type, recorded_at desc) index instead of scanning.
+    // A reopened settings screen must see decisions still being saved.
+    await _consentWrites;
+    if (_client.auth.currentUser?.id != userId) return false;
+
+    // Legacy timestamps can tie or be in the future. The server-generated
+    // identity keeps a later withdrawal ahead of an earlier grant.
     final row = await _client
         .from('user_consents')
         .select('granted')
         .eq('user_id', userId)
         .eq('consent_type', 'marketing')
-        .order('recorded_at', ascending: false)
+        .order('id', ascending: false)
         .limit(1)
         .maybeSingle();
 
@@ -430,20 +433,25 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<void> setMarketingConsent({
     required bool granted,
     required String documentVersion,
-  }) => _guard(() async {
+  }) {
     final userId = _client.auth.currentUser?.id;
-    // Not an assertion: a session can expire between the screen opening
-    // and the switch being flipped, and the honest answer then is the same
-    // failure every other expired call produces.
-    if (userId == null) throw const AuthFailure.invalidCredentials();
-
-    await _client.from('user_consents').insert({
-      'user_id': userId,
-      'consent_type': 'marketing',
-      'granted': granted,
-      'document_version': documentVersion,
+    final previous = _consentWrites;
+    final write = _guard(() async {
+      await previous;
+      if (userId == null || _client.auth.currentUser?.id != userId) {
+        throw const AuthFailure.invalidCredentials();
+      }
+      await _client.from('user_consents').insert({
+        'user_id': userId,
+        'consent_type': 'marketing',
+        'granted': granted,
+        'document_version': documentVersion,
+      });
     });
-  });
+    // Report a failure to its caller without blocking a later withdrawal.
+    _consentWrites = write.onError<AuthFailure>((_, _) {});
+    return write;
+  }
 
   @override
   Future<void> resolveStoredSession() async {

@@ -1,5 +1,25 @@
 # Çalışma durumu
 
+## 16 Aralık 2026 · Pazarlama izninde güncel karar ve sunucu zamanı
+
+**Hedef ve hata** — [5e7ccec](https://github.com/can4hmet/citymate/commit/5e7cceca5d8c18989c6d854ff4e26748c93b860f) üzerinde yalıtılmış Supabase’de normal kullanıcı kendi onayına 2099 tarihini verebildi. Ardından izni geri çektiğinde Flutter hâlâ açık gösterdi. İkinci hesapta eşit zaman damgalarıyla aynı hata görüldü. Ayrıca hızlı dokunuşları iki hesapta 8 ve 9 istekle tekrarlayınca her ikisinde sunucuya ulaşma sırası bozuldu.
+
+**Sunucu** — [Yeni migration](../supabase/migrations/20261216130128_restrict_consent_writes.sql) doğrudan yazmayı kullanıcının kendi pazarlama tercihiyle sınırlar. İstemci yalnızca kullanıcı, tür, karar ve boş olmayan belge sürümünü gönderebilir. Sunucu zamanı ve sıra numarasını belirler. Eski kayıtlar ve kayıt tetikleyicisi korunur. `tools/cloud/start-local.sh` eksik sürümleri yerel ortama sırayla uygular. Eski temel SQL dosyasını tekrar çalıştırmak genel yazma iznini geri açar. [Kurulum talimatı](../supabase/README.md#şemayı-güncellemek) düzeltildi.
+
+**Uygulama** — `SupabaseAuthRepository` güncel kararı kullanıcı ve tür için en büyük `id` ile okur. Yazımlar dokunma sırasıyla gönderilir. Yeni okuma önceki yazımları bekler. Hesap değişirse Ayarlar yeni tercihi yükler, önceki hesabın bekleyen kararı yeni hesaba yazılamaz. `MarketingConsentRow` beklerken de kullanılabilir. İlk hatanın son tercihi geçersiz kılması önlendi. Son yazım başarısız olursa anahtar son doğrulanmış duruma döner ve hata gösterir. Ekran okuyucuyla değiştirme ve yeniden deneme eylemleri bağlandı.
+
+**Yerel kanıt** — İki geçmişi de değiştirmeden yükseltme yapıldı. Flutter önceki iki geri çekmeyi doğru okudu, yeni izin verme ve geri çekme geçti. Tek işlemde aynı zaman damgasını alan 1.024 kararda son geri çekme doğru okundu. Seçici sorgu yeni dizini ek sıralama olmadan kullandı. Hızlı dokunma denemesinde iki hesabın 17 kararı doğru sırada kaydedildi. Kaydetme biter bitmez hem Flutter hem REST son tercihi doğru okudu.
+
+**Yetki kontrolleri** — `tools/cloud/check_local.py` iki hesapla kayıt, Mailpit e-posta doğrulaması, giriş, satır ayrımı, izin geçmişi ve silmeyi sınadı. Anonim yazma, başka hesaba yazma, tarih veya numara verme, boş sürüm, diğer beş tür, güncelleme ve silme reddedildi. Yerel şema denetimi ve Supabase advisors temiz. Son kullanıcı, oturum, profil ve onay sayıları 0/0/0/0. Her iki yerel ortam durduruldu.
+
+**Doğrulama** — Uygulama ağacı `e042e9c814fce6b36a90bf109519fa9ff5d47533`. Kilitli kurulum, altı Dart dosyasının biçim kontrolü, analiz, 56 odak testi ve 592 testlik Flutter paketi geçti (çıkış 0). Paket kilidi değişmedi. Ek widget denemesinde ağ hatası ve ekran okuyucuyla tekrar deneme 320 × 640 boyutunda, %180 yazı ölçeği ve azaltılmış hareketle iki temada da geçti. Bağımsız inceleme zorunlu satır güvenliğini, sütun ve dizi yetkilerini, kayıt tetikleyicisini doğruladı. İstek sırası ve eski SQL talimatı bulguları düzeltildi. Son bağımsız analiz temiz, 13 odak testi geçti. Kritik veya yüksek bulgu kalmadı. Yerel Graphify dizini güncellendi.
+
+**Sınırlar** — Bekleyen yazımlar bellekte. Uygulama kapanırsa veya hesap değişirse henüz gönderilmemiş bir geri çekme kaybolabilir. Birden çok cihazda ölçüt sunucunun numara verme sırasıdır. Fiziksel cihaz ve canlı servisler denenmedi. Belge sürümünün güncelliği henüz sunucuda doğrulanmıyor. Tetikleyicinin otomatik yazdığı zorunlu kayıtlar tek başına kabul kanıtı sağlamıyor.
+
+**Dağıtım ve geri dönüş** — Üretim değişmedi. Hem veritabanı güncellemesi hem yeni uygulama gerekir. Eski uygulama geçmişteki ileri tarihli bir satırı hâlâ güncel sayabilir. Geri dönüşte istemci değişikliğini geri al. Uygulanmış şema için geçmişi silmeden ve geniş yetkileri açmadan yeni düzeltme migration’ı hazırla.
+
+**Sıradaki tek iş** — [Kayıt onayı kanıtı](proje-incelemesi.md#p1--kayıt-onayı-kanıtı-kayıt-yolları-arasında-tutarlı-değil) bulgusunu e-posta, telefon ve Google yollarında yeniden üret. Açık kabul ve güncel belge sürümü olmadan zorunlu belgelerin kabul edilmiş sayılmasını önle.
+
 ## 16 Aralık 2026 · Şifre kurtarmada yeni şifre ekranı
 
 **Hedef ve hata** — [959543b](https://github.com/can4hmet/citymate/commit/959543b33a347fef1410423a800c66d1566c9b57) üzerinde, Ayarlar’a dönüş hedefi taşıyan kök giriş akışında doğru sıfırlama kodu girilince uygulama Ayarlar’ı açıyordu. Hem widget testi hem yerel Supabase ile yeniden üretildi. Ayrıca istek mobil dönüş adresini belirtmediğinden yerel e-postadaki bağlantı uygulamaya dönmedi.

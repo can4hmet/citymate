@@ -533,6 +533,26 @@ void main() {
     expect(await auth.marketingConsentGranted(), isFalse);
   });
 
+  testWidgets('open settings reload marketing consent on account change', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    auth.googleEnabled = true;
+    await auth.signInWithGoogle();
+    await tester.pumpAndSettle();
+    await openAccountDoor(tester);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+
+    await auth.signInWithEmail(
+      email: _confirmed.email,
+      password: _confirmed.password,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+  });
+
   testWidgets('the emailed code finishes sign-up and returns to Settings', (
     tester,
   ) async {
