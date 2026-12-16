@@ -32,6 +32,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../support/fake_map_surface.dart';
 import '../../support/geo_fixtures.dart';
 
+const _confirmed = SeedAccount(
+  email: 'ayse@example.com',
+  password: 'CokGuclu2026',
+  displayName: 'Ayşe Yılmaz',
+);
+
+class _DelayedSignOut extends FakeAuthRepository {
+  _DelayedSignOut() : super(seed: const [_confirmed]);
+
+  final revoked = Completer<void>();
+
+  @override
+  Future<void> signOut({bool allDevices = false}) async {
+    // GoTrue publishes signedOut locally before waiting for the network.
+    await super.signOut(allDevices: allDevices);
+    await revoked.future;
+  }
+}
+
+class _DelayedReset extends FakeAuthRepository {
+  _DelayedReset() : super(seed: const [_confirmed]);
+
+  final update = Completer<void>();
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    await update.future;
+    await super.updatePassword(newPassword);
+  }
+}
+
 const _unconfirmed = SeedAccount(
   email: 'deniz@example.com',
   password: 'CokGuclu2026',
@@ -140,17 +171,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'onboarding_completed': true});
     final prefs = await SharedPreferences.getInstance();
 
-    auth =
-        repository ??
-        FakeAuthRepository(
-          seed: const [
-            SeedAccount(
-              email: 'ayse@example.com',
-              password: 'CokGuclu2026',
-              displayName: 'Ayşe Yılmaz',
-            ),
-          ],
-        );
+    auth = repository ?? FakeAuthRepository(seed: const [_confirmed]);
     addTearDown(auth.dispose);
     if (resolveSession) await auth.resolveStoredSession();
 
@@ -931,10 +952,7 @@ void main() {
     expect(auth.currentState.isAuthenticated, isFalse);
   });
 
-  testWidgets('a forgotten password can actually be changed: code, new '
-      'password, signed out everywhere', (tester) async {
-    await pumpApp(tester);
-    await openAccountDoor(tester);
+  Future<void> requestResetCode(WidgetTester tester) async {
     await tester.tap(find.text('Şifremi unuttum'));
     await tester.pumpAndSettle();
 
@@ -946,12 +964,205 @@ void main() {
     await tester.tap(find.widgetWithText(PulseButton, 'Kodu girin'));
     await tester.pumpAndSettle();
     expect(find.text('Kodu girin'), findsWidgets);
+  }
 
+  Future<void> enterResetCode(WidgetTester tester) async {
     await tester.enterText(
       find.byType(TextField).first,
       FakeAuthRepository.validCode,
     );
     await tester.pumpAndSettle();
+  }
+
+  // A recovery link can establish the session without a code screen.
+  Future<void> recoverSession() async {
+    await auth.sendPasswordReset(_confirmed.email);
+    await auth.verifyPasswordResetCode(
+      email: _confirmed.email,
+      code: FakeAuthRepository.validCode,
+    );
+  }
+
+  testWidgets('password recovery overrides the root sign-in return target', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openPath(tester, AppRoutes.signInPathReturningTo(settingsTarget));
+    await requestResetCode(tester);
+
+    await tester.enterText(find.byType(TextField).first, '000000');
+    await tester.pumpAndSettle();
+    expect(auth.currentState.isAuthenticated, isFalse);
+    expect(find.byType(VerifyCodeScreen), findsOneWidget);
+    expect(
+      find.text(authFailureMessage(const AuthFailure.invalidCode())),
+      findsOneWidget,
+    );
+    await enterResetCode(tester);
+
+    final router = GoRouter.of(tester.element(find.byType(Navigator)));
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      AppRoutes.newPassword,
+    );
+    expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsNothing);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.enterText(find.byType(TextField).first, 'YeniSifre2026');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PulseButton, 'Şifremi güncelleyin'));
+    await tester.pumpAndSettle();
+    expect(auth.signedOutEverywhere, isFalse);
+    expect(auth.currentState.isAuthenticated, isTrue);
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
+  });
+
+  testWidgets('recovery sign-out choice has an accessible 44px tap target', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await recoverSession();
+    await tester.pumpAndSettle();
+
+    final choice = find.bySemanticsLabel(RegExp('Diğer tüm cihazlardan çıkış'));
+    expect(
+      tester.getSemantics(choice),
+      containsSemantics(hasTapAction: true, isChecked: true),
+    );
+    // The checkbox glyph only occupies part of its 44 × 44 target.
+    await tester.tapAt(tester.getTopLeft(choice) + const Offset(43, 43));
+    await tester.pumpAndSettle();
+    expect(tester.getSemantics(choice), containsSemantics(isChecked: false));
+  });
+
+  testWidgets('recovery takes over a signed-in session until local cancel', (
+    tester,
+  ) async {
+    final repository = _DelayedSignOut();
+    await pumpApp(tester, repository: repository);
+    await auth.signInWithEmail(
+      email: _confirmed.email,
+      password: _confirmed.password,
+    );
+    await openPath(tester, AppRoutes.settings);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    await recoverSession();
+    await tester.pumpAndSettle();
+    expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
+
+    for (final target in [
+      AppRoutes.home,
+      AppRoutes.settings,
+      AppRoutes.signIn,
+    ]) {
+      await openPath(tester, target);
+      expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
+    }
+
+    await tester.tap(find.bySemanticsLabel('Geri'));
+    await tester.pumpAndSettle();
+    expect(auth.currentState.isAuthenticated, isFalse);
+    expect(auth.signedOutEverywhere, isFalse);
+    repository.revoked.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    await auth.signInWithEmail(
+      email: _confirmed.email,
+      password: _confirmed.password,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CityCanvasScreen), findsOneWidget);
+  });
+
+  testWidgets(
+    'recovery during splash waits for launch and handles system back',
+    (
+      tester,
+    ) async {
+      await pumpApp(tester, resolveSession: false);
+      await recoverSession();
+      await tester.pump();
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.byType(CityCanvasScreen), findsNothing);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(auth.currentState.isAuthenticated, isFalse);
+      expect(auth.signedOutEverywhere, isFalse);
+      expect(find.byType(SignInScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets('back cannot race password submission and a failed update '
+      'keeps recovery active', (tester) async {
+    final repository = _DelayedReset();
+    await pumpApp(tester, repository: repository);
+    await recoverSession();
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'YeniSifre2026');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PulseButton, 'Şifremi güncelleyin'));
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(auth.currentState.isAuthenticated, isTrue);
+
+    repository.update.completeError(const AuthFailure.network());
+    await tester.pumpAndSettle();
+    expect(
+      find.text(authFailureMessage(const AuthFailure.network())),
+      findsOneWidget,
+    );
+    await openPath(tester, AppRoutes.home);
+    expect(find.text('Yeni şifrenizi belirleyin'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Geri'));
+    await tester.pumpAndSettle();
+    expect(auth.currentState.isAuthenticated, isFalse);
+    expect(auth.signedOutEverywhere, isFalse);
+  });
+
+  testWidgets('late global sign-out failure is visible on the sign-in screen', (
+    tester,
+  ) async {
+    final repository = _DelayedSignOut();
+    await pumpApp(tester, repository: repository);
+    await recoverSession();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'YeniSifre2026');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(PulseButton, 'Şifremi güncelleyin'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    repository.revoked.completeError(const AuthFailure.network());
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('diğer cihazlardan çıkış doğrulanamadı'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('session expiry never sends the next login back to recovery', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await recoverSession();
+    await tester.pumpAndSettle();
+    await auth.signOut();
+    await tester.pumpAndSettle();
+    final signIn = tester.widget<SignInScreen>(find.byType(SignInScreen));
+    expect(signIn.returnTo, isNull);
+  });
+
+  testWidgets('a forgotten password can actually be changed: code, new '
+      'password, signed out everywhere', (tester) async {
+    await pumpApp(tester);
+    await openAccountDoor(tester);
+    await requestResetCode(tester);
+    await enterResetCode(tester);
 
     // The code alone must not let anyone into the app: it opens a window
     // for setting a password and nothing else.
@@ -968,6 +1179,7 @@ void main() {
     // reached without a password.
     expect(auth.signedOutEverywhere, isTrue);
     expect(auth.currentState.isAuthenticated, isFalse);
+    expect(find.byType(SignInScreen), findsOneWidget);
 
     // And the new password is the one that works now.
     await auth.signInWithEmail(

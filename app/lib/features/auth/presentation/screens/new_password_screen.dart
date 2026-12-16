@@ -18,11 +18,8 @@ import 'package:go_router/go_router.dart';
 
 /// The end of "şifremi unuttum": choosing the new one.
 ///
-/// **Only reachable with a verified code.** Getting here means the code
-/// screen has already exchanged six digits for a session, so the person
-/// holding this screen has proved they can read the account's inbox. That
-/// session is the authority for the change — there is no old password to
-/// ask for, because the whole premise is that it is forgotten.
+/// A verified code or link grants a recovery session. Leaving without
+/// changing the password must end that session on this device.
 ///
 /// **Signing out everywhere is offered here and ticked by default.** §1.11
 /// asks for it on this path specifically, and the reason is the common
@@ -51,12 +48,19 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
-    if (_isSubmitting || !PasswordPolicy.isAcceptable(_password.text)) {
+  Future<void> _finish({bool cancel = false}) async {
+    if (_isSubmitting) return;
+    final repository = ref.read(authRepositoryProvider);
+    if (cancel && !repository.currentState.requiresPasswordReset) {
+      context.go(AppRoutes.signIn);
+      return;
+    }
+    if (!cancel && !PasswordPolicy.isAcceptable(_password.text)) {
       setState(() {});
       return;
     }
 
+    final messenger = ScaffoldMessenger.of(context);
     FocusScope.of(context).unfocus();
     setState(() {
       _isSubmitting = true;
@@ -64,15 +68,31 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
     });
 
     try {
-      final repository = ref.read(authRepositoryProvider);
+      if (cancel) {
+        await repository.signOut();
+        return;
+      }
       await repository.updatePassword(_password.text);
 
       if (_signOutEverywhere) {
         // Order matters: the password is changed first, so a session
         // revoked here cannot be used to change it back.
-        await repository.signOut(allDevices: true);
-        if (!mounted) return;
-        context.go(AppRoutes.signIn);
+        try {
+          await repository.signOut(allDevices: true);
+        } on AuthFailure {
+          if (repository.currentState.isAuthenticated) rethrow;
+          // Local sign-out already removed this route. The root messenger
+          // can still report that remote sessions may be active.
+          if (messenger.mounted) {
+            messenger.showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Şifreniz değişti ancak diğer cihazlardan çıkış doğrulanamadı.',
+                ),
+              ),
+            );
+          }
+        }
         return;
       }
 
@@ -82,9 +102,10 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
       context.go(AppRoutes.home);
     } on AuthFailure catch (failure) {
       if (!mounted) return;
-      setState(() => _failure = failure);
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      setState(() {
+        _failure = failure;
+        _isSubmitting = false;
+      });
     }
   }
 
@@ -93,12 +114,24 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
     final colors = context.colors;
     final failure = _failure;
 
-    return AuthShell(
+    // Local sign-out can arrive before network revocation completes.
+    // Leave immediately, without a return target back to this form.
+    ref.listen(authControllerProvider, (previous, next) {
+      if (!next.isAuthenticated &&
+          (_isSubmitting || (previous?.requiresPasswordReset ?? false))) {
+        context.go(AppRoutes.signIn);
+      }
+    });
+    final recovering = ref.watch(
+      authControllerProvider.select((s) => s.requiresPasswordReset),
+    );
+    final toggleSignOut = _isSubmitting
+        ? null
+        : () => setState(() => _signOutEverywhere = !_signOutEverywhere);
+    final form = AuthShell(
       title: 'Yeni şifrenizi belirleyin',
-      subtitle:
-          'Kodu doğruladınız. Şimdi bundan sonra kullanacağınız şifreyi '
-          'yazın.',
-      onBack: () => context.go(AppRoutes.signIn),
+      subtitle: 'Bundan sonra kullanacağınız şifreyi yazın.',
+      onBack: () => _finish(cancel: true),
       children: [
         if (failure != null) ...[
           FlashNotice(message: authFailureMessage(failure)),
@@ -114,13 +147,15 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.newPassword],
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _submit(),
+          onSubmitted: (_) => _finish(),
         ),
         const SizedBox(height: AppSpacing.half + 2),
         PasswordStrengthMeter(password: _password.text),
         const SizedBox(height: AppSpacing.space2),
         Semantics(
           checked: _signOutEverywhere,
+          enabled: !_isSubmitting,
+          onTap: toggleSignOut,
           label:
               'Diğer tüm cihazlardan çıkış yap. Şifrenizi başkası biliyorsa '
               'onun oturumu da kapanır.',
@@ -128,24 +163,24 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: Checkbox(
-                      value: _signOutEverywhere,
-                      onChanged: _isSubmitting
-                          ? null
-                          : (value) => setState(
-                              () => _signOutEverywhere = value ?? false,
-                            ),
-                      activeColor: colors.brand,
-                      checkColor: colors.onBrand,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: toggleSignOut,
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: Checkbox(
+                        value: _signOutEverywhere,
+                        onChanged: toggleSignOut == null
+                            ? null
+                            : (_) => toggleSignOut(),
+                        activeColor: colors.brand,
+                        checkColor: colors.onBrand,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                     ),
                   ),
                 ),
@@ -173,9 +208,16 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
           label: 'Şifremi güncelleyin',
           trailingIcon: AppIcons.proceed,
           isLoading: _isSubmitting,
-          onPressed: _isSubmitting ? null : _submit,
+          onPressed: _isSubmitting ? null : _finish,
         ),
       ],
+    );
+    return PopScope<Object?>(
+      canPop: !recovering && !_isSubmitting,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (!didPop && recovering) await _finish(cancel: true);
+      },
+      child: form,
     );
   }
 }

@@ -146,6 +146,52 @@ void main() {
     });
   });
 
+  group('password recovery', () {
+    const recovery = AuthState.authenticated(
+      _user,
+      requiresPasswordReset: true,
+    );
+
+    test('waits for the splash sequence before locking navigation', () {
+      expect(
+        resolveAuthRedirect(
+          state: recovery,
+          location: AppRoutes.newPassword,
+          onboardingCompleted: false,
+          splashSequenceDone: false,
+        ),
+        AppRoutes.splash,
+      );
+    });
+
+    test('allows only password entry regardless of return target or city', () {
+      for (final location in [
+        AppRoutes.splash,
+        AppRoutes.onboarding,
+        AppRoutes.home,
+        AppRoutes.settings,
+        AppRoutes.cityPath('mersin'),
+        AppRoutes.verifyCode,
+        AppRoutes.signInPathReturningTo(AppRoutes.settings),
+      ]) {
+        expect(
+          resolveAuthRedirect(
+            state: recovery,
+            location: location,
+            onboardingCompleted: false,
+            selectedCitySlug: 'mersin',
+          ),
+          AppRoutes.newPassword,
+          reason: location,
+        );
+      }
+      expect(
+        _redirect(state: recovery, location: AppRoutes.newPassword),
+        isNull,
+      );
+    });
+  });
+
   group('signed-in users', () {
     test('are returned to what they were doing, not dumped on the home '
         'screen', () {

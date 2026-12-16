@@ -122,6 +122,7 @@ void main() {
     'sign-in': (location: AppRoutes.signIn, signedIn: false),
     'sign-up': (location: AppRoutes.signUp, signedIn: false),
     'forgot password': (location: AppRoutes.forgotPassword, signedIn: false),
+    'new password': (location: AppRoutes.newPassword, signedIn: true),
     'verify email code': (
       location: AppRoutes.verifyCodePath(
         channel: 'eposta',

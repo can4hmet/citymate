@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:citymate/core/auth/session_persistence.dart';
 import 'package:citymate/core/config/env_config.dart';
 import 'package:citymate/features/auth/data/supabase_auth_error_mapper.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
@@ -19,17 +20,35 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 /// Nothing above the data layer imports `supabase_flutter`, so the provider
 /// can be replaced, and so a widget can never reach a refresh token.
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client) {
+  SupabaseAuthRepository(
+    this._client, {
+    SessionPersistence? sessions,
+    Stream<Uri>? authLinks,
+    void Function()? onLinkFailure,
+  }) : _sessions = sessions,
+       _onLinkFailure = onLinkFailure {
     _subscription = _client.auth.onAuthStateChange.listen(
-      (data) => _emit(_stateFromSession(data.session)),
-      onError: (Object _) => _emit(const AuthState.guest()),
+      _onAuthChange,
+      onError: (Object _) {
+        // An expired link can report an error while the current session
+        // is still valid. Only sign-out/session loss makes us a guest.
+        if (_client.auth.currentSession == null) _emit(const AuthState.guest());
+      },
     );
-    // supabase_flutter restores a stored session during initialize(), so by
-    // the time this object exists the answer is already known.
-    _emit(_stateFromSession(_client.auth.currentSession));
+    _links = authLinks?.listen(
+      _handleLink,
+      onError: (Object _) => _onLinkFailure?.call(),
+    );
+    // GoTrue replays its latest event. Wait for that event when a session
+    // already exists, because currentSession alone loses recovery intent.
+    if (_client.auth.currentSession == null) _emit(const AuthState.guest());
   }
 
   final sb.SupabaseClient _client;
+  final SessionPersistence? _sessions;
+  final void Function()? _onLinkFailure;
+  late final StreamSubscription<Uri>? _links;
+  bool _changingSession = false;
   final _controller = StreamController<AuthState>.broadcast();
   late final StreamSubscription<sb.AuthState> _subscription;
 
@@ -57,10 +76,32 @@ class SupabaseAuthRepository implements AuthRepository {
     if (!_controller.isClosed) _controller.add(next);
   }
 
-  AuthState _stateFromSession(sb.Session? session) {
-    final user = session?.user;
-    if (user == null) return const AuthState.guest();
-    return AuthState.authenticated(_toAppUser(user));
+  void _onAuthChange(sb.AuthState change) {
+    final session = change.session;
+    if (session == null) {
+      _emit(const AuthState.guest());
+      return;
+    }
+
+    // Both a verified recovery OTP and a successful PKCE callback emit
+    // passwordRecovery. A refresh or unrelated profile edit is not proof
+    // that the user has set a password.
+    final recovering =
+        change.event == sb.AuthChangeEvent.passwordRecovery ||
+        (_state.requiresPasswordReset &&
+            _state.user?.id == session.user.id &&
+            change.event != sb.AuthChangeEvent.signedIn);
+    if (recovering) {
+      unawaited(_sessions?.removePersistedSession());
+    } else if (change.event != sb.AuthChangeEvent.initialSession) {
+      unawaited(_sessions?.save(session));
+    }
+    _emit(
+      AuthState.authenticated(
+        _toAppUser(session.user),
+        requiresPasswordReset: recovering,
+      ),
+    );
   }
 
   AppUser _toAppUser(sb.User user) {
@@ -89,7 +130,7 @@ class SupabaseAuthRepository implements AuthRepository {
     required AccountType accountType,
     required ConsentDecisions consents,
   }) async {
-    return _guard(() async {
+    return _changeSession(() async {
       final response = await _client.auth.signUp(
         email: email.trim(),
         password: password,
@@ -119,7 +160,7 @@ class SupabaseAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    return _guard(() async {
+    return _changeSession(() async {
       final response = await _client.auth.signInWithPassword(
         email: email.trim(),
         password: password,
@@ -139,7 +180,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AppUser> verifyEmailCode({
     required String email,
     required String code,
-  }) => _guard(() async {
+  }) => _changeSession(() async {
     final response = await _client.auth.verifyOTP(
       email: email.trim(),
       token: code.trim(),
@@ -174,7 +215,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AppUser> verifyPhoneCode({
     required String phone,
     required String code,
-  }) => _guard(() async {
+  }) => _changeSession(() async {
     final response = await _client.auth.verifyOTP(
       phone: phone,
       token: code.trim(),
@@ -241,10 +282,41 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
-  /// The custom scheme this app registers for OAuth callbacks. Must match
+  /// The custom scheme registered for OAuth and password recovery. Must match
   /// the intent filter in AndroidManifest.xml and the redirect URL allowed
   /// in the Supabase dashboard.
   static const _oauthRedirect = 'io.citymate.app://login-callback/';
+
+  // The callback supplies one PKCE code, never a session or its purpose.
+  // GoTrue derives recovery vs. OAuth from the locally stored verifier.
+  Future<void> _handleLink(Uri uri) async {
+    if (_changingSession || _state.requiresPasswordReset) {
+      return;
+    }
+    final callback = Uri.parse(_oauthRedirect);
+    if (uri.scheme != callback.scheme ||
+        uri.authority != callback.authority ||
+        uri.path != callback.path) {
+      return;
+    }
+    try {
+      final parameters = uri.queryParametersAll;
+      final codes = parameters['code'];
+      if (parameters.length != 1 ||
+          codes == null ||
+          codes.length != 1 ||
+          codes.single.trim().isEmpty ||
+          uri.fragment.isNotEmpty) {
+        _onLinkFailure?.call();
+        return;
+      }
+      await _changeSession(
+        () => _client.auth.exchangeCodeForSession(codes.single),
+      );
+    } on Object {
+      _onLinkFailure?.call();
+    }
+  }
 
   @override
   Future<bool> isEmailRegistered(String email) => _guard(() async {
@@ -258,14 +330,18 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> sendPasswordReset(String email) =>
-      _guard(() => _client.auth.resetPasswordForEmail(email.trim()));
+  Future<void> sendPasswordReset(String email) => _guard(
+    () => _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: _oauthRedirect,
+    ),
+  );
 
   @override
   Future<void> verifyPasswordResetCode({
     required String email,
     required String code,
-  }) => _guard(() async {
+  }) => _changeSession(() async {
     final response = await _client.auth.verifyOTP(
       email: email.trim(),
       token: code.trim(),
@@ -277,11 +353,18 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> updatePassword(String newPassword) => _guard(() async {
-    if (_client.auth.currentSession == null) {
+  Future<void> updatePassword(String newPassword) => _changeSession(() async {
+    final before = _client.auth.currentSession;
+    if (before == null) throw const AuthFailure.invalidCredentials();
+    await _client.auth.updateUser(sb.UserAttributes(password: newPassword));
+    final session = _client.auth.currentSession;
+    if (session == null || session.user.id != before.user.id) {
       throw const AuthFailure.invalidCredentials();
     }
-    await _client.auth.updateUser(sb.UserAttributes(password: newPassword));
+    if (_state.requiresPasswordReset) {
+      unawaited(_sessions?.save(session));
+      _emit(AuthState.authenticated(_toAppUser(session.user)));
+    }
   });
 
   @override
@@ -364,20 +447,28 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> resolveStoredSession() async {
-    // Nothing to do: supabase_flutter reads and refreshes the stored
-    // session during Supabase.initialize(), which bootstrap awaits before
-    // this object is built. The constructor has already published the
-    // result. The method exists so the interface has one start-up story
-    // and the router does not care which implementation is behind it.
-    if (_state is AuthUnknown) {
-      _emit(_stateFromSession(_client.auth.currentSession));
+    if (!_state.isResolved) {
+      await authStateChanges().firstWhere((state) => state.isResolved);
     }
   }
 
   @override
   Future<void> dispose() async {
+    await _links?.cancel();
     await _subscription.cancel();
     await _controller.close();
+  }
+
+  // GoTrue applies password changes to its current session. Do not let
+  // a concurrent code exchange or sign-in replace it under an active request.
+  Future<T> _changeSession<T>(Future<T> Function() action) async {
+    if (_changingSession) throw const AuthFailure.rateLimited();
+    _changingSession = true;
+    try {
+      return await _guard(action);
+    } finally {
+      _changingSession = false;
+    }
   }
 
   /// Runs [action] and converts anything it throws into an `AuthFailure`.

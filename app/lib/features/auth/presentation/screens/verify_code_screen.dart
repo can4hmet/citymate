@@ -130,6 +130,8 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
             email: widget.destination,
             code: code,
           );
+          // The same auth redirect handles recovery codes and links.
+          return;
         case VerificationChannel.email:
           await repository.verifyEmailCode(
             email: widget.destination,
@@ -149,15 +151,6 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
       await Future<void>.delayed(const Duration(milliseconds: 520));
       if (!mounted) return;
 
-      // A reset ends in choosing a password, not in the app: the session
-      // it just produced was reached without one, and leaving someone
-      // inside on those terms is how a recovery link becomes a way in.
-      if (resetting) {
-        context.go(AppRoutes.newPassword);
-        return;
-      }
-      // Otherwise: verified *and* signed in — both channels return a
-      // session — so the destination is wherever they were going.
       context.go(safeReturnTarget(widget.returnTo));
     } on AuthFailure catch (failure) {
       if (!mounted) return;

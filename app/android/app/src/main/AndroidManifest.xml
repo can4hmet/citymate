@@ -44,7 +44,10 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Where an OAuth provider hands the session back. The browser
+            <!-- Supabase receives these via app_links. Do not also send
+                 the callback and its temporary code to the Flutter router. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false" />
+            <!-- OAuth and password recovery use this callback. The browser
                  opens for Google sign-in and returns to this scheme; without
                  the filter the callback lands nowhere and the user is left
                  looking at a browser tab.

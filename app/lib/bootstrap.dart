@@ -1,10 +1,12 @@
+import 'package:app_links/app_links.dart';
 import 'package:citymate/app.dart';
 import 'package:citymate/core/auth/secure_session_storage.dart';
+import 'package:citymate/core/auth/session_persistence.dart';
 import 'package:citymate/core/config/env_config.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -33,17 +35,42 @@ Future<void> bootstrap() async {
 
   final prefs = await SharedPreferences.getInstance();
 
+  const secureStorage = SecureSessionStorage();
+  final sessions = SessionPersistence(secureStorage);
   await Supabase.initialize(
     url: EnvConfig.supabaseUrl,
     publishableKey: EnvConfig.supabasePublishableKey,
     // §1.8: the refresh token belongs in the Keystore/Keychain, not in the
     // SharedPreferences file supabase_flutter uses by default.
-    authOptions: const FlutterAuthClientOptions(
-      localStorage: SecureSessionStorage(),
+    authOptions: FlutterAuthClientOptions(
+      localStorage: sessions,
+      pkceAsyncStorage: secureStorage,
+      // Handle only the registered PKCE callback in the repository.
+      detectSessionInUri: false,
     ),
   );
 
-  final authRepository = SupabaseAuthRepository(Supabase.instance.client);
+  final messenger = GlobalKey<ScaffoldMessengerState>();
+  final authRepository = SupabaseAuthRepository(
+    Supabase.instance.client,
+    sessions: sessions,
+    authLinks: AppLinks().uriLinkStream,
+    onLinkFailure: () {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          messenger.currentState
+            ?..clearSnackBars()
+            ..showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Bağlantı açılamadı. Lütfen yeniden deneyin veya yeni bir bağlantı isteyin.',
+                ),
+              ),
+            );
+        })
+        ..ensureVisualUpdate();
+    },
+  );
 
   runApp(
     ProviderScope(
@@ -51,7 +78,7 @@ Future<void> bootstrap() async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(authRepository),
       ],
-      child: const CityMateApp(),
+      child: CityMateApp(messengerKey: messenger),
     ),
   );
 }

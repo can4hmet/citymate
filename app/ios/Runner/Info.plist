@@ -53,7 +53,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Yakınındaki işletmeleri ve duraklara olan mesafeni gösterebilmek için konumunu kullanıyoruz. İzin vermezsen harita ve liste yine çalışır, yalnızca mesafeler görünmez.</string>
 
-	<!-- Supabase OAuth returns to the app through this scheme. It must match
+	<!-- The app_links plugin delivers OAuth and recovery callbacks to
+	     Supabase. Keep temporary codes out of the Flutter route history. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<!-- The registered scheme must match
 	     SupabaseAuthRepository._oauthRedirect ('io.citymate.app://login-callback/')
 	     and the AndroidManifest intent-filter; without it the browser hands the
 	     callback to nothing and sign-in hangs on a blank tab. -->

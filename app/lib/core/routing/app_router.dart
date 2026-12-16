@@ -102,8 +102,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final onboarded = ref.read(onboardingControllerProvider);
           final signedIn = ref.read(authControllerProvider).isAuthenticated;
           final city = ref.read(selectedCityControllerProvider);
-          return SplashScreen(
-            behind: onboarded || signedIn
+          return Consumer(
+            builder: (context, ref, behind) {
+              // Recovery may arrive while the portal is opening. Avoid
+              // exposing the city or account behind it before the redirect.
+              final recovering = ref.watch(
+                authControllerProvider.select((s) => s.requiresPasswordReset),
+              );
+              return SplashScreen(behind: recovering ? null : behind);
+            },
+            child: onboarded || signedIn
                 // Building the map behind the portal is not waste: it puts
                 // the style parse and the first tiles inside the launch
                 // animation instead of after it.

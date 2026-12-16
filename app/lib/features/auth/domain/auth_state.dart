@@ -19,7 +19,10 @@ sealed class AuthState {
 
   const factory AuthState.unknown() = AuthUnknown;
   const factory AuthState.guest() = AuthGuest;
-  const factory AuthState.authenticated(AppUser user) = AuthAuthenticated;
+  const factory AuthState.authenticated(
+    AppUser user, {
+    bool requiresPasswordReset,
+  }) = AuthAuthenticated;
 
   /// The signed-in person, or null when nobody is.
   AppUser? get user => switch (this) {
@@ -28,6 +31,9 @@ sealed class AuthState {
   };
 
   bool get isAuthenticated => this is AuthAuthenticated;
+
+  /// A recovery session can only set a password or sign out.
+  bool get requiresPasswordReset => false;
 
   /// True only once we actually know. Guards must not act before this.
   bool get isResolved => this is! AuthUnknown;
@@ -42,9 +48,15 @@ final class AuthGuest extends AuthState {
 }
 
 final class AuthAuthenticated extends AuthState {
-  const AuthAuthenticated(this.authenticatedUser);
+  const AuthAuthenticated(
+    this.authenticatedUser, {
+    this.requiresPasswordReset = false,
+  });
 
   final AppUser authenticatedUser;
+
+  @override
+  final bool requiresPasswordReset;
 
   @override
   AppUser get user => authenticatedUser;
@@ -53,8 +65,9 @@ final class AuthAuthenticated extends AuthState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AuthAuthenticated &&
-          other.authenticatedUser == authenticatedUser;
+          other.authenticatedUser == authenticatedUser &&
+          other.requiresPasswordReset == requiresPasswordReset;
 
   @override
-  int get hashCode => authenticatedUser.hashCode;
+  int get hashCode => Object.hash(authenticatedUser, requiresPasswordReset);
 }

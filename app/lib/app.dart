@@ -6,7 +6,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class CityMateApp extends ConsumerWidget {
-  const CityMateApp({super.key});
+  const CityMateApp({super.key, this.messengerKey});
+
+  final GlobalKey<ScaffoldMessengerState>? messengerKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -15,6 +17,7 @@ class CityMateApp extends ConsumerWidget {
 
     return MaterialApp.router(
       title: 'CityMate',
+      scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
       theme: AppTheme.light(),

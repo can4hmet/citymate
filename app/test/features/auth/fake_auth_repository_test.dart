@@ -208,6 +208,33 @@ void main() {
   });
 
   group('password reset', () {
+    test(
+      'only a successful password change releases the recovery session',
+      () async {
+        await registerAndConfirm();
+        const email = 'ayse@example.com';
+        await repository.sendPasswordReset(email);
+        await repository.verifyPasswordResetCode(
+          email: email,
+          code: FakeAuthRepository.validCode,
+        );
+
+        final recovery = repository.currentState;
+        final normal = AuthState.authenticated(recovery.user!);
+        expect(recovery.requiresPasswordReset, isTrue);
+        expect(recovery, isNot(normal));
+        await expectLater(
+          repository.updatePassword('123'),
+          throwsA(isA<WeakPasswordFailure>()),
+        );
+        expect(repository.currentState, recovery);
+
+        await repository.updatePassword('YeniSifre2026');
+        expect(repository.currentState, normal);
+        expect(repository.currentState.requiresPasswordReset, isFalse);
+      },
+    );
+
     test('completes for an unknown address, so the form cannot be used '
         'to discover accounts', () async {
       await expectLater(

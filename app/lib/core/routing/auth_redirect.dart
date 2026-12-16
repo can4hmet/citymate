@@ -32,6 +32,13 @@ String? resolveAuthRedirect({
     return path == AppRoutes.splash ? null : AppRoutes.splash;
   }
 
+  // A recovery link or code may arrive on any route, including one with
+  // a pending return target. Only changing the password or signing out
+  // releases the recovery session.
+  if (state.requiresPasswordReset) {
+    return path == AppRoutes.newPassword ? null : AppRoutes.newPassword;
+  }
+
   // `/` is a question, not a destination: the app is about one city, so
   // the root opens either on that city or on the choice of one (§2).
   //

@@ -335,7 +335,9 @@ class FakeAuthRepository implements AuthRepository {
 
     // A recovery session: signed in, but reached without a password.
     account.isConfirmed = true;
-    _emit(AuthState.authenticated(account.toAppUser()));
+    _emit(
+      AuthState.authenticated(account.toAppUser(), requiresPasswordReset: true),
+    );
   }
 
   @override
@@ -347,6 +349,9 @@ class FakeAuthRepository implements AuthRepository {
     final account = email == null ? null : _accounts[email];
     if (account == null) throw const AuthFailure.invalidCredentials();
     account.password = newPassword;
+    if (_state.requiresPasswordReset) {
+      _emit(AuthState.authenticated(account.toAppUser()));
+    }
   }
 
   @override
