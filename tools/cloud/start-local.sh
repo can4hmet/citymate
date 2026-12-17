@@ -30,5 +30,5 @@ python3 "$root/tools/cloud/start_native.py"
 # CLI 3.6 targets the local stack by default. A restored volume can still
 # contain the previous schema even after copying the new migration files.
 supabase migration up
-supabase db lint --schema public --fail-on warning
+supabase db lint --schema public,citymate_private --fail-on warning
 python3 "$root/tools/cloud/check_local.py"

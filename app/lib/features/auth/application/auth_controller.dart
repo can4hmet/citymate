@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The identity provider in use.
@@ -36,10 +39,59 @@ class AuthController extends Notifier<AuthState> {
 
     final subscription = repository.authStateChanges().listen((next) {
       state = next;
+      if (next.needsRegistration && !next.requiresPasswordReset) {
+        unawaited(checkRegistration());
+      }
     });
     ref.onDispose(subscription.cancel);
 
     return repository.currentState;
+  }
+
+  Future<void> checkRegistration() => _resolveRegistration(null);
+
+  Future<void> acceptRegistration(
+    String userId,
+    ConsentDecisions decision,
+  ) async {
+    if (state.user?.id != userId) return;
+    await _resolveRegistration(decision);
+  }
+
+  Future<void> _resolveRegistration(ConsentDecisions? decision) async {
+    final current = state;
+    if (current is! AuthAuthenticated ||
+        current.requiresPasswordReset ||
+        !current.needsRegistration ||
+        current.registration == RegistrationStatus.saving) {
+      return;
+    }
+    final user = current.user;
+    final repository = ref.read(authRepositoryProvider);
+    final pending = AuthState.authenticated(
+      user,
+      registration: decision == null
+          ? RegistrationStatus.checking
+          : RegistrationStatus.saving,
+    );
+    state = pending;
+    RegistrationStatus result;
+    try {
+      result = decision == null
+          ? await repository.registrationStatus(user.id)
+          : await repository.acceptRegistration(
+              userId: user.id,
+              decision: decision,
+            );
+    } on Object {
+      result = decision == null
+          ? RegistrationStatus.failed
+          : RegistrationStatus.saveFailed;
+    }
+    // An intervening auth event, even a new login as the same user,
+    // invalidates the previous attempt and any late success it returns.
+    if (!ref.mounted || !identical(state, pending)) return;
+    state = AuthState.authenticated(user, registration: result);
   }
 
   /// Ends the session. Kept here rather than on a screen because signing
@@ -50,10 +102,15 @@ class AuthController extends Notifier<AuthState> {
   /// cleared the local session, and leaving the user apparently signed in
   /// because the network was down would be worse than the lost round trip.
   Future<void> signOut() async {
+    final signingOut = state;
     try {
       await ref.read(authRepositoryProvider).signOut();
     } on Object {
-      state = const AuthState.guest();
+      // GoTrue clears the local session before remote revocation. That
+      // response can arrive after disposal or even after a fresh sign-in.
+      if (ref.mounted && identical(state, signingOut)) {
+        state = const AuthState.guest();
+      }
     }
   }
 }

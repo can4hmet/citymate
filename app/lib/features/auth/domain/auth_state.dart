@@ -1,4 +1,5 @@
 import 'package:citymate/features/auth/domain/app_user.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:flutter/foundation.dart';
 
 /// Who is using the app right now.
@@ -22,6 +23,7 @@ sealed class AuthState {
   const factory AuthState.authenticated(
     AppUser user, {
     bool requiresPasswordReset,
+    RegistrationStatus registration,
   }) = AuthAuthenticated;
 
   /// The signed-in person, or null when nobody is.
@@ -34,6 +36,10 @@ sealed class AuthState {
 
   /// A recovery session can only set a password or sign out.
   bool get requiresPasswordReset => false;
+
+  bool get needsRegistration =>
+      this is AuthAuthenticated &&
+      (this as AuthAuthenticated).registration != RegistrationStatus.accepted;
 
   /// True only once we actually know. Guards must not act before this.
   bool get isResolved => this is! AuthUnknown;
@@ -51,9 +57,11 @@ final class AuthAuthenticated extends AuthState {
   const AuthAuthenticated(
     this.authenticatedUser, {
     this.requiresPasswordReset = false,
+    this.registration = RegistrationStatus.checking,
   });
 
   final AppUser authenticatedUser;
+  final RegistrationStatus registration;
 
   @override
   final bool requiresPasswordReset;
@@ -66,8 +74,10 @@ final class AuthAuthenticated extends AuthState {
       identical(this, other) ||
       other is AuthAuthenticated &&
           other.authenticatedUser == authenticatedUser &&
-          other.requiresPasswordReset == requiresPasswordReset;
+          other.requiresPasswordReset == requiresPasswordReset &&
+          other.registration == registration;
 
   @override
-  int get hashCode => Object.hash(authenticatedUser, requiresPasswordReset);
+  int get hashCode =>
+      Object.hash(authenticatedUser, requiresPasswordReset, registration);
 }

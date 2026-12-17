@@ -1,5 +1,25 @@
 # Çalışma durumu
 
+## 17 Aralık 2026 · Kayıt sırasında zorunlu belgelerin açık kabulü
+
+**Hedef ve hata** — [d4faf29](https://github.com/can4hmet/citymate/commit/d4faf292cc6eb520f008ad17b4b3dc9938e743a2) üzerinde e-posta kaydında hiçbir karar göndermeden üç zorunlu belge kabul edilmiş görünüyordu. Yalnız sürüm iletildiğinde de sonuç aynıydı. Telefon ve Google sağlayıcılarını temsil eden iki yerel `auth.users` kaydı da tetikleyiciyle üçer kabul üretti. Flutter testinde telefon kararı kayboluyor, Google belge adımını atlıyordu.
+
+**Sunucu** — [Yeni migration](../supabase/migrations/20261216182912_require_explicit_registration_consent.sql) kayıt anında yalnız profil ve kapalı pazarlama tercihi oluşturur. `registration_consent_status` güncel sürüm için üç ayrı açık kayıt arar. `accept_registration_consents` yalnız oturum sahibi, eşleşen hesap, güncel sürüm ve olumlu kararla çalışır. Üç satırı aynı işlemde sunucu zamanıyla kaydeder. Önceki satırlar korunur ve açık kabul sayılmaz. Kabul tamamlanmadan profil değişikliği ve pazarlamayı açma reddedilir. Sunucu kayıt okumayı, pazarlama iznini geri çekmeyi ve hesap silmeyi engellemez.
+
+**Uygulama** — E-posta ve telefon formundaki işaretli kutu yalnız aynı doğrulama girişiminde bellekte taşınır. Oturum ve doğrulanan adres veya numara eşleşince karar kaydedilir. Bağlantı, eski hesap veya Google ile girişte sunucu eksik kabul bildirirse `RequiredConsentScreen` açılır. Belgeler okunabilir, kutu boş başlar. Bağlantı hatasında yeniden deneme, eski sürümde güncelleme mesajı vardır. Şifre kurtarma önceliğini korur. Misafir keşfi değişmedi.
+
+**Yerel kanıt** — Önceki dört satırı koruyarak yükseltme yapıldı. Eski sürüm alanı güncel olsa dahi açık kayıt istendi. İki kez kabulde üç yeni satır oluştu. `tools/cloud/start-local.sh` ile iki hesap, yanlış kimlik, sahte metaveri, boş veya eski sürüm, eşzamanlı dört istek, satır ayrımı ve silme sınandı. İzinli ve yasak yazımlar beklendiği gibi sonuçlandı. Yeni ve eski pazarlama sorguları 1.544 ek karar içeren denemede kendi dizinlerini ek sıralama yapmadan kullandı. İki şemada lint ve son yerel Supabase denetimi temiz.
+
+**Ekran ve yönlendirme** — Gerçek Flutter uygulamasını yerel Auth, REST ve Mailpit ile çalıştıran testte, doğrulama sürerken yönlendirme alttaki şehir ekranını hedefliyordu. Üstteki formun güvenli hedefi korununca e-posta kodu, doğrudan oturum açan kayıt ve test kodlu SMS ile Ayarlar’a dönüş geçti. Üçünde de üç kabul ve kapalı pazarlama kaydı görüldü. Onaylı hesap tekrar sorulmadan açıldı. İptal kabul üretmedi. [Açık ve koyu tema](kanit/2026-12-17/belge-onayi.webp) ve [320 × 640, %180 yazı ölçeği](kanit/2026-12-17/belge-onayi-buyuk-yazi.webp). Dar ekranda kesilen çıkış etiketi ve ekran kapanınca geciken çıkış hatası düzeltildi.
+
+**Hesap hakları** — İlk bağımsız incelemede eksik kabulün eski hesapların pazarlama iznini geri çekmesini ve hesap silmesini zorlaştırdığı görüldü. [Hesap seçenekleri](kanit/2026-12-17/hesap-secenekleri.webp) ile bu iki işlem hata ve eski sürüm durumunda da erişilebilir. Eski sürüm başlığı güncelleme ihtiyacını açıklıyor. Silme penceresi açıldıktan sonra hesap değişirse işlem durur. Yerel sunucuyla yapılan uygulama testinde kutu boşken izin geri çekildi, silmeden vazgeçildi ve ardından silme onaylandı. Karar geçmişi doğrulandı, açık kabul oluşmadı, son kontrolde dört tabloda da deneme kaydı kalmadı.
+
+**Kontroller** — Uygulama ağacı `94f29fd76298b2ec7ed48c3c9bdcc93660a7d994`. Kilitli bağımlılık kurulumu, değişen 24 Dart dosyasında biçim denetimi, analiz ve 608 Flutter testi geçti. İlk bağımsız incelemede 44 test, hesap seçenekleri düzeltmesinin ardından 21 odak testi ve bağımsız incelemede 28 test geçti. Kritik veya yüksek riskli bulgu kalmadı. Yerel Graphify dizini güncellendi.
+
+**Sınırlar ve geri dönüş** — `2026.08-draft` taslak sürümdür. Hukuk onayı, gerçek Google OAuth, operatörden SMS, canlı posta ve fiziksel Android/iOS denemeleri yapılmadı. Google dönüşü Flutter testinde taklit edildi. Üretime değişiklik uygulanmadı. Eski hesaplar bir kez açık kabul vermeli. Eski istemci yeni kaydı oluşturamaz, yeni istemci de yeni RPC’ler olmadan oturumu tamamlayamaz. Şema ve uygulama dağıtımını birlikte planla. Geri dönüşte onay geçmişini koruyan ileri düzeltme uygula. Eski otomatik kabul tetikleyicisini yeniden etkinleştirme.
+
+**Sıradaki tek iş** — Ayarlar’daki profil düzenlemeyi mevcut profil tablosu ve erişim kurallarıyla karşılaştır. Görünen adın yalnız hesap sahibince değiştirildiğini ve sonraki oturumda doğru yüklendiğini doğrula.
+
 ## 16 Aralık 2026 · Pazarlama izninde güncel karar ve sunucu zamanı
 
 **Hedef ve hata** — [5e7ccec](https://github.com/can4hmet/citymate/commit/5e7cceca5d8c18989c6d854ff4e26748c93b860f) üzerinde yalıtılmış Supabase’de normal kullanıcı kendi onayına 2099 tarihini verebildi. Ardından izni geri çektiğinde Flutter hâlâ açık gösterdi. İkinci hesapta eşit zaman damgalarıyla aynı hata görüldü. Ayrıca hızlı dokunuşları iki hesapta 8 ve 9 istekle tekrarlayınca her ikisinde sunucuya ulaşma sırası bozuldu.

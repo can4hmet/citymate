@@ -466,7 +466,7 @@ class _CardHeader extends StatelessWidget {
           // without a back control does not sit its title 42px higher than
           // every other screen in the flow.
           const SizedBox(height: 42),
-        const Spacer(),
+        if (trailing != null) const Spacer(),
         ?trailing,
       ],
     );

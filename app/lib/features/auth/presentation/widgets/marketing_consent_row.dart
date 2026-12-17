@@ -31,7 +31,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// preferences: the ledger is the record of truth and the same account can
 /// be signed in on another device.
 class MarketingConsentRow extends ConsumerStatefulWidget {
-  const MarketingConsentRow({super.key});
+  const MarketingConsentRow({super.key, this.withdrawalOnly = false});
+
+  /// A pending account can withdraw an existing grant without accepting
+  /// new mandatory terms, but cannot opt in here.
+  final bool withdrawalOnly;
 
   @override
   ConsumerState<MarketingConsentRow> createState() =>
@@ -69,6 +73,7 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
   }
 
   Future<void> _set(bool granted) async {
+    if (widget.withdrawalOnly && (granted || _granted != true)) return;
     final decision = ++_latestDecision;
     setState(() => _granted = granted);
 
@@ -103,10 +108,21 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final loading = _granted == null && !_unreadable;
+    final enabled = !loading && !(widget.withdrawalOnly && _granted == false);
+    final description = switch (_granted) {
+      null when _unreadable => 'Tercihiniz okunamadı.',
+      null when widget.withdrawalOnly => 'Tercihiniz kontrol ediliyor.',
+      true when widget.withdrawalOnly =>
+        'İzninizi buradan geri çekebilirsiniz.',
+      false when widget.withdrawalOnly => 'Pazarlama izniniz kapalı.',
+      _ =>
+        'İsteğe bağlı. Randevu, yorum ve nöbetçi eczane '
+            'bildirimleri bundan bağımsızdır.',
+    };
 
     return Semantics(
       toggled: _granted,
-      enabled: !loading,
+      enabled: enabled,
       button: _unreadable,
       label: _unreadable
           ? 'Kampanya ve duyuru bildirimleri. Tercihiniz okunamadı. Tekrar dene'
@@ -114,6 +130,7 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
       onTap: switch (_granted) {
         null when _unreadable => _load,
         null => null,
+        false when widget.withdrawalOnly => null,
         final granted => () => _set(!granted),
       },
       excludeSemantics: true,
@@ -138,10 +155,7 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _unreadable
-                        ? 'Tercihiniz okunamadı.'
-                        : 'İsteğe bağlı. Randevu, yorum ve nöbetçi eczane '
-                              'bildirimleri bundan bağımsızdır.',
+                    description,
                     style: AppTextStyles.bodySmall.copyWith(
                       color: _unreadable ? colors.error : colors.textSecondary,
                       height: 1.4,
@@ -158,11 +172,11 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
                 isLoading: loading,
                 child: Switch(
                   value: _granted ?? false,
-                  // Disabled only while the value is unknown. It stays
+                  // In Settings the switch stays
                   // usable during a save: the state has already moved, and
                   // locking it would strand anyone who changed their mind
                   // twice on a slow connection.
-                  onChanged: loading ? null : _set,
+                  onChanged: enabled ? _set : null,
                   activeThumbColor: colors.onBrand,
                   activeTrackColor: colors.brand,
                   inactiveThumbColor: colors.surface,

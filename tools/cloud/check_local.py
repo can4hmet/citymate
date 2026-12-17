@@ -5,8 +5,14 @@ import re
 import secrets
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
 from pathlib import Path
+
+LEGAL = Path(__file__).resolve().parents[2] / "app/lib/features/legal/data/legal_documents.dart"
+VERSION = re.search(r"String currentVersion = '([^']+)'", LEGAL.read_text()).group(1)
+STATUS = "/rest/v1/rpc/registration_consent_status"
+ACCEPT = "/rest/v1/rpc/accept_registration_consents"
 
 
 def require(ok, message):
@@ -51,10 +57,9 @@ def confirmation(email):
     raise RuntimeError("Local confirmation mail timed out")
 
 
-def register():
+def register(metadata):
     email = f"citymate-{secrets.token_hex(8)}@example.com"
     login = {"email": email, "password": secrets.token_urlsafe(24)}
-    metadata = {"display_name": "CityMate Test", "consent_document_version": "local"}
     user = request("/auth/v1/signup", {**login, "data": metadata})
     require("access_token" not in user, "Email confirmation is disabled")
     verified = request("/auth/v1/verify", {
@@ -70,20 +75,69 @@ def register():
 def check_rows(uid, token):
     rows = request("/rest/v1/profiles?select=id", token=token)
     require(rows == [{"id": uid}], "Profile visibility mismatch")
-    rows = request("/rest/v1/user_consents?select=user_id,consent_type,granted,document_version",
-                   token=token)
-    require(len(rows) == 4 and all(row["user_id"] == uid and
-            row["document_version"] == "local" for row in rows), "Consent visibility mismatch")
-    require({row["consent_type"]: row["granted"] for row in rows} ==
-            {"terms": True, "privacy": True, "kvkk_notice": True, "marketing": False},
-            "Consent decisions mismatch")
+    rows = request("/rest/v1/user_consents?select=user_id,consent_type,granted,"
+                   "document_version,recorded_at,explicit_acceptance", token=token)
+    require(all(row["user_id"] == uid and row["document_version"] == VERSION
+                and row["recorded_at"] for row in rows), "Consent visibility mismatch")
+    mandatory = [row for row in rows if row["consent_type"] != "marketing"]
+    require(len(mandatory) == 3 and all(row["explicit_acceptance"] and row["granted"]
+            for row in mandatory) and {row["consent_type"] for row in mandatory} ==
+            {"terms", "privacy", "kvkk_notice"}, "Missing or duplicated explicit consent")
+    require(len({row["recorded_at"] for row in mandatory}) == 1,
+            "Mandatory documents recorded at different times")
+    require(all(not row["granted"] and not row["explicit_acceptance"]
+                for row in rows if row["consent_type"] == "marketing"), "Unexpected opt-in")
+
+
+def check_registration(owner, other):
+    uid, token = owner
+    version = {"p_version": VERSION}
+    args = {**version, "p_accepted": True, "p_expected_user_id": uid}
+    denied = "42501"
+    request(STATUS, version, reject=denied)
+    request(ACCEPT, args, reject=denied)
+    for _, session in (owner, other):
+        require(request(STATUS, version, session) == "required", "Automatic approval")
+    for invalid in (None, "", "unknown", VERSION + "-old"):
+        require(request(STATUS, {"p_version": invalid}, token) == "outdated",
+                "Client version mismatch not reported")
+        require(request(ACCEPT, {**args, "p_version": invalid}, token) == "outdated",
+                "Invalid version accepted")
+    for invalid in ({"p_accepted": False}, {"p_accepted": None},
+                    {"p_expected_user_id": other[0]}, {"p_expected_user_id": None}):
+        request(ACCEPT, {**args, **invalid}, token, reject=denied)
+    require(counts() == (2, 2, 2, 2), "Unexpected decisions before acceptance")
+
+    table = "/rest/v1/user_consents"
+    choice = {"user_id": uid, "consent_type": "marketing", "granted": True,
+              "document_version": VERSION}
+    request(table, choice, token, reject=denied)
+    request(table, {**choice, "granted": False}, token)
+    profile = f"/rest/v1/profiles?id=eq.{uid}"
+    update = {"display_name": "Updated"}
+    request(profile, update, token, method="PATCH", reject=denied)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda _: request(ACCEPT, args, token), range(4)))
+    require(results == ["accepted"] * 4 and request(STATUS, version, token) == "accepted",
+            "Concurrent acceptance failed")
+    require(request(STATUS, {"p_version": VERSION + "-old"}, token) == "outdated",
+            "Old version accepted on a completed account")
+    check_rows(*owner)
+    request(profile, update, token, method="PATCH")
+    require(request(profile + "&select=display_name", token=token) == [update],
+            "Accepted user cannot update profile")
+    require(request(STATUS, version, other[1]) == "required", "Foreign status changed")
+    require(request(ACCEPT, {**args, "p_expected_user_id": other[0]}, other[1]) == "accepted",
+            "Second acceptance failed")
+    check_rows(*other)
 
 
 def check_marketing(owner, other):
     uid, token = owner
     table = "/rest/v1/user_consents"
     decision = {"user_id": uid, "consent_type": "marketing", "granted": True,
-                "document_version": "local"}
+                "document_version": VERSION}
 
     # Exercise the public API as an ordinary user, never a service role.
     denied = "42501"  # insufficient_privilege, including row-level security
@@ -91,7 +145,8 @@ def check_marketing(owner, other):
     request(table, {**decision, "user_id": other[0]}, token, reject=denied)
     for extra in ({"recorded_at": "2099-01-01T00:00:00Z"},
                   {"recorded_at": "2001-01-01T00:00:00Z"},
-                  {"document_version": "   "}):
+                  {"document_version": "   "}, {"document_version": VERSION + "-old"},
+                  {"explicit_acceptance": True}):
         request(table, {**decision, **extra}, token, reject=denied)
     # GENERATED ALWAYS rejects explicit IDs even before the privilege check.
     request(table, {**decision, "id": 999999}, token, reject="428C9")
@@ -109,7 +164,7 @@ def check_marketing(owner, other):
         require(latest == [{"granted": choice}], "Latest consent mismatch")
 
     history = request(own + "&select=granted,recorded_at&order=id.asc", token=token)
-    require([row["granted"] for row in history] == [False, True, False] and
+    require([row["granted"] for row in history] == [False, False, True, False] and
             all(row["recorded_at"] for row in history), "Consent history mismatch")
     check_rows(*other)
 
@@ -152,15 +207,17 @@ if __name__ == "__main__":
     require(grants["direct_access"] is False, "Consent sequence is accessible to clients")
     accounts = []
     try:
-        for _ in range(2):
-            accounts.append(register())
-        require(counts() == (2, 2, 2, 8), "Unexpected signup totals")
-        for account in accounts:
-            check_rows(*account)
+        accounts.append(register({}))
+        accounts.append(register({"display_name": "CityMate Test", "consent_marketing": True,
+                                  "consent_document_version": VERSION, "explicit_acceptance": True}))
+        require(counts() == (2, 2, 2, 2), "Signup fabricated consent")
+        check_registration(*accounts)
+        require(counts() == (2, 2, 2, 9), "Unexpected totals after registration")
         check_marketing(*accounts)
-        require(counts() == (2, 2, 2, 10), "Unexpected totals after marketing decisions")
+        require(counts() == (2, 2, 2, 11), "Unexpected totals after marketing decisions")
     finally:
         for _, token in accounts:
             request("/rest/v1/rpc/delete_own_account", {}, token)
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
-    print("Local OK: 2 registrations, Mailpit confirmations, login, consent history, permissions, row isolation, deletion (0/0/0/0).")
+    print("Local OK: 2 registrations, Mailpit confirmations, login, explicit consent, "
+          "concurrent submissions, permissions, history, row isolation, deletion (0/0/0/0).")

@@ -38,6 +38,62 @@ const _confirmed = SeedAccount(
   displayName: 'Ayşe Yılmaz',
 );
 
+class _PendingRegistration extends FakeAuthRepository {
+  bool marketingOffline = false;
+
+  @override
+  Future<bool> marketingConsentGranted() async {
+    if (marketingOffline) throw const AuthFailure.network();
+    return super.marketingConsentGranted();
+  }
+
+  bool offline = false;
+  bool deny = false;
+  bool outdated = false;
+
+  @override
+  Future<RegistrationStatus> registrationStatus(String userId) async {
+    if (offline) throw const AuthFailure.network();
+    if (outdated) return RegistrationStatus.outdated;
+    return super.registrationStatus(userId);
+  }
+
+  @override
+  Future<RegistrationStatus> acceptRegistration({
+    required String userId,
+    required ConsentDecisions decision,
+  }) async {
+    if (deny) throw const AuthFailure.invalidCredentials();
+    return super.acceptRegistration(userId: userId, decision: decision);
+  }
+}
+
+class _DelayedProof extends FakeAuthRepository {
+  final release = Completer<void>();
+
+  @override
+  Future<AppUser> verifyEmailCode({
+    required String email,
+    required String code,
+    ConsentDecisions? consents,
+  }) async {
+    final user = await super.verifyEmailCode(
+      email: email,
+      code: code,
+      consents: consents,
+    );
+    // The session event arrives while the real repository is saving proof.
+    await release.future;
+    return user;
+  }
+
+  @override
+  Future<RegistrationStatus> registrationStatus(String userId) async {
+    await release.future;
+    return super.registrationStatus(userId);
+  }
+}
+
 class _DelayedSignOut extends FakeAuthRepository {
   _DelayedSignOut() : super(seed: const [_confirmed]);
 
@@ -136,6 +192,14 @@ Future<void> openAccountDoor(WidgetTester tester) async {
   final door = find.text('Giriş yapın');
   if (door.evaluate().isEmpty) return;
   await tester.tap(door);
+  await tester.pumpAndSettle();
+}
+
+Future<void> acceptDocuments(WidgetTester tester) async {
+  expect(tester.widget<MarkCheckbox>(find.byType(MarkCheckbox)).value, isFalse);
+  await tester.tap(find.byType(MarkCheckbox));
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(PulseButton, 'Onayla ve devam et'));
   await tester.pumpAndSettle();
 }
 
@@ -385,16 +449,8 @@ void main() {
     expect(find.text('mehmet@example.com'), findsOneWidget);
     expect(auth.accountCount, 2);
 
-    // §12 wants the record to say which version was agreed to, and to
-    // keep the optional consent separate from the mandatory ones.
-    final recorded = auth.recordedConsents['mehmet@example.com'];
-    expect(recorded, isNotNull);
-    expect(recorded!.documentVersion, LegalDocuments.currentVersion);
-    expect(
-      recorded.marketing,
-      isFalse,
-      reason: 'the marketing box was never ticked',
-    );
+    // Typing somebody else's address cannot establish proof.
+    expect(auth.recordedConsents['mehmet@example.com'], isNull);
   });
 
   testWidgets('sign-up asks for the mandatory consent and nothing else — the '
@@ -540,6 +596,7 @@ void main() {
     auth.googleEnabled = true;
     await auth.signInWithGoogle();
     await tester.pumpAndSettle();
+    await acceptDocuments(tester);
     await openAccountDoor(tester);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
@@ -552,6 +609,197 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
   });
+
+  testWidgets(
+    'offline consent check and denied write both fail closed and retry',
+    (tester) async {
+      final repository = _PendingRegistration()
+        ..offline = true
+        ..googleEnabled = true;
+      await repository.signInWithGoogle();
+      await pumpApp(tester, repository: repository);
+      expect(find.text('Tekrar dene'), findsOneWidget);
+      expect(find.byType(MarkCheckbox), findsNothing);
+      repository
+        ..offline = false
+        ..deny = true;
+      await tester.tap(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      await acceptDocuments(tester);
+      expect(find.textContaining('Onayınız kaydedilemedi'), findsOneWidget);
+      expect(
+        tester.widget<MarkCheckbox>(find.byType(MarkCheckbox)).value,
+        isTrue,
+      );
+      expect(repository.recordedConsents, isEmpty);
+      repository.deny = false;
+      await tester.tap(find.text('Onayla ve devam et'));
+      await tester.pumpAndSettle();
+      expect(repository.recordedConsents, hasLength(1));
+      expect(find.byType(CityCanvasScreen), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'pending account can only withdraw marketing even with outdated documents',
+    (tester) async {
+      final repository = _PendingRegistration()
+        ..outdated = true
+        ..googleEnabled = true
+        ..marketingOffline = true;
+      await repository.signInWithGoogle();
+      await repository.setMarketingConsent(
+        granted: true,
+        documentVersion: 'legacy',
+      );
+      await pumpApp(tester, repository: repository);
+      expect(find.textContaining('aşağıdaki üç belgeyi'), findsNothing);
+      await tester.tap(find.text('Hesap seçenekleri'));
+      await tester.pumpAndSettle();
+      repository.marketingOffline = false;
+      await tester.tap(find.text('Tekrar dene'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      tester.semantics.tap(
+        find.semantics.byLabel('Kampanya ve duyuru bildirimleri'),
+      );
+      await tester.pumpAndSettle();
+      expect(await repository.marketingConsentGranted(), isFalse);
+      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+      expect(repository.recordedConsents, isEmpty);
+    },
+  );
+
+  testWidgets(
+    'pending account can cancel or confirm deletion when status fails',
+    (tester) async {
+      final repository = _PendingRegistration()
+        ..offline = true
+        ..googleEnabled = true;
+      await repository.signInWithGoogle();
+      await pumpApp(tester, repository: repository);
+      expect(find.textContaining('aşağıdaki üç belgeyi'), findsNothing);
+      await tester.tap(find.text('Hesap seçenekleri'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hesabımı sil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(repository.accountCount, 1);
+      expect(repository.recordedConsents, isEmpty);
+      await tester.tap(find.text('Hesabımı sil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hesabımı sil').last);
+      await tester.pumpAndSettle();
+      expect(repository.accountCount, 0);
+      expect(repository.currentState.isAuthenticated, isFalse);
+    },
+  );
+
+  testWidgets('a stale deletion dialog cannot remove a new pending account', (
+    tester,
+  ) async {
+    final repository = FakeAuthRepository()..googleEnabled = true;
+    await repository.signInWithGoogle();
+    await pumpApp(tester, repository: repository);
+    await tester.tap(find.text('Hesap seçenekleri'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hesabımı sil'));
+    await tester.pumpAndSettle();
+    const phone = '+905551112233';
+    await repository.startPhoneVerification(phone: phone);
+    await repository.verifyPhoneCode(
+      phone: phone,
+      code: FakeAuthRepository.validCode,
+    );
+    final second = repository.currentState.user!.id;
+    await tester.pumpAndSettle();
+    if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+      await tester.tap(find.text('Hesabımı sil').last);
+      await tester.pumpAndSettle();
+    }
+    expect(repository.accountCount, 2);
+    expect(repository.currentState.user?.id, second);
+    expect(repository.recordedConsents, isEmpty);
+  });
+
+  testWidgets('outdated documents require update and back signs out', (
+    tester,
+  ) async {
+    final repository = _PendingRegistration()
+      ..outdated = true
+      ..googleEnabled = true;
+    await repository.signInWithGoogle();
+    await pumpApp(tester, repository: repository);
+    expect(find.textContaining('güncelleyin'), findsOneWidget);
+    expect(find.byType(MarkCheckbox), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(repository.currentState.user, isNull);
+    expect(repository.recordedConsents, isEmpty);
+  });
+
+  for (final dispose in [true, false]) {
+    test(
+      'late sign-out failure is ignored after ${dispose ? 'dispose' : 'a new login'}',
+      () async {
+        final repository = _DelayedSignOut();
+        addTearDown(repository.dispose);
+        final container = ProviderContainer(
+          overrides: [authRepositoryProvider.overrideWithValue(repository)],
+        );
+        await repository.signInWithEmail(
+          email: _confirmed.email,
+          password: _confirmed.password,
+        );
+        final operation = container
+            .read(authControllerProvider.notifier)
+            .signOut();
+        await Future<void>.delayed(Duration.zero);
+        if (dispose) {
+          container.dispose();
+        } else {
+          addTearDown(container.dispose);
+          await repository.signInWithEmail(
+            email: _confirmed.email,
+            password: _confirmed.password,
+          );
+          await Future<void>.delayed(Duration.zero);
+        }
+        repository.revoked.completeError(const AuthFailure.network());
+        await operation;
+        if (!dispose) {
+          expect(
+            container.read(authControllerProvider).isAuthenticated,
+            isTrue,
+          );
+        }
+      },
+    );
+  }
+
+  testWidgets(
+    'a delayed consent check preserves the pushed verification target',
+    (tester) async {
+      final repository = _DelayedProof();
+      await pumpApp(tester, repository: repository);
+      await openAccountDoor(tester);
+      await tester.tap(find.text('Kayıt olun'));
+      await tester.pumpAndSettle();
+      await submitRegistration(tester);
+      await tester.enterText(
+        find.byType(TextField).first,
+        FakeAuthRepository.validCode,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Onay durumunuz kontrol ediliyor.'), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsNothing);
+      repository.release.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('the emailed code finishes sign-up and returns to Settings', (
     tester,
@@ -576,6 +824,11 @@ void main() {
       FakeAuthRepository.validCode,
     );
     await tester.pumpAndSettle();
+
+    final decision = auth.recordedConsents['mehmet@example.com'];
+    expect(decision?.documentVersion, LegalDocuments.currentVersion);
+    expect(decision?.accepted, isTrue);
+    expect(await auth.marketingConsentGranted(), isFalse);
 
     // Verified *and* signed in: the code is the confirmation, so there is
     // nothing left to do on a sign-in form.
@@ -768,6 +1021,34 @@ void main() {
     expect(find.byType(SignUpScreen), findsOneWidget);
     await browser.completeSignIn();
     await tester.pumpAndSettle();
+    expect(find.text('Belgeleri inceleyin'), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsNothing);
+    expect(browser.recordedConsents, isEmpty);
+    await tester.tap(find.widgetWithText(PulseButton, 'Onayla ve devam et'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Devam edebilmek için bu onay gereklidir.'),
+      findsOneWidget,
+    );
+    for (final label in [
+      'Kullanım Koşulları',
+      'Gizlilik Politikası',
+      'KVKK Aydınlatma Metni',
+    ]) {
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('hukuki incelemeden geçmemiştir'),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+    await acceptDocuments(tester);
+    expect(
+      browser.recordedConsents.values.single.documentVersion,
+      LegalDocuments.currentVersion,
+    );
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(find.text('Google Kullanıcısı'), findsOneWidget);
   });
@@ -935,6 +1216,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(auth.currentState.isAuthenticated, isTrue);
+    expect(
+      auth.recordedConsents['+905551112233']?.documentVersion,
+      LegalDocuments.currentVersion,
+    );
     expect(
       auth.currentState.user?.displayName,
       'Zeynep Kaya',
@@ -1249,6 +1534,7 @@ void main() {
     auth.googleEnabled = true;
     await auth.signInWithGoogle();
     await tester.pumpAndSettle();
+    await acceptDocuments(tester);
     final before = auth.accountCount;
 
     await openAccountDoor(tester);

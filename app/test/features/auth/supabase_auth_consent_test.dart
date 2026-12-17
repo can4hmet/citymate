@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -36,6 +38,109 @@ void main() {
     addTearDown(client.dispose);
     repository = SupabaseAuthRepository(client);
     addTearDown(repository.dispose);
+  });
+
+  const current = LegalDocuments.currentVersion;
+  const accepted = ConsentDecisions(documentVersion: current, accepted: true);
+
+  test(
+    'registration rejects unchecked, stale and wrong-account decisions',
+    () async {
+      await client.signIn('one');
+      var writes = 0;
+      server.listen((request) async {
+        writes++;
+        expect(request.uri.path, '/rest/v1/rpc/accept_registration_consents');
+        expect(jsonDecode(await utf8.decoder.bind(request).join()), {
+          'p_version': current,
+          'p_accepted': true,
+          'p_expected_user_id': 'one',
+        });
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode('accepted'));
+        await request.response.close();
+      });
+
+      await expectLater(
+        repository.acceptRegistration(userId: 'two', decision: accepted),
+        throwsA(isA<InvalidCredentialsFailure>()),
+      );
+      await expectLater(
+        repository.acceptRegistration(
+          userId: 'one',
+          decision: const ConsentDecisions(
+            documentVersion: current,
+            accepted: false,
+          ),
+        ),
+        throwsA(isA<InvalidCredentialsFailure>()),
+      );
+      expect(
+        await repository.acceptRegistration(
+          userId: 'one',
+          decision: const ConsentDecisions(
+            documentVersion: 'old',
+            accepted: true,
+          ),
+        ),
+        RegistrationStatus.outdated,
+      );
+      expect(
+        await repository.acceptRegistration(userId: 'one', decision: accepted),
+        RegistrationStatus.accepted,
+      );
+      expect(writes, 1);
+    },
+  );
+
+  test(
+    'a delayed positive registration status cannot release another account',
+    () async {
+      await client.signIn('one');
+      final started = Completer<void>();
+      final release = Completer<void>();
+      server.listen((request) async {
+        expect(request.uri.path, '/rest/v1/rpc/registration_consent_status');
+        expect(jsonDecode(await utf8.decoder.bind(request).join()), {
+          'p_version': current,
+        });
+        started.complete();
+        await release.future;
+        request.response
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode('accepted'));
+        await request.response.close();
+      });
+      final pending = expectLater(
+        repository.registrationStatus('one'),
+        throwsA(isA<InvalidCredentialsFailure>()),
+      );
+      await started.future;
+      await client.signIn('two');
+      release.complete();
+      await pending;
+    },
+  );
+
+  test('deletion completion cannot sign out a different session', () async {
+    await client.signIn('one');
+    final started = Completer<void>();
+    final release = Completer<void>();
+    server.listen((request) async {
+      await request.drain<void>();
+      if (request.uri.path.endsWith('/delete_own_account')) {
+        started.complete();
+        await release.future;
+      }
+      await request.response.close();
+    });
+    final deleting = repository.deleteAccount();
+    await started.future;
+    await client.signIn('two');
+    release.complete();
+    await deleting;
+    expect(client.auth.currentUser?.id, 'two');
   });
 
   test('marketing consent reads the latest decision by server ID', () async {

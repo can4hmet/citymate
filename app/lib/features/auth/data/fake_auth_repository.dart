@@ -7,6 +7,7 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 
 /// An in-memory identity provider that behaves like the real one.
 ///
@@ -28,6 +29,7 @@ class FakeAuthRepository implements AuthRepository {
         displayName: account.displayName,
         accountType: account.accountType,
         isConfirmed: account.isConfirmed,
+        hasAcceptedDocuments: account.hasAcceptedDocuments,
       );
     }
   }
@@ -39,9 +41,7 @@ class FakeAuthRepository implements AuthRepository {
   final _accounts = <String, _Account>{};
   final _failedAttempts = <String, int>{};
 
-  /// What each sign-up agreed to. The real provider writes this in a
-  /// database trigger; keeping it here lets a test assert that the screen
-  /// actually passed the decisions down instead of dropping them.
+  /// Only explicit decisions made during the current test.
   final recordedConsents = <String, ConsentDecisions>{};
 
   /// The latest marketing decision per account, as the newest ledger row
@@ -140,13 +140,13 @@ class FakeAuthRepository implements AuthRepository {
         accountType: accountType,
         isConfirmed: false,
       );
-      recordedConsents[key] = consents;
     }
     final account = _accounts[key]!;
     if (!requiresEmailConfirmation) {
       // Confirmation switched off: the server hands back a session with
       // the account, so there is nothing to verify and nothing to send.
       account.isConfirmed = true;
+      _record(key, consents);
       _emit(AuthState.authenticated(account.toAppUser()));
       return SignUpOutcome.signedIn;
     }
@@ -220,6 +220,7 @@ class FakeAuthRepository implements AuthRepository {
   Future<AppUser> verifyEmailCode({
     required String email,
     required String code,
+    ConsentDecisions? consents,
   }) async {
     final key = email.toLowerCase();
     final account = _accounts[key];
@@ -227,6 +228,7 @@ class FakeAuthRepository implements AuthRepository {
     _checkCode(key, code);
 
     account.isConfirmed = true;
+    if (consents != null) _record(key, consents);
     final user = account.toAppUser();
     _emit(AuthState.authenticated(user));
     return user;
@@ -262,11 +264,13 @@ class FakeAuthRepository implements AuthRepository {
   Future<AppUser> verifyPhoneCode({
     required String phone,
     required String code,
+    ConsentDecisions? consents,
   }) async {
     final account = _accounts[phone];
     if (account == null) throw const AuthFailure.invalidCode();
     _checkCode(phone, code);
 
+    if (consents != null) _record(phone, consents);
     final user = account.toAppUser();
     _emit(AuthState.authenticated(user));
     return user;
@@ -356,11 +360,13 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() async {
-    final email = _emailOfCurrentUser();
-    if (email == null) throw const AuthFailure.invalidCredentials();
-    _accounts.remove(email);
-    recordedConsents.remove(email);
-    _marketingLedger.remove(email);
+    final key = _currentAccountKey();
+    if (key == null || _state.requiresPasswordReset) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    _accounts.remove(key);
+    recordedConsents.remove(key);
+    _marketingLedger.remove(key);
     _emit(const AuthState.guest());
   }
 
@@ -374,16 +380,45 @@ class FakeAuthRepository implements AuthRepository {
     _emit(const AuthState.guest());
   }
 
+  String _registrationKey(String userId) {
+    if (_state.user?.id != userId || _state.requiresPasswordReset) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    return _accounts.entries.singleWhere((e) => e.value.id == userId).key;
+  }
+
+  @override
+  Future<RegistrationStatus> registrationStatus(String userId) async {
+    final key = _registrationKey(userId);
+    return _accounts[key]!.hasAcceptedDocuments ||
+            recordedConsents.containsKey(key)
+        ? RegistrationStatus.accepted
+        : RegistrationStatus.required;
+  }
+
+  RegistrationStatus _record(String key, ConsentDecisions decision) {
+    if (!decision.accepted) throw const AuthFailure.invalidCredentials();
+    if (decision.documentVersion != LegalDocuments.currentVersion) {
+      return RegistrationStatus.outdated;
+    }
+    recordedConsents[key] = decision;
+    return RegistrationStatus.accepted;
+  }
+
+  @override
+  Future<RegistrationStatus> acceptRegistration({
+    required String userId,
+    required ConsentDecisions decision,
+  }) async => _record(_registrationKey(userId), decision);
+
   @override
   Future<bool> marketingConsentGranted() async {
-    final email = _emailOfCurrentUser();
-    if (email == null) return false;
+    final key = _currentAccountKey();
+    if (key == null) return false;
     // Newest decision wins, exactly as the newest ledger row does on the
     // server. Falls back to what sign-up recorded, which is what the real
     // trigger writes for an account nobody has changed since.
-    return _marketingLedger[email] ??
-        recordedConsents[email]?.marketing ??
-        false;
+    return _marketingLedger[key] ?? false;
   }
 
   @override
@@ -391,10 +426,15 @@ class FakeAuthRepository implements AuthRepository {
     required bool granted,
     required String documentVersion,
   }) async {
-    final email = _emailOfCurrentUser();
-    if (email == null) throw const AuthFailure.invalidCredentials();
-    _marketingLedger[email] = granted;
-    recordedConsentVersions[email] = documentVersion;
+    final key = _currentAccountKey();
+    if (key == null) throw const AuthFailure.invalidCredentials();
+    _marketingLedger[key] = granted;
+    recordedConsentVersions[key] = documentVersion;
+  }
+
+  String? _currentAccountKey() {
+    final user = _state.user;
+    return user == null ? null : _registrationKey(user.id);
   }
 
   String? _emailOfCurrentUser() => switch (_state) {
@@ -416,6 +456,7 @@ class SeedAccount {
     required this.displayName,
     this.accountType = AccountType.user,
     this.isConfirmed = true,
+    this.hasAcceptedDocuments = true,
   });
 
   final String email;
@@ -423,6 +464,7 @@ class SeedAccount {
   final String displayName;
   final AccountType accountType;
   final bool isConfirmed;
+  final bool hasAcceptedDocuments;
 }
 
 class _Account {
@@ -434,6 +476,7 @@ class _Account {
     required this.accountType,
     required this.isConfirmed,
     this.phone,
+    this.hasAcceptedDocuments = false,
   });
 
   final String id;
@@ -443,6 +486,7 @@ class _Account {
   final String? email;
 
   final String? phone;
+  final bool hasAcceptedDocuments;
 
   /// Null when there is no password to check — phone and Google accounts.
   /// Not final: a password reset replaces it.

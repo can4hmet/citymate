@@ -197,7 +197,7 @@ class _ConsentTile extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.only(top: AppSpacing.half),
-            child: ExcludeSemantics(child: content),
+            child: content,
           ),
         ),
       ],

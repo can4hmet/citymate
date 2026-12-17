@@ -8,11 +8,13 @@ import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:citymate/features/auth/presentation/widgets/consent_section.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,6 +64,10 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
     final phone = normalisePhone(_phone.text);
     if (phone == null || !_accepted || _isSubmitting) return;
 
+    final decision = ConsentDecisions(
+      documentVersion: LegalDocuments.currentVersion,
+      accepted: _accepted,
+    );
     FocusScope.of(context).unfocus();
     setState(() {
       _isSubmitting = true;
@@ -81,6 +87,7 @@ class _PhoneSignInScreenState extends ConsumerState<PhoneSignInScreen> {
           destination: phone,
           returnTo: widget.returnTo,
         ),
+        extra: (destination: phone, decision: decision),
       );
     } on AuthFailure catch (failure) {
       if (!mounted) return;

@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// all the ones that exist to avoid leaking who has an account.
 const _consents = ConsentDecisions(
   documentVersion: '2026.08-test',
-  marketing: false,
+  accepted: true,
 );
 
 void main() {

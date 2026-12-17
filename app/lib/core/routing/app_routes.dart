@@ -32,6 +32,7 @@ abstract final class AppRoutes {
 
   static const String signIn = '/giris';
   static const String signUp = '/kayit';
+  static const String registration = '/belge-onayi';
   static const String forgotPassword = '/sifremi-unuttum';
 
   /// Phone entry. One screen for both signing in and signing up: with no

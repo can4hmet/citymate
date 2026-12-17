@@ -100,6 +100,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     });
 
     final email = _email.text.trim();
+    final decision = ConsentDecisions(
+      documentVersion: LegalDocuments.currentVersion,
+      accepted: _acceptedRequired,
+    );
     try {
       final outcome = await ref
           .read(authRepositoryProvider)
@@ -109,14 +113,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
             displayName: _name.text,
             // Always personal. See the class doc for why the choice moved.
             accountType: AccountType.user,
-            consents: const ConsentDecisions(
-              documentVersion: LegalDocuments.currentVersion,
-              // Never given here. The optional marketing consent is not
-              // asked for on this form — see ConsentSection for why — so a
-              // new account starts with it refused, and Ayarlar →
-              // Bildirimler is the only place it can be turned on.
-              marketing: false,
-            ),
+            consents: decision,
           );
       // During a back transition the form is still mounted, but replacing
       // the top route would now replace the screen the user returned to.
@@ -137,6 +134,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
               destination: email,
               returnTo: widget.returnTo,
             ),
+            extra: (destination: email, decision: decision),
           );
       }
     } on AuthFailure catch (failure) {

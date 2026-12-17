@@ -11,8 +11,7 @@ import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
-import 'package:citymate/features/auth/domain/auth_failure.dart';
-import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
+import 'package:citymate/features/auth/presentation/widgets/delete_account_button.dart';
 import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -99,17 +98,8 @@ class SettingsScreen extends ConsumerWidget {
                   // right rather than a courtesy. Neither asks for it to be
                   // easy to hit by mistake, and a destructive action sitting
                   // under the one people press every day would be.
-                  Center(
-                    child: TextButton(
-                      onPressed: () => _confirmDeletion(context, ref),
-                      child: Text(
-                        'Hesabımı sil',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: colors.error,
-                        ),
-                      ),
-                    ),
-                  ),
+                  if (user != null)
+                    Center(child: DeleteAccountButton(userId: user.id)),
                   const SizedBox(height: AppSpacing.space2),
                   Center(
                     child: Text(
@@ -1193,51 +1183,6 @@ Future<void> _showBusinessApplication(BuildContext context) {
       ],
     ),
   );
-}
-
-/// Deleting is irreversible, so the dialogue says what goes with it.
-///
-/// §4 asks for the explanation to be part of the act rather than a line in a
-/// document somewhere: reviews, favourites, appointments and the consent
-/// record all cascade from the account row, and someone pressing this is
-/// entitled to know that before it happens rather than after.
-Future<void> _confirmDeletion(BuildContext context, WidgetRef ref) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Hesabınız silinsin mi?'),
-      content: const Text(
-        'Hesabınızla birlikte adınız, yorumlarınız, puanlarınız, favori '
-        'listeleriniz, randevularınız ve verdiğiniz onayların kaydı '
-        'kalıcı olarak silinir.\n\n'
-        'Bu işlem geri alınamaz. Aynı e-posta ile yeniden kayıt '
-        'olabilirsiniz, ama eski verileriniz geri gelmez.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Vazgeç'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Hesabımı sil'),
-        ),
-      ],
-    ),
-  );
-
-  if (!(confirmed ?? false) || !context.mounted) return;
-
-  try {
-    await ref.read(authRepositoryProvider).deleteAccount();
-    if (!context.mounted) return;
-    context.go(AppRoutes.home);
-  } on AuthFailure catch (failure) {
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(SnackBar(content: Text(authFailureMessage(failure))));
-  }
 }
 
 Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {

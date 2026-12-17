@@ -13,6 +13,7 @@ import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/domain/verification_purpose.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
@@ -41,9 +42,11 @@ class VerifyCodeScreen extends ConsumerStatefulWidget {
     super.key,
     this.purpose = VerificationPurpose.signUp,
     this.returnTo,
+    this.consents,
   });
 
   final VerificationChannel channel;
+  final VerificationConsent? consents;
 
   /// What the digits are for. The screen is identical either way; the
   /// endpoint they are checked against and the screen after them are not.
@@ -124,6 +127,10 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
       // account activation, and the same six digits fail against the
       // wrong one — so the purpose decides the call, not the channel.
       final resetting = widget.purpose == VerificationPurpose.passwordReset;
+      final consent =
+          !resetting && widget.consents?.destination == widget.destination
+          ? widget.consents?.decision
+          : null;
       switch (widget.channel) {
         case VerificationChannel.email when resetting:
           await repository.verifyPasswordResetCode(
@@ -134,11 +141,13 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
           return;
         case VerificationChannel.email:
           await repository.verifyEmailCode(
+            consents: consent,
             email: widget.destination,
             code: code,
           );
         case VerificationChannel.phone:
           await repository.verifyPhoneCode(
+            consents: consent,
             phone: widget.destination,
             code: code,
           );

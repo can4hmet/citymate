@@ -1,6 +1,7 @@
 # CityMate kod haritası
 
-17 Eylül 2026, `cdc8833` kaynak yapısına göre güncellendi.
+Temel kaynak yapısı 17 Eylül 2026 tarihli `cdc8833` sürümüne dayanır.
+Kimlik doğrulama ve onay şeması 17 Aralık 2026 tarihinde güncellendi.
 Bu belge sorumlulukları anlatır; yayın onayı değildir.
 Eksikler: [Proje incelemesi](proje-incelemesi.md).
 Çalıştırma: [Geliştirme ortamı](gelistirme-ortami.md).
@@ -61,7 +62,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 |---|---|
 | `core/routing/app_routes.dart` | Rota sabitleri, giriş/doğrulama URL üretimi |
 | `core/routing/app_router.dart` | Ekran ağacı ve durum değişince router yenileme |
-| `core/routing/auth_redirect.dart` | Misafir/üye/splash/onboarding kuralları, güvenli dönüş hedefi |
+| `core/routing/auth_redirect.dart` | Açılış, misafir ve üye kuralları, öncelikli şifre kurtarma, eksik belge kabulü ve güvenli dönüş hedefi |
 | `core/routing/app_route_transitions.dart` | Sayfa geçişleri ve azaltılmış hareket |
 | `core/auth/secure_session_storage.dart` | Supabase oturumunun güvenli depolaması |
 | `core/theme/` | Açık/koyu tema, anlamsal renkler, kategori paleti, tipografi ve tercih |
@@ -72,7 +73,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 - `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google,
   şifre sıfırlama, onay tercihleri, çıkış ve hesap silme sözleşmesi.
 - `domain/`: AppUser, auth durumları/hataları, şifre politikası,
-  ConsentDecisions, doğrulama kanalı/amacı ve kayıt sonucu.
+  ConsentDecisions, RegistrationStatus, doğrulama kanalı/amacı ve kayıt sonucu.
 - `data/supabase_auth_repository.dart`: gerçek Supabase işlemleri;
   `supabase_auth_error_mapper.dart`: hata dönüşümleri.
 - `data/fake_auth_repository.dart`: testlerdeki bellek içi uygulama;
@@ -80,7 +81,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 - `application/auth_controller.dart`: repository ve auth durum provider'ları.
   `splash_gate.dart`: açılış animasyonu bitene kadar yönlendirmeyi bekletir.
 - `presentation/screens/`: splash, giriş, kayıt, telefon, doğrulama,
-  şifremi unuttum ve yeni şifre.
+  eksik belge kabulü, şifremi unuttum ve yeni şifre.
 - `presentation/widgets/`: auth_shell, alternatif giriş, onay bölümü,
   pazarlama tercihi, şifre gücü, hesap kapısı ve marka görselleri.
 - `form_validators.dart` / `auth_failure_messages.dart`: form kuralları
@@ -167,6 +168,8 @@ Flutter fontlarını kullanır; native harita yazı kaynağı ayrıca stil/MapLi
 | `20260816171932_auth_foundation.sql` | profiles, user_consents, indeksler, kayıt/güncelleme tetikleyicileri, RLS ve yetkiler |
 | `20260817104029_account_deletion.sql` | Kendi hesabını silme RPC'si |
 | `20260817195025_email_lookup.sql` | Şifre sıfırlama UX'i için e-posta varlığını sorgulayan RPC |
+| `20261216130128_restrict_consent_writes.sql` | Pazarlama tercihi, sunucu zamanı ve kayıt sırası |
+| `20261216182912_require_explicit_registration_consent.sql` | Zorunlu belgelerin açık kabulü, sürüm doğrulaması ve koşullu yazma yetkileri |
 
 İşletme/menü/yorum/randevu/transit/abonelik tabloları yok. Migration dosyası,
 canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'si

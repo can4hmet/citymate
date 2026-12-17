@@ -11,6 +11,7 @@ import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 /// The real identity provider.
@@ -48,7 +49,7 @@ class SupabaseAuthRepository implements AuthRepository {
   final SessionPersistence? _sessions;
   final void Function()? _onLinkFailure;
   late final StreamSubscription<Uri>? _links;
-  bool _changingSession = false;
+  Completer<void>? _sessionChange;
   Future<void> _consentWrites = Future<void>.value();
   final _controller = StreamController<AuthState>.broadcast();
   late final StreamSubscription<sb.AuthState> _subscription;
@@ -97,12 +98,18 @@ class SupabaseAuthRepository implements AuthRepository {
     } else if (change.event != sb.AuthChangeEvent.initialSession) {
       unawaited(_sessions?.save(session));
     }
-    _emit(
-      AuthState.authenticated(
-        _toAppUser(session.user),
-        requiresPasswordReset: recovering,
-      ),
+    final next = AuthState.authenticated(
+      _toAppUser(session.user),
+      requiresPasswordReset: recovering,
     );
+    // Keep a routine credential refresh from tearing down the current
+    // screen or interrupting consent submission. A new sign-in still checks.
+    if ((change.event == sb.AuthChangeEvent.tokenRefreshed ||
+            change.event == sb.AuthChangeEvent.userUpdated) &&
+        _state == next) {
+      return;
+    }
+    _emit(next);
   }
 
   AppUser _toAppUser(sb.User user) {
@@ -135,17 +142,12 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await _client.auth.signUp(
         email: email.trim(),
         password: password,
-        // Read by the handle_new_user trigger, which writes both the
-        // profile row and the consent ledger. The trigger does it, not the
-        // client: there is no session until the address is confirmed, so
-        // an authenticated insert is impossible here, and deferring the
-        // record to first sign-in would date the consent wrongly.
         data: {
           'display_name': displayName.trim(),
           'account_type': accountType.wireValue,
-          ...consents.toMetadata(),
         },
       );
+      await _recordFormDecision(response.session, consents, email: email);
 
       // A session here means the project has email confirmation switched
       // off and the account is live already. No session means a code is on
@@ -181,6 +183,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AppUser> verifyEmailCode({
     required String email,
     required String code,
+    ConsentDecisions? consents,
   }) => _changeSession(() async {
     final response = await _client.auth.verifyOTP(
       email: email.trim(),
@@ -192,6 +195,7 @@ class SupabaseAuthRepository implements AuthRepository {
     );
     final user = response.user;
     if (user == null) throw const AuthFailure.invalidCode();
+    await _recordFormDecision(response.session, consents, email: email);
     return _toAppUser(user);
   });
 
@@ -216,6 +220,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AppUser> verifyPhoneCode({
     required String phone,
     required String code,
+    ConsentDecisions? consents,
   }) => _changeSession(() async {
     final response = await _client.auth.verifyOTP(
       phone: phone,
@@ -224,6 +229,7 @@ class SupabaseAuthRepository implements AuthRepository {
     );
     final user = response.user;
     if (user == null) throw const AuthFailure.invalidCode();
+    await _recordFormDecision(response.session, consents, phone: phone);
     return _toAppUser(user);
   });
 
@@ -291,7 +297,7 @@ class SupabaseAuthRepository implements AuthRepository {
   // The callback supplies one PKCE code, never a session or its purpose.
   // GoTrue derives recovery vs. OAuth from the locally stored verifier.
   Future<void> _handleLink(Uri uri) async {
-    if (_changingSession || _state.requiresPasswordReset) {
+    if (_sessionChange != null || _state.requiresPasswordReset) {
       return;
     }
     final callback = Uri.parse(_oauthRedirect);
@@ -369,7 +375,11 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> deleteAccount() => _guard(() async {
+  Future<void> deleteAccount() => _changeSession(() async {
+    final original = _state;
+    final userId = original.user?.id;
+    if (userId == null) throw const AuthFailure.invalidCredentials();
+    _checkSession(userId);
     // The function checks auth.uid() itself and deletes only that row; the
     // client cannot name a victim. See the account_deletion migration.
     //
@@ -378,6 +388,11 @@ class SupabaseAuthRepository implements AuthRepository {
     // own foreign keys cascade the identities, sessions and refresh tokens
     // away with it. There is nothing here for a Google account to miss.
     await _client.rpc<void>('delete_own_account');
+    // Never apply cleanup to a session established while the RPC ran.
+    if (!identical(_state, original) ||
+        _client.auth.currentUser?.id != userId) {
+      return;
+    }
 
     // **Everything past this line is tidying up, and tidying up may not
     // fail the operation.** The account is gone the moment the call above
@@ -405,6 +420,86 @@ class SupabaseAuthRepository implements AuthRepository {
       scope: allDevices ? sb.SignOutScope.global : sb.SignOutScope.local,
     ),
   );
+
+  // An OTP or immediate sign-up session is the first point at which we
+  // can bind the action on the form to a verified account. A new session
+  // obtained by a link, Google or recovery never inherits a form decision.
+  Future<void> _recordFormDecision(
+    sb.Session? session,
+    ConsentDecisions? decision, {
+    String? email,
+    String? phone,
+  }) async {
+    if (session == null || decision == null || !decision.accepted) return;
+    final user = session.user;
+    if (email != null &&
+        user.email?.toLowerCase() != email.trim().toLowerCase()) {
+      return;
+    }
+    if (phone != null &&
+        user.phone?.replaceFirst(RegExp(r'^\+'), '') !=
+            phone.replaceFirst(RegExp(r'^\+'), '')) {
+      return;
+    }
+    try {
+      await acceptRegistration(userId: user.id, decision: decision);
+    } on AuthFailure {
+      // The OTP was valid and is now spent. The registration check reads
+      // back server truth and offers consent again if the write was lost.
+    }
+  }
+
+  void _checkSession(String userId) {
+    if (_client.auth.currentUser?.id != userId ||
+        _state.requiresPasswordReset) {
+      throw const AuthFailure.invalidCredentials();
+    }
+  }
+
+  Future<RegistrationStatus> _registrationRpc(
+    String name,
+    String userId,
+    Map<String, dynamic> params,
+  ) async {
+    _checkSession(userId);
+    final result = await _client
+        .rpc<String>(name, params: params)
+        .timeout(const Duration(seconds: 12));
+    _checkSession(userId);
+    return switch (result) {
+      'accepted' => RegistrationStatus.accepted,
+      'required' => RegistrationStatus.required,
+      'outdated' => RegistrationStatus.outdated,
+      _ => throw const AuthFailure.unexpected('registration'),
+    };
+  }
+
+  @override
+  Future<RegistrationStatus> registrationStatus(String userId) =>
+      _guard(() async {
+        // GoTrue may emit signedIn before verifyOTP returns. Do not ask twice
+        // or display the form while its original decision is still saving.
+        await _sessionChange?.future;
+        return _registrationRpc('registration_consent_status', userId, {
+          'p_version': LegalDocuments.currentVersion,
+        });
+      });
+
+  @override
+  Future<RegistrationStatus> acceptRegistration({
+    required String userId,
+    required ConsentDecisions decision,
+  }) => _guard(() async {
+    if (!decision.accepted) throw const AuthFailure.invalidCredentials();
+    if (decision.documentVersion != LegalDocuments.currentVersion) {
+      return RegistrationStatus.outdated;
+    }
+    return _registrationRpc('accept_registration_consents', userId, {
+      'p_expected_user_id': userId,
+      'p_version': decision.documentVersion,
+      'p_accepted': decision.accepted,
+    });
+  });
 
   @override
   Future<bool> marketingConsentGranted() => _guard(() async {
@@ -470,12 +565,13 @@ class SupabaseAuthRepository implements AuthRepository {
   // GoTrue applies password changes to its current session. Do not let
   // a concurrent code exchange or sign-in replace it under an active request.
   Future<T> _changeSession<T>(Future<T> Function() action) async {
-    if (_changingSession) throw const AuthFailure.rateLimited();
-    _changingSession = true;
+    if (_sessionChange != null) throw const AuthFailure.rateLimited();
+    _sessionChange = Completer<void>();
     try {
       return await _guard(action);
     } finally {
-      _changingSession = false;
+      _sessionChange!.complete();
+      _sessionChange = null;
     }
   }
 

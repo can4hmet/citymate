@@ -5,8 +5,11 @@ import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
+import 'package:citymate/features/auth/presentation/widgets/auth_shell.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -203,5 +206,58 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField).at(2), findsOneWidget);
+  });
+  group('registration consent', () {
+    setUpAll(() async {
+      // Check the width of the actual Turkish label rather than Ahem's
+      // fixed-width placeholder glyphs.
+      final font = FontLoader('Manrope')
+        ..addFont(
+          rootBundle.load('assets/fonts/Manrope/Manrope-VariableFont.ttf'),
+        );
+      await font.load();
+    });
+
+    for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets(
+        'consent exit stays readable and tappable at large text in ${theme.name}',
+        (tester) async {
+          final auth = await pumpAt(
+            tester,
+            location: AppRoutes.home,
+            size: const Size(320, 640),
+            themeMode: theme,
+            textScale: 1.8,
+          );
+          auth.googleEnabled = true;
+          await auth.signInWithGoogle();
+          await tester.pumpAndSettle();
+          final label = tester.renderObject<RenderParagraph>(
+            find.text('Çıkış yap'),
+          );
+          expect(label.didExceedMaxLines, isFalse);
+          final button = find.widgetWithText(CardTextAction, 'Çıkış yap');
+          expect(tester.getSize(button).height, greaterThanOrEqualTo(44));
+          expect(tester.getSize(button).width, greaterThanOrEqualTo(44));
+          final options = find.text('Hesap seçenekleri');
+          await tester.ensureVisible(options);
+          await tester.pumpAndSettle();
+          await tester.tap(options);
+          await tester.pumpAndSettle();
+          final delete = find.text('Hesabımı sil');
+          await tester.ensureVisible(delete);
+          await tester.pumpAndSettle();
+          await tester.tap(delete);
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Vazgeç'));
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(auth.currentState.user, isNull);
+        },
+      );
+    }
   });
 }

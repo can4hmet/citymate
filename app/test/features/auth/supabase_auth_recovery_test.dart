@@ -110,6 +110,25 @@ void main() {
     expect(auth.callback, 'io.citymate.app://login-callback/');
   });
 
+  test(
+    'token refresh does not restart registration in the same session',
+    () async {
+      auth.emit(sb.AuthChangeEvent.signedIn);
+      final states = <String?>[];
+      final subscription = repository.authStateChanges().listen(
+        (state) => states.add(state.user?.id),
+      );
+      addTearDown(subscription.cancel);
+      auth
+        ..emit(sb.AuthChangeEvent.tokenRefreshed)
+        ..emit(sb.AuthChangeEvent.userUpdated)
+        ..emit(sb.AuthChangeEvent.signedIn)
+        ..emit(sb.AuthChangeEvent.tokenRefreshed, id: 'two');
+      await Future<void>.delayed(Duration.zero);
+      expect(states, ['one', 'one', 'two']);
+    },
+  );
+
   test('a rejected link cannot sign out a valid session', () {
     auth.emit(sb.AuthChangeEvent.signedIn);
     auth.events.addError(const sb.AuthException('invalid link'));

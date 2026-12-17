@@ -5,11 +5,13 @@ import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/application/splash_gate.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/verification_channel.dart';
 import 'package:citymate/features/auth/domain/verification_purpose.dart';
 import 'package:citymate/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/new_password_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/phone_sign_in_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/required_consent_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
@@ -66,7 +68,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ..listen<bool>(splashGateProvider, (_, next) => splashChanged.value = next)
     ..onDispose(splashChanged.dispose);
 
-  return GoRouter(
+  late final GoRouter router;
+  router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: Listenable.merge([
       authChanged,
@@ -77,6 +80,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) => resolveAuthRedirect(
       state: ref.read(authControllerProvider),
       location: state.uri.toString(),
+      // On a refresh go_router reports the base URI even if an OTP form
+      // is pushed above it. Its destination belongs to that visible form.
+      visibleLocation:
+          router.routerDelegate.currentConfiguration.isNotEmpty &&
+              router.routerDelegate.currentConfiguration.uri == state.uri
+          ? router.state.uri
+          : null,
       onboardingCompleted: ref.read(onboardingControllerProvider),
       selectedCitySlug: ref.read(selectedCityControllerProvider),
       splashSequenceDone: ref.read(splashGateProvider),
@@ -106,10 +116,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, ref, behind) {
               // Recovery may arrive while the portal is opening. Avoid
               // exposing the city or account behind it before the redirect.
-              final recovering = ref.watch(
-                authControllerProvider.select((s) => s.requiresPasswordReset),
+              final blocked = ref.watch(
+                authControllerProvider.select(
+                  (s) => s.requiresPasswordReset || s.needsRegistration,
+                ),
               );
-              return SplashScreen(behind: recovering ? null : behind);
+              return SplashScreen(behind: blocked ? null : behind);
             },
             child: onboarded || signedIn
                 // Building the map behind the portal is not waste: it puts
@@ -206,6 +218,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
           child: VerifyCodeScreen(
+            consents: state.extra is VerificationConsent
+                ? state.extra! as VerificationConsent
+                : null,
             channel: VerificationChannel.fromWire(
               state.uri.queryParameters[AppRoutes.channelParam],
             ),
@@ -216,6 +231,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
             returnTo: state.uri.queryParameters[AppRoutes.returnToParam],
           ),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.registration,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const RequiredConsentScreen(),
         ),
       ),
       GoRoute(
@@ -268,4 +291,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
     ],
   );
+  ref.onDispose(router.dispose);
+  return router;
 });

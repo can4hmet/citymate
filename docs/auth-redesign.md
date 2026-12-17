@@ -51,6 +51,21 @@ kazanılan ~190px forma gidiyor. Arka plan bir görsel değil, iki gradyan ve
 *"Marka gradyanının üzerinde ulaşım hatlarının akan bandı"*. Yeni tasarım
 bir buluş değil, dokümanın kendi tarifine dönüş.
 
+## Belge kabulü · 17 Aralık 2026
+
+Eksik kabul adımı giriş ekranının mevcut tasarımını kullanır. Yukarıdaki
+referanslardan Authgear’ın alan yanında hata gösterimini, Muzli ve Eleken’in
+sola hizalı tek panelini ve Telerik’in dar ekranda kaydırılabilen form
+yaklaşımını sürdürür. Yeni bir görsel veya yazı ölçeği eklenmez.
+
+Bu adımda önce üç belge ayrı ayrı okunabilir. Ardından boş bir onay kutusu
+ve tek bir onay düğmesi gelir. Belgeyi açıp kapatmak kabul sayılmaz.
+Kullanıcı çıkış yapabilir. Pazarlama izni vermek yalnız Ayarlar’da mümkündür.
+Mevcut izni geri almak veya hesabı silmek için belgeleri kabul etmek gerekmez.
+Bu işlemler “Hesap seçenekleri” altında yer alır. Hesap silme için Ayarlar’la
+aynı uyarı ve iptal seçeneği gösterilir. Doğrulanan kabul sunucuda kayıtlıysa
+soru tekrarlanmaz.
+
 ## Kararlar
 
 **Bant — imza.** Marka gradyanı + tane dokusu + kendini bir kez çizen ulaşım

@@ -25,6 +25,14 @@ abstract interface class AuthRepository {
   /// The state right now, without waiting for the stream.
   AuthState get currentState;
 
+  /// Check the current server-approved version for this session only.
+  Future<RegistrationStatus> registrationStatus(String userId);
+
+  Future<RegistrationStatus> acceptRegistration({
+    required String userId,
+    required ConsentDecisions decision,
+  });
+
   /// Creates an account.
   ///
   /// Whether the caller ends up signed in or on the code screen is the
@@ -62,6 +70,7 @@ abstract interface class AuthRepository {
   Future<AppUser> verifyEmailCode({
     required String email,
     required String code,
+    ConsentDecisions? consents,
   });
 
   /// Sends a six-digit code by SMS, **creating the account if there is
@@ -84,6 +93,7 @@ abstract interface class AuthRepository {
   Future<AppUser> verifyPhoneCode({
     required String phone,
     required String code,
+    ConsentDecisions? consents,
   });
 
   /// Signs in with Google.

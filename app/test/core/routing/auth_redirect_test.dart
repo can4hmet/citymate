@@ -2,6 +2,7 @@ import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/routing/auth_redirect.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _user = AppUser(
@@ -10,6 +11,11 @@ const _user = AppUser(
   displayName: 'Ayşe Yılmaz',
   accountType: AccountType.user,
   isEmailConfirmed: true,
+);
+
+const _approved = AuthState.authenticated(
+  _user,
+  registration: RegistrationStatus.accepted,
 );
 
 /// Every group below is about behaviour *after* the first-run flow, so
@@ -114,7 +120,7 @@ void main() {
     test('does the same for a signed-in user', () {
       expect(
         _redirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.home,
           city: 'mersin',
         ),
@@ -142,6 +148,46 @@ void main() {
           city: 'mersin',
         ),
         '/sehir/mersin',
+      );
+    });
+  });
+
+  group('registration proof', () {
+    test('only mandatory documents are accessible while pending', () {
+      for (final status in RegistrationStatus.values) {
+        if (status == RegistrationStatus.accepted) continue;
+        final state = AuthState.authenticated(_user, registration: status);
+        final gate = _redirect(state: state, location: AppRoutes.settings)!;
+        expect(Uri.parse(gate).path, AppRoutes.registration);
+        expect(_redirect(state: state, location: gate), isNull);
+        expect(_redirect(state: _approved, location: gate), AppRoutes.settings);
+        expect(
+          _redirect(state: state, location: '/hukuki/terms_of_service'),
+          isNull,
+        );
+        expect(_redirect(state: state, location: '/hukuki/unknown'), isNotNull);
+        expect(
+          _redirect(state: state, location: AppRoutes.newPassword),
+          AppRoutes.registration,
+        );
+      }
+    });
+
+    test('a guest or forged approval cannot unlock a session', () {
+      expect(
+        _redirect(
+          state: const AuthState.guest(),
+          location: AppRoutes.registration,
+        ),
+        AppRoutes.signIn,
+      );
+      expect(safeReturnTarget(AppRoutes.registration), AppRoutes.home);
+      expect(
+        _redirect(
+          state: const AuthState.authenticated(_user),
+          location: '/kayit?approved=true&from=https://bad.example',
+        ),
+        AppRoutes.registration,
       );
     });
   });
@@ -197,7 +243,7 @@ void main() {
         'screen', () {
       expect(
         _redirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.signInPathReturningTo(AppRoutes.newPassword),
         ),
         AppRoutes.newPassword,
@@ -207,7 +253,7 @@ void main() {
     test('go to their city from sign-in when there was no pending intent', () {
       expect(
         _redirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.signIn,
           city: 'mersin',
         ),
@@ -224,7 +270,7 @@ void main() {
       ]) {
         expect(
           _redirect(
-            state: const AuthState.authenticated(_user),
+            state: _approved,
             location: location,
           ),
           isNotNull,
@@ -236,7 +282,7 @@ void main() {
     test('are left alone everywhere else', () {
       expect(
         _redirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.settings,
         ),
         isNull,
@@ -251,7 +297,7 @@ void main() {
       final hostile = AppRoutes.signInPathReturningTo('https://evil.example');
       expect(
         _redirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: hostile,
         ),
         AppRoutes.citySelect,
@@ -262,7 +308,7 @@ void main() {
         'sign-in', () {
       expect(
         _redirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.signInPathReturningTo(AppRoutes.signIn),
         ),
         AppRoutes.citySelect,
@@ -305,7 +351,7 @@ void main() {
         'proof onboarding already happened', () {
       expect(
         resolveAuthRedirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.settings,
           onboardingCompleted: false,
         ),
@@ -342,7 +388,7 @@ void main() {
     test('returning to it after signing in also lands on home, not a loop', () {
       expect(
         resolveAuthRedirect(
-          state: const AuthState.authenticated(_user),
+          state: _approved,
           location: AppRoutes.onboarding,
           onboardingCompleted: true,
         ),

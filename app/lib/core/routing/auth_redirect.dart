@@ -1,5 +1,6 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/legal/data/legal_documents.dart';
 
 /// Decides where an incoming navigation should actually land.
 ///
@@ -11,6 +12,7 @@ String? resolveAuthRedirect({
   required AuthState state,
   required String location,
   required bool onboardingCompleted,
+  Uri? visibleLocation,
 
   /// The city the app is currently about, or null if nobody has chosen
   /// one. `/` is not a screen — it is a question about this, answered by
@@ -50,11 +52,37 @@ String? resolveAuthRedirect({
       ? AppRoutes.citySelect
       : AppRoutes.cityPath(selectedCitySlug);
 
+  if (state.needsRegistration) {
+    if (path == AppRoutes.registration ||
+        LegalDocuments.byId.keys.any(
+          (id) => path == AppRoutes.legalDocumentPath(id),
+        )) {
+      return null;
+    }
+    // Carry only the safe return target, never the code destination.
+    final authForm =
+        visibleLocation != null && _authScreens.contains(visibleLocation.path)
+        ? visibleLocation.toString()
+        : isAuthScreen
+        ? location
+        : null;
+    final target = authForm == null
+        ? safeReturnTarget(location)
+        : _returnTarget(authForm, () => AppRoutes.home);
+    return AppRoutes.authPath(
+      AppRoutes.registration,
+      returnTo: target == AppRoutes.home || target == AppRoutes.newPassword
+          ? null
+          : target,
+    );
+  }
+
   if (state.isAuthenticated) {
     // A signed-in session means this device has been through onboarding
     // by definition — there is no path from "has an account" back to
     // "never opened the app before". Never gated by the flag below.
-    if (isAuthScreen ||
+    if (path == AppRoutes.registration ||
+        isAuthScreen ||
         path == AppRoutes.splash ||
         path == AppRoutes.onboarding) {
       return _returnTarget(location, home);
@@ -77,6 +105,7 @@ String? resolveAuthRedirect({
       path == AppRoutes.home) {
     return home();
   }
+  if (path == AppRoutes.registration) return AppRoutes.signIn;
   if (AppRoutes.guarded.contains(path)) {
     return AppRoutes.signInPathReturningTo(location);
   }
@@ -127,7 +156,8 @@ String safeReturnTarget(String? requested, {String Function()? home}) {
 
   // Returning to an auth screen, the splash or onboarding would put the
   // user in a loop.
-  if (_authScreens.contains(target.path) ||
+  if (target.path == AppRoutes.registration ||
+      _authScreens.contains(target.path) ||
       target.path == AppRoutes.splash ||
       target.path == AppRoutes.onboarding) {
     return fallback;

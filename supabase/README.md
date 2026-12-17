@@ -5,15 +5,16 @@ Kimlik doğrulama, profil ve onay kayıtları için veritabanı değişiklikleri
 
 ## Şu an ne var
 
-`migrations/20260816171932_auth_foundation.sql`
+Temel şema `migrations/20260816171932_auth_foundation.sql` ile başlar.
+Aşağıdaki özet tüm sürümler uygulandıktan sonraki davranışı açıklar.
 
 | Nesne | Ne yapıyor |
 |---|---|
 | `public.profiles` | Her `auth.users` satırına bir profil. Ad ve hesap türü (`user` / `business`) burada; kimlik `auth.users`'ı referans alır, kendi anahtarını üretmez. |
 | `public.user_consents` | **Eklemeli (append-only) rıza defteri.** Onay geri çekmek satırı silmez, `granted = false` olan yeni satır yazar. Güncel karar, kullanıcı ve tür için sunucunun en büyük `id` değerini verdiği satırdır. |
-| `handle_new_user()` + `on_auth_user_created` | Kayıt anında profili, zorunlu belgelerin kayıtlarını ve ilk pazarlama tercihini yazar. Tetikleyicinin oluşturduğu kayıtlar tek başına kullanıcının belgeleri kabul ettiğini kanıtlamaz. |
+| `handle_new_user()` + `on_auth_user_created` | Hesap oluşturulduğunda profil açar ve pazarlamayı kapalı kaydeder. Kullanıcı metaverisi üzerinden hiçbir izin vermez. |
 | `set_updated_at()` | `profiles.updated_at` tetikleyicisi. |
-| RLS politikaları | Her iki tabloda `enable` + `force`. Kullanıcı yalnızca kendi kayıtlarını görür. İstemciye açık ekleme izni aşağıdaki son migration ile pazarlama tercihiyle sınırlandırıldı. |
+| RLS politikaları | Her iki tabloda `enable` + `force`. Kullanıcı yalnızca kendi kayıtlarını görür. Doğrudan ekleme pazarlama tercihiyle sınırlıdır. Profil değişikliği ve pazarlamayı açma için güncel belge kabulü gerekir. |
 | Grant'ler | `profiles` üzerinde yalnızca `display_name` güncellenebilir — RLS tek başına kullanıcının kendi `account_type`'ını `business` yapıp §6'daki doğrulamayı atlamasına izin verirdi. `user_consents` üzerinde `update`/`delete` hiç verilmez; defteri eklemeli yapan budur. |
 
 Kayıtta zorunlu belgeler `terms`, `privacy` ve `kvkk_notice` olarak tutulur.
@@ -22,7 +23,8 @@ Uygulamada kullanıcının değiştirebildiği tek isteğe bağlı tercih `marke
 izin ekranı veya doğrudan yazma yetkisi yok.
 
 Pazarlama izni kayıt formunda sorulmaz. Ayarlar ekranındaki anahtardan
-verilir ve geri alınır. Her karar deftere yeni satır olarak
+verilir ve geri alınır. Bekleyen hesaplarda belge ekranının “Hesap seçenekleri”
+bölümü de geri çekmeye izin verir. Her karar deftere yeni satır olarak
 yazılır (bkz. `app/lib/features/auth/presentation/widgets/marketing_consent_row.dart`).
 
 `migrations/20260817104029_account_deletion.sql`
@@ -74,13 +76,45 @@ istemcinin yazabileceği alanları ve karar türünü sınırlar.
   sürümler geçmişte ileri tarih atılmış bir kararı hâlâ güncel sayabilir.
   Düzeltmenin tamamı için hem migration hem güncel uygulama gerekir.
 
+### Kayıt için zorunlu belgeler
+
+[`20261216182912_require_explicit_registration_consent.sql`](migrations/20261216182912_require_explicit_registration_consent.sql)
+ile e-posta, telefon ve Google için aynı kural geçerlidir. Oturum açıldıktan
+sonra uygulama gösterdiği belgelerin sürümünü sunucuya iletir.
+
+| Yöntem | Davranış |
+|---|---|
+| `registration_consent_status(p_version)` | Güncel sürümde üç açık kayıt varsa `accepted`, eksikse `required`, sürüm uyuşmuyorsa `outdated` döner. |
+| `accept_registration_consents(p_version, p_accepted, p_expected_user_id)` | Yalnızca açık `true` kararı ve oturumla eşleşen kimlik kabul edilir. Eski sürümde yazmadan `outdated` döner. Başarıda üç kaydı tek işlemde tamamlar ve `accepted` döner. |
+
+İki yöntemi de yalnız oturum açmış kullanıcı çağırabilir. Sunucu kayıt
+sahibini `auth.uid()` ile belirler. Beklenen kimlik, istek sırasında hesap
+değişikliğini yakalar. Yetkili yazıcı `citymate_private` şemasında kalır.
+Bu şemayı API'ye açma. İstemci doğrudan `explicit_acceptance` yazamaz.
+Kısmi benzersiz dizin aynı kullanıcı, sürüm ve belge için tekrarları önler.
+Kayıt zamanı sunucunun kabulü kaydettiği andır.
+
+Geçmiş satırlar değişmez ve yeni kanıt olarak sayılmaz. Eski hesaplar
+ilk girişte güncel belgeleri bir kez onaylar. Beklerken kişi kendi
+kayıtlarını okuyabilir, pazarlama iznini geri alabilir ve hesabını silebilir.
+Pazarlama izni vermek için ayrıca güncel belge sürümü gerekir.
+
+**Sürüm geçişi** — `citymate_private.registration_version()` ile
+[`LegalDocuments.currentVersion`](../app/lib/features/legal/data/legal_documents.dart)
+birlikte güncellenir. Şu anki `2026.08-draft` metinleri taslaktır.
+Üretimden önce hukuk incelemesi, istemci güncellemesi ve şema geçişini
+birlikte planla. Eski uygulamalar yeni onay kaydını oluşturamaz. Yeni uygulama
+ise bu yöntemlere erişemezse onay durumunu doğrulayamaz. Uygulanmış bir
+sürümü düzeltmek için kayıt geçmişini koruyan yeni bir migration ekle.
+
 ### Yerel doğrulama
 
 CityMate bulut ortamında depo kökünden `tools/cloud/start-local.sh` çalıştırılır.
 Bu komut yalnızca `/workspace/cm-local` test ortamını kullanır. Eksik migration
 dosyalarını ekler ve yerel kopyası değişmiş dosya varsa durur. İki örnek
-hesapla kayıt, e-posta doğrulama, izin verme ve geri çekme, hesabın kendi
-satırlarına erişimi, yasak yazma işlemleri ve hesap silme sınanır. Test
+hesapla sahte kayıt metaverisi, e-posta doğrulama, yanlış sürüm ve kimlik,
+eşzamanlı kabul, izin verme ve geri çekme, hesaplar arası veri ayrımı,
+yasak yazma işlemleri ve hesap silme sınanır. Test
 başında kullanıcı, oturum, profil ve onay tablolarının boş olması beklenir.
 
 ## Şemayı güncellemek
@@ -91,7 +125,7 @@ kontrol et. Yalnızca eksik sürümleri dosya sırasıyla uygula.
 ```bash
 supabase migration list
 supabase migration up
-supabase db lint --schema public --fail-on warning
+supabase db lint --schema public,citymate_private --fail-on warning
 ```
 
 Eski dosyaları SQL Editor üzerinden tek başına tekrar çalıştırma.
