@@ -1,5 +1,25 @@
 # Çalışma durumu
 
+## 22 Aralık 2026 · Ayarlar’dan görünen adı düzenleme
+
+**Başlangıç** — [4b944a1](https://github.com/can4hmet/citymate/commit/4b944a16ed63391a26ee4aeaf8292c627e76ba1d) ile yerel Supabase’e bağlanan Flutter uygulamasında “Profil bilgileri” yalnızca açıklama açtı. Profil tablosuna farklı bir ad yazdığımızda başlık hâlâ kayıt sırasındaki adı gösterdi. Sunucu iki sekme karakterinden veya görünmez karakterlerden oluşan adları ve satır sonu içeren metinleri de kabul ediyordu.
+
+**Karar** — Ayarlar → Hesap → Profil bilgileri altında görünen ad düzenlenir. [Mevcut tasarım ve referanslar](auth-redesign.md) korundu. Oturum açılışı ayrı bir profil isteğini beklemez. Ayarlar, ad ve hesap türü için oturum sahibinin `profiles` satırını okur. İstemci yalnız `display_name` gönderir. Başarı için aynı hesaba ait bir satır dönmesi gerekir. Ad değişikliği yeni bir kimlik doğrulama olayı üretmez.
+
+**Veritabanı** — [Yeni migration](../supabase/migrations/20261221115134_validate_profile_display_name.sql) yalnız yeni kayıtları ve ad değişikliklerini denetler. Önceki satırlar, kullanıcıya ait satırlarla sınırlı erişim, yalnızca ad sütununu değiştirme yetkisi ve belge kabulü koşulu korunur. Geçersiz güncelleme önceki adı değiştirmez. İlk profil oluşturulurken sağlayıcıdan kullanılamaz bir ad gelirse “Kullanıcı” kullanılır.
+
+**Yerel kanıt** — Kayıt, posta doğrulama, iki hesap arasında okuma ve yazma ayrımı, yetkisiz sütunlar, geçersiz adlar, farklı bir oturumdan tekrar okuma ve hesap silme [yerel kontrole](../tools/cloud/check_local.py) eklendi veya tekrar doğrulandı. Flutter doğrulayıcısı ve yerel REST yazımını 133 örnekte karşılaştırdık. Türkçe karakterler, birleşik emojiler, farklı alfabeler, uzunluk sınırları, denetim karakterleri ve farklı boşluklarda sonuçlar aynıydı. Her iki şemanın denetimi geçti. Son yerel Supabase denetiminde güvenlik bulgusu yoktu. Yalnızca bu küçük denemede kullanılmayan `user_consents_lookup_idx` ve `user_consents_latest_idx` için bilgi iletisi çıktı. 17 Aralık’taki geniş veri denemesinde kullanılan iki dizin de korundu.
+
+**Ekran ve oturum** — [Düzenleyici](kanit/2026-12-22/profil-adi.webp) ve [kayıt sonrası Ayarlar](kanit/2026-12-22/profil-kayit.webp) iki temada yerel Auth, Mailpit ve REST kullanan Flutter testinden alındı. Her normal kayıtta bir profil okuması ve bir güncelleme görüldü. Yeni oturumun kayıt bilgisi hâlâ eski adı taşımasına rağmen ekranda sunucudaki yeni ad göründü. [320 × 640 ve %180 yazı](kanit/2026-12-22/profil-dar-ekran.webp) denemesinde klavye için ayrılan alan 266 mantıksal pikseldi. 430 × 932 denemesinde kayıt isteği sırasında bağlantı kesintisi taklit edildi. Taslak kaldı, yeniden gönderim ve sunucudan okuma geçti. Görsellerdeki hesaplar sentetiktir.
+
+**İnceleme ve düzeltmeler** — Geciken kayıt sonucu başka bir hesabın başlığını değiştirebiliyordu. Başarılı ve başarısız yanıtlar artık yalnızca isteğin başladığı oturumda işlenir. Hesap değişikliği ile aynı kimliğin çıkıştan sonra yeniden girişini kapsayan üç test önce hatayı gösterdi, düzeltmeyle geçti. Bağımsız incelemede istek sürerken panelin kapanıp taslağı kaybetmesi de saptandı. Profil panelinde aşağı sürükleme kapatıldı. Sistem geri hareketi ve panel dışına dokunma yalnızca kayıt sürerken engellenir. Hata sonrasında tekrar denemek ve vazgeçmek mümkündür. Kapatma denetimi için eklenen test düzeltmeden önce başarısız oldu. Son incelemede açık bulgu kalmadı.
+
+**Kontroller** — Uygulama ağacı `d964b0b170bceb711271577a1d13e7d7744e0e12`. Kilitli paket kurulumu, 11 Dart dosyasının biçim denetimi, Flutter analizi ve 622 test geçti. Bağımsız incelemede 13 profil testi, panel düzeltmesinden sonra 10 ilgili test geçti. İki hesaplı yerel kontrolün sonunda kullanıcı, oturum, profil ve onay tablolarında deneme kaydı kalmadı. Yerel Graphify dizini güncellendi.
+
+**Sınırlar ve geri dönüş** — Canlı Supabase’e değişiklik gönderilmedi. Android veya iOS cihazında klavye ve sistem geri hareketi denenmedi. Güncel sunucu doğrulaması için yeni migration gerekir. Uygulamada bu adımın geri alınması kayıtlı adları silmez. Sunucu kuralı değiştirilecekse eski kayıtları koruyan yeni bir migration kullanın.
+
+**Sıradaki tek iş** — Ayarlar’daki avatar değişikliğini ele al. Önce mevcut profil alanlarını ve Supabase Storage erişim kurallarını kontrol et. Yalnızca hesap sahibinin kendi görselini ekleyip kaldırabileceğini yerel ortamda doğrula.
+
 ## 17 Aralık 2026 · Kayıt sırasında zorunlu belgelerin açık kabulü
 
 **Hedef ve hata** — [d4faf29](https://github.com/can4hmet/citymate/commit/d4faf292cc6eb520f008ad17b4b3dc9938e743a2) üzerinde e-posta kaydında hiçbir karar göndermeden üç zorunlu belge kabul edilmiş görünüyordu. Yalnız sürüm iletildiğinde de sonuç aynıydı. Telefon ve Google sağlayıcılarını temsil eden iki yerel `auth.users` kaydı da tetikleyiciyle üçer kabul üretti. Flutter testinde telefon kararı kayboluyor, Google belge adımını atlıyordu.

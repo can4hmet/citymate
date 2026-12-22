@@ -33,6 +33,15 @@ abstract interface class AuthRepository {
     required ConsentDecisions decision,
   });
 
+  /// Read and edit the current session's own profile. Both operations
+  /// return the stored row without emitting an authentication event.
+  Future<AppUser> readProfile(String userId);
+
+  Future<AppUser> updateDisplayName({
+    required String userId,
+    required String displayName,
+  });
+
   /// Creates an account.
   ///
   /// Whether the caller ends up signed in or on the code screen is the

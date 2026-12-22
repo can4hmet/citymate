@@ -107,14 +107,30 @@ birlikte planla. Eski uygulamalar yeni onay kaydını oluşturamaz. Yeni uygulam
 ise bu yöntemlere erişemezse onay durumunu doğrulayamaz. Uygulanmış bir
 sürümü düzeltmek için kayıt geçmişini koruyan yeni bir migration ekle.
 
+### Profil adı
+
+[`20261221115134_validate_profile_display_name.sql`](migrations/20261221115134_validate_profile_display_name.sql)
+ile sunucu yeni profil adlarının başındaki ve sonundaki boşlukları Dart
+`trim()` ile aynı şekilde temizler. Ad tek satırda 2–60 Unicode kod noktası
+içermelidir. Kontrol karakterleri, metin yönü denetimleri ve yalnızca
+boşluk veya görünmez karakterlerden oluşan adlar kabul edilmez.
+Geçersiz güncelleme `23514` döndürür ve önceki adı korur. Kayıt sırasında
+ad yoksa mevcut e-posta veya “Kullanıcı” seçimi korunur. Geçersiz bir
+başlangıç adı için “Kullanıcı” kullanılır. Eski kayıtlar topluca değişmez.
+
+Uygulama `profiles` güncellemesini oturumdaki kullanıcının `id` değeriyle
+sınırlar ve dönen satırdan kaydedilen adı okur. Başka bir hesaba yönelik
+istekte RLS sıfır satır döndürebilir. HTTP başarı kodu tek başına yeterli değildir.
+
 ### Yerel doğrulama
 
 CityMate bulut ortamında depo kökünden `tools/cloud/start-local.sh` çalıştırılır.
 Bu komut yalnızca `/workspace/cm-local` test ortamını kullanır. Eksik migration
 dosyalarını ekler ve yerel kopyası değişmiş dosya varsa durur. İki örnek
 hesapla sahte kayıt metaverisi, e-posta doğrulama, yanlış sürüm ve kimlik,
-eşzamanlı kabul, izin verme ve geri çekme, hesaplar arası veri ayrımı,
-yasak yazma işlemleri ve hesap silme sınanır. Test
+eşzamanlı kabul, ad doğrulama ve değişiklikten sonra yeniden giriş, izin verme
+ve geri çekme, hesaplar arası veri ayrımı, yasak yazma işlemleri ve hesap silme
+sınanır. Test
 başında kullanıcı, oturum, profil ve onay tablolarının boş olması beklenir.
 
 ## Şemayı güncellemek

@@ -5,6 +5,7 @@ import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/display_name.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
@@ -412,6 +413,23 @@ class FakeAuthRepository implements AuthRepository {
   }) async => _record(_registrationKey(userId), decision);
 
   @override
+  Future<AppUser> readProfile(String userId) async =>
+      _accounts[_registrationKey(userId)]!.toAppUser();
+
+  @override
+  Future<AppUser> updateDisplayName({
+    required String userId,
+    required String displayName,
+  }) async {
+    final account = _accounts[_registrationKey(userId)]!;
+    if (validateDisplayName(displayName) != null) {
+      throw const AuthFailure.unexpected('display_name');
+    }
+    account.displayName = displayName.trim();
+    return account.toAppUser();
+  }
+
+  @override
   Future<bool> marketingConsentGranted() async {
     final key = _currentAccountKey();
     if (key == null) return false;
@@ -492,7 +510,7 @@ class _Account {
   /// Not final: a password reset replaces it.
   String? password;
 
-  final String displayName;
+  String displayName;
   final AccountType accountType;
   bool isConfirmed;
 

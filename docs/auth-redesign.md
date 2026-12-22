@@ -115,3 +115,13 @@ alttan yukarı doğru koyulaşan ince bir örtü ile ≥4.5:1 tutuluyor.
   taşma açısından denetliyor.
 - Emülatörde (1080×2424) elle: giriş ve kayıt, açık ve koyu tema, klavye
   açık ve kapalı.
+
+## Ayarlar’da görünen ad · 22 Aralık 2026
+
+Profil düzenleme, Ayarlar’ın Hesap grubundaki “Profil bilgileri” satırından açılır. Adı değiştirmek için yeni bir sayfa gerekmez. Mevcut alt panelde tek bir alan ile Kaydet ve Vazgeç düğmeleri yer alır. Bu formda aşağı sürükleme kapalıdır. Kayıt sürerken dışarı dokunmak veya geri gitmek taslağı silmez. Hata durumunda kullanıcı aynı adı tekrar gönderebilir, düzenleyebilir ya da vazgeçebilir.
+
+- Authgear’ın [yukarıda incelenen](#referanslar) alan yanında hata gösterimi, kullanıcının hatayı gördüğü yerde düzeltebilmesini sağlar. Ağ hatası yazılan adı silmez.
+- Muzli ve Eleken örneklerindeki sola hizalı başlık ve tek form, Ayarlar’daki mevcut panel ve metin stilleriyle korunur. Ana ekrandaki marka bandını panelde tekrar etmeye gerek yoktur.
+- Telerik’in klavye önerisi doğrultusunda panelin kullanılabilen yüksekliği klavyeye göre daralır. Küçük ekranda veya büyük yazıda içeriğe kaydırarak ulaşılır.
+
+Kayıtta yazılan ad sonradan değişebilir. Bu nedenle Ayarlar’daki ad, baş harf ve hesap türü oturum sahibinin profilinden okunur. Görünen adı değiştirmek e-posta adresini, hesap türünü veya belge kararlarını değiştirmez.

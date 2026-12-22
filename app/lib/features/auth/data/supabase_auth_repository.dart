@@ -10,6 +10,7 @@ import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/display_name.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -117,15 +118,13 @@ class SupabaseAuthRepository implements AuthRepository {
     return AppUser(
       id: user.id,
       email: user.email,
-      // The profiles row is the record of truth for these, but it is not
-      // loaded here: sign-in must not depend on a second round trip that
-      // could fail and strand a valid session. The metadata copy written
-      // at sign-up is enough to render, and the profile is read later.
+      // These are provisional. Settings reads the authoritative profile
+      // separately, so a failed profile request cannot block sign-in.
       displayName: switch (metadata['display_name']) {
         final String name when name.trim().isNotEmpty => name.trim(),
         _ => user.email?.split('@').first ?? 'Kullanıcı',
       },
-      accountType: AccountType.fromWire(metadata['account_type'] as String?),
+      accountType: AccountType.fromWire(metadata['account_type']?.toString()),
       isEmailConfirmed: user.emailConfirmedAt != null,
     );
   }
@@ -500,6 +499,47 @@ class SupabaseAuthRepository implements AuthRepository {
       'p_accepted': decision.accepted,
     });
   });
+
+  @override
+  Future<AppUser> readProfile(String userId) => _profile(userId);
+
+  @override
+  Future<AppUser> updateDisplayName({
+    required String userId,
+    required String displayName,
+  }) => _profile(userId, displayName: displayName.trim());
+
+  Future<AppUser> _profile(String userId, {String? displayName}) =>
+      _guard(() async {
+        _checkSession(userId);
+        if (displayName != null && validateDisplayName(displayName) != null) {
+          throw const AuthFailure.unexpected('display_name');
+        }
+        const columns = 'id,display_name,account_type';
+        final profiles = _client.from('profiles');
+        final query = displayName == null
+            ? profiles.select(columns).eq('id', userId)
+            : profiles
+                  .update({'display_name': displayName})
+                  .eq('id', userId)
+                  .select(columns);
+        // A filtered-out update is a failure even when the HTTP status is 2xx.
+        final row = await query.single().timeout(const Duration(seconds: 12));
+        _checkSession(userId);
+        if (row['id'] != userId ||
+            row['display_name'] is! String ||
+            row['account_type'] is! String) {
+          throw const AuthFailure.unexpected('profile');
+        }
+        final user = _client.auth.currentUser!;
+        return AppUser(
+          id: userId,
+          email: user.email,
+          isEmailConfirmed: user.emailConfirmedAt != null,
+          displayName: row['display_name'] as String,
+          accountType: AccountType.fromWire(row['account_type'] as String),
+        );
+      });
 
   @override
   Future<bool> marketingConsentGranted() => _guard(() async {

@@ -10,6 +10,8 @@
 /// waiting for a round trip.
 library;
 
+export 'package:citymate/features/auth/domain/display_name.dart';
+
 /// Deliberately permissive.
 ///
 /// The full RFC 5322 grammar allows addresses almost no validator gets
@@ -71,16 +73,5 @@ String? validatePhone(String? value) {
   if (normalisePhone(raw) == null) {
     return 'Cep telefonu numaranızı girin (örnek: 0555 111 22 33).';
   }
-  return null;
-}
-
-/// The name shown on reviews and to businesses when a booking is made, so
-/// it has to be a name a person would recognise — but not so strict that
-/// it argues with someone about their own name.
-String? validateDisplayName(String? value) {
-  final name = value?.trim() ?? '';
-  if (name.isEmpty) return 'Adınızı girin.';
-  if (name.length < 2) return 'Adınız en az 2 karakter olmalı.';
-  if (name.length > 60) return 'Adınız en fazla 60 karakter olabilir.';
   return null;
 }

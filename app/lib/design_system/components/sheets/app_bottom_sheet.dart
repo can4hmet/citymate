@@ -1,4 +1,5 @@
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/glass/app_glass_surface.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
@@ -17,12 +18,17 @@ import 'package:flutter/material.dart';
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
+  bool enableDrag = true,
 }) {
   final colors = context.colors;
 
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    enableDrag: enableDrag,
+    sheetAnimationStyle: context.reducedMotion
+        ? AnimationStyle.noAnimation
+        : null,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     shape: const RoundedRectangleBorder(
@@ -44,16 +50,19 @@ Future<T?> showAppBottomSheet<T>({
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 40,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: AppSpacing.space2),
-              decoration: BoxDecoration(
-                color: colors.border,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-              ),
-            ),
-            builder(sheetContext),
+            if (enableDrag)
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: AppSpacing.space2),
+                decoration: BoxDecoration(
+                  color: colors.border,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+              )
+            else
+              const SizedBox(height: AppSpacing.space1),
+            Flexible(child: builder(sheetContext)),
           ],
         ),
       ),

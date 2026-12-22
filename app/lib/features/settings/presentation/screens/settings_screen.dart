@@ -14,6 +14,8 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/presentation/widgets/delete_account_button.dart';
 import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/settings/application/profile_controller.dart';
+import 'package:citymate/features/settings/presentation/widgets/profile_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/theme_choice.dart';
 import 'package:flutter/material.dart';
@@ -41,7 +43,11 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
-    final user = ref.watch(authControllerProvider).user;
+    final session = ref.watch(authControllerProvider);
+    final user = session.user;
+    final profile = ref.watch(profileControllerProvider);
+    // AsyncValue may carry the previous account's data during a reload.
+    final verified = profile.isLoading ? null : profile.asData?.value;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -55,7 +61,11 @@ class SettingsScreen extends ConsumerWidget {
         body: ListView(
           padding: EdgeInsets.zero,
           children: [
-            _Header(user: user),
+            _Header(
+              user: verified?.user,
+              signedIn: user != null,
+              failed: profile.hasError,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.space2,
@@ -68,8 +78,9 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   if (user == null)
                     const _GuestGroup()
-                  else
-                    _AccountGroup(user: user),
+                  else if (!session.needsRegistration &&
+                      !session.requiresPasswordReset)
+                    _AccountGroup(profile: verified, failed: profile.hasError),
                   const _Gap(),
                   const _PrivacyGroup(),
                   const _Gap(),
@@ -143,10 +154,16 @@ class _Gap extends StatelessWidget {
 /// The one place on this screen that carries the gradient (§10 allows one),
 /// and the reason the account does not need a card of its own further down.
 class _Header extends StatelessWidget {
-  const _Header({required this.user});
+  const _Header({
+    required this.user,
+    required this.signedIn,
+    required this.failed,
+  });
 
-  /// Null for a guest. The header still draws — this screen is mostly about
-  /// the device, and a visitor is entitled to all of it.
+  final bool signedIn;
+  final bool failed;
+
+  /// Only a verified profile can supply a name and account type.
   final AppUser? user;
 
   @override
@@ -235,6 +252,13 @@ class _Header extends StatelessWidget {
                           ),
                         ),
                       ],
+                    )
+                  else if (signedIn)
+                    Text(
+                      failed ? 'Profil yüklenemedi' : 'Profil yükleniyor…',
+                      style: AppTextStyles.body.copyWith(
+                        color: AppColors.onBrand,
+                      ),
                     )
                   else
                     const _GuestIdentity(),
@@ -351,9 +375,10 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = user.displayName.trim().isEmpty
+    final name = user.displayName.trim();
+    final initial = name.isEmpty
         ? '?'
-        : user.displayName.trim().characters.first.toUpperCase();
+        : name.characters.first.replaceFirst('i', 'İ').toUpperCase();
 
     return Container(
       width: 58,
@@ -459,9 +484,10 @@ class _GlassButton extends StatelessWidget {
 // ── The groups ─────────────────────────────────────────────────────────────
 
 class _AccountGroup extends ConsumerWidget {
-  const _AccountGroup({required this.user});
+  const _AccountGroup({required this.profile, required this.failed});
 
-  final AppUser user;
+  final SettingsProfile? profile;
+  final bool failed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -469,21 +495,20 @@ class _AccountGroup extends ConsumerWidget {
       title: 'Hesap',
       icon: AppIcons.person,
       children: [
-        SettingsRow(
-          icon: AppIcons.edit,
-          label: 'Profil bilgileri',
-          subtitle: 'Ad, avatar, e-posta ve telefon',
-          trailing: SettingsTrailing.soon,
-          onTap: () => _soon(
-            context,
-            title: 'Profil bilgileri',
-            body:
-                'Adınızı, avatarınızı, e-postanızı ve telefonunuzu buradan '
-                'düzenleyeceksiniz. E-posta ve telefon değişikliği yeni '
-                'adrese doğrulama kodu gönderilerek tamamlanacak — bu yüzden '
-                'doğrulama akışının ikinci turuyla birlikte açılıyor.',
+        if (profile case final current? when !current.saving)
+          SettingsRow(
+            icon: AppIcons.edit,
+            label: 'Profil bilgileri',
+            subtitle: 'Görünen ad',
+            onTap: () => editProfile(context, ref, current),
+          )
+        else if (failed)
+          SettingsRow(
+            icon: AppIcons.edit,
+            label: 'Profil bilgileri',
+            subtitle: 'Tekrar dene',
+            onTap: () => ref.invalidate(profileControllerProvider),
           ),
-        ),
         SettingsRow(
           icon: AppIcons.password,
           label: 'Şifre değiştir',
@@ -526,7 +551,7 @@ class _AccountGroup extends ConsumerWidget {
                 'tutulmasını gerektiriyor; güvenlik turuyla birlikte geliyor.',
           ),
         ),
-        if (user.accountType == AccountType.user)
+        if (profile?.user.accountType == AccountType.user)
           SettingsRow(
             icon: AppIcons.business,
             label: 'İşletme hesabı başvurusu',

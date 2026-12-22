@@ -71,7 +71,8 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 ## Kimlik doğrulama — features/auth
 
 - `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google,
-  şifre sıfırlama, onay tercihleri, çıkış ve hesap silme sözleşmesi.
+  şifre sıfırlama, profil okuma ve ad değişikliği, onay tercihleri,
+  çıkış ve hesap silme sözleşmesi.
 - `domain/`: AppUser, auth durumları/hataları, şifre politikası,
   ConsentDecisions, RegistrationStatus, doğrulama kanalı/amacı ve kayıt sonucu.
 - `data/supabase_auth_repository.dart`: gerçek Supabase işlemleri;
@@ -91,6 +92,12 @@ Apple girişi ve bazı hesap/onay işlemleri eksik. Eski belgelerdeki
 `account_screen.dart`, `auth_scaffold.dart`, `otp_field.dart`,
 `auth_notice.dart` güncel dosya adları değil. Hesap işlemleri Ayarlar'da;
 ortak kontroller tasarım sisteminde.
+
+Profil bilgileri için `features/settings/application/profile_controller.dart`
+Ayarlar açıkken onaylı oturumun profilini okur. Kayıt yanıtı yalnız başladığı
+oturumda geçerlidir. `presentation/widgets/profile_editor.dart` bu veriyi
+düzenler. `features/auth/domain/display_name.dart` kayıt ve profil formundaki
+ortak doğrulamayı içerir. Sunucu tarafı için [profil adı kurallarına](../supabase/README.md#profil-adı) bakın.
 
 ## Şehir seçimi — features/city
 
@@ -138,7 +145,7 @@ görsel ve hareketi sağlar. Tanıtım çizimleri çalışan işletme/transit se
 
 | Özellik | Görev / sınır |
 |---|---|
-| `settings` | Tema, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
+| `settings` | Tema, profil adı, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
 | `legal` | Belge modeli, sürümlü metin ve okuma ekranı; hukukçu onayı ayrıca gerekir. |
 | `premium` | Teklif/plan önizlemesi; mağaza satın alma ve sunucu doğrulaması yok. |
 | `showcase` | Debug tasarım vitrini; release'te rota eklenmez. |

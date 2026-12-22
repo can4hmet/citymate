@@ -27,6 +27,8 @@ def request(path, data=None, token=None, *, mail=False, method=None, reject=None
         headers["apikey"] = key
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    if method == "PATCH":
+        headers["Prefer"] = "return=representation"
     conn = HTTPConnection("127.0.0.1", mail_port if mail else api_port, timeout=10)
     try:
         body = json.dumps(data) if data is not None else None
@@ -57,13 +59,16 @@ def confirmation(email):
     raise RuntimeError("Local confirmation mail timed out")
 
 
-def register(metadata):
-    email = f"citymate-{secrets.token_hex(8)}@example.com"
-    login = {"email": email, "password": secrets.token_urlsafe(24)}
+def new_login():
+    return {"email": f"citymate-{secrets.token_hex(8)}@example.com",
+            "password": secrets.token_urlsafe(24)}
+
+
+def register(metadata, login):
     user = request("/auth/v1/signup", {**login, "data": metadata})
     require("access_token" not in user, "Email confirmation is disabled")
     verified = request("/auth/v1/verify", {
-        "type": "signup", "token_hash": confirmation(email)
+        "type": "signup", "token_hash": confirmation(login["email"])
     })
     require(verified["user"]["id"] == user["id"], "Confirmation mismatch")
     request("/auth/v1/logout", {}, verified["access_token"])
@@ -124,13 +129,50 @@ def check_registration(owner, other):
     require(request(STATUS, {"p_version": VERSION + "-old"}, token) == "outdated",
             "Old version accepted on a completed account")
     check_rows(*owner)
-    request(profile, update, token, method="PATCH")
-    require(request(profile + "&select=display_name", token=token) == [update],
-            "Accepted user cannot update profile")
     require(request(STATUS, version, other[1]) == "required", "Foreign status changed")
     require(request(ACCEPT, {**args, "p_expected_user_id": other[0]}, other[1]) == "accepted",
             "Second acceptance failed")
     check_rows(*other)
+
+
+def check_profiles(owner, other, login):
+    uid, token = owner
+    own = f"/rest/v1/profiles?id=eq.{uid}&select=display_name"
+    foreign = f"/rest/v1/profiles?id=eq.{other[0]}&select=display_name"
+    update = {"display_name": "Ada"}
+    request(own, reject="42501")
+    request(own, update, method="PATCH", reject="42501")
+    for protected in ({"id": other[0]}, {"account_type": "business"},
+                      {"created_at": "2001-01-01T00:00:00Z"},
+                      {"updated_at": "2001-01-01T00:00:00Z"}):
+        request(own, {**update, **protected}, token, method="PATCH", reject="42501")
+
+    # Both accounts have accepted. A filtered PATCH can succeed with zero rows.
+    require(request(foreign, token=token) == [], "Foreign profile visible")
+    require(request(foreign, update, token, method="PATCH") == [], "Foreign profile updated")
+    require(request(foreign, token=other[1]) == [{"display_name": "Kullanıcı"}],
+            "Invalid signup fallback or foreign profile changed")
+
+    for name in ("李明", "🌳" * 60, "İpek O’Neil 👩‍💻"):
+        saved = request(own, {"display_name": f"\ufeff\t {name}\u00a0\u3000"}, token,
+                        method="PATCH")
+        require(saved == [{"display_name": name}] and request(own, token=token) == saved,
+                "Profile name normalization or readback failed")
+    for invalid in (None, "", "  ", " 🌳 ", "a" * 61, "\t\t", "\u00a0\u00a0",
+                    "\u200b\u200d", "\u2800\ufe0f", "\u2060 \U000e0100",
+                    "Ad\na", "Ad\ta", "Ad\u0085a", "Ad\u2028a", "Ad\u202ea"):
+        request(own, {"display_name": invalid}, token, method="PATCH", reject="23514")
+    require(request(own, token=token) == saved, "Rejected name persisted")
+
+    # A fresh session still has the signup metadata. Its profile must carry
+    # the saved name, independently of the original client and its token.
+    session = request("/auth/v1/token?grant_type=password", login)
+    fresh = session["access_token"]
+    try:
+        require(session["user"]["id"] == uid, "Profile session mismatch")
+        require(request(own, token=fresh) == saved, "Profile lost after sign-in")
+    finally:
+        request("/auth/v1/logout?scope=local", {}, fresh)
 
 
 def check_marketing(owner, other):
@@ -207,12 +249,16 @@ if __name__ == "__main__":
     require(grants["direct_access"] is False, "Consent sequence is accessible to clients")
     accounts = []
     try:
-        accounts.append(register({}))
-        accounts.append(register({"display_name": "CityMate Test", "consent_marketing": True,
-                                  "consent_document_version": VERSION, "explicit_acceptance": True}))
+        login = new_login()
+        accounts.append(register({}, login))
+        accounts.append(register({
+            "display_name": "\u200b\u200d", "consent_marketing": True,
+            "consent_document_version": VERSION, "explicit_acceptance": True,
+        }, new_login()))
         require(counts() == (2, 2, 2, 2), "Signup fabricated consent")
         check_registration(*accounts)
         require(counts() == (2, 2, 2, 9), "Unexpected totals after registration")
+        check_profiles(*accounts, login)
         check_marketing(*accounts)
         require(counts() == (2, 2, 2, 11), "Unexpected totals after marketing decisions")
     finally:
@@ -220,4 +266,5 @@ if __name__ == "__main__":
             request("/rest/v1/rpc/delete_own_account", {}, token)
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
     print("Local OK: 2 registrations, Mailpit confirmations, login, explicit consent, "
-          "concurrent submissions, permissions, history, row isolation, deletion (0/0/0/0).")
+          "concurrent submissions, profile edits and re-login, permissions, history, row isolation, "
+          "deletion (0/0/0/0).")
