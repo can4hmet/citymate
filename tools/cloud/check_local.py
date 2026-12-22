@@ -13,6 +13,7 @@ LEGAL = Path(__file__).resolve().parents[2] / "app/lib/features/legal/data/legal
 VERSION = re.search(r"String currentVersion = '([^']+)'", LEGAL.read_text()).group(1)
 STATUS = "/rest/v1/rpc/registration_consent_status"
 ACCEPT = "/rest/v1/rpc/accept_registration_consents"
+AVATAR_LENGTH = 168 * 168 * 4  # Base64 characters for 3 RGB bytes per pixel.
 
 
 def require(ok, message):
@@ -35,9 +36,11 @@ def request(path, data=None, token=None, *, mail=False, method=None, reject=None
         conn.request(method or ("POST" if body else "GET"), path, body, headers)
         response = conn.getresponse()
         if reject:
-            require(400 <= response.status < 500 and
-                    json.loads(response.read()).get("code") == reject,
+            error = json.loads(response.read()) if 400 <= response.status < 500 else {}
+            require(error.get("code") == reject,
                     f"Expected SQLSTATE {reject} from {path.split('?')[0]}, got HTTP {response.status}")
+            if reject == "23514":
+                require(not error.get("details"), "Invalid profile exposed row details")
             return None
         require(200 <= response.status < 300,
                 f"{path.split('?')[0]} returned HTTP {response.status}")
@@ -121,6 +124,7 @@ def check_registration(owner, other):
     profile = f"/rest/v1/profiles?id=eq.{uid}"
     update = {"display_name": "Updated"}
     request(profile, update, token, method="PATCH", reject=denied)
+    request(profile, {"avatar_rgb": "A" * AVATAR_LENGTH}, token, method="PATCH", reject=denied)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda _: request(ACCEPT, args, token), range(4)))
@@ -133,6 +137,43 @@ def check_registration(owner, other):
     require(request(ACCEPT, {**args, "p_expected_user_id": other[0]}, other[1]) == "accepted",
             "Second acceptance failed")
     check_rows(*other)
+
+
+def check_avatars(owner, other):
+    uid, token = owner
+    path = f"/rest/v1/profiles?id=eq.{uid}&select=display_name,avatar_rgb"
+    second = f"/rest/v1/profiles?id=eq.{other[0]}&select=avatar_rgb"
+    first = {"avatar_rgb": "A" * AVATAR_LENGTH}
+    replacement = {"avatar_rgb": "z9+/" * (AVATAR_LENGTH // 4)}
+    clear = {"avatar_rgb": None}
+    request(path, reject="42501")
+    request(path, first, method="PATCH", reject="42501")
+    before = request(path, token=token)[0]
+    require(before["avatar_rgb"] is None, "Unexpected initial avatar")
+    require(request(path, first, token, method="PATCH") == [{**before, **first}],
+            "Avatar upload changed the name")
+    require(request(second, replacement, other[1], method="PATCH") == [replacement],
+            "Second avatar upload failed")
+    for target, stranger in ((path, other[1]), (second, token)):
+        require(request(target, token=stranger) == [], "Foreign avatar visible")
+        for change in (first, clear):
+            require(request(target, change, stranger, method="PATCH") == [],
+                    "Foreign avatar edited")
+    require(request(second, token=other[1]) == [replacement], "Second avatar changed")
+    require(request(path, {"display_name": "Deniz"}, token, method="PATCH") ==
+            [{"display_name": "Deniz", **first}], "Name edit changed the avatar")
+
+    # Name and avatar edits are a single atomic PATCH. Reject even a valid
+    # name if the avatar is malformed and leave both stored values intact.
+    for suffix in ("A", "AAA", "A=", "A-", "A_", "A ", "A\n", "ş"):
+        invalid = {"display_name": "Ada", "avatar_rgb": "A" * (AVATAR_LENGTH - 2) + suffix}
+        request(path, invalid, token, method="PATCH", reject="23514")
+    require(request(path, token=token) == [{"display_name": "Deniz", **first}],
+            "Invalid avatar caused a partial update")
+    updated = {"display_name": "Ada", **replacement}
+    require(request(path, updated, token, method="PATCH") == [updated],
+            "Joint name and avatar update failed")
+    return path, updated
 
 
 def check_profiles(owner, other, login):
@@ -165,12 +206,17 @@ def check_profiles(owner, other, login):
     require(request(own, token=token) == saved, "Rejected name persisted")
 
     # A fresh session still has the signup metadata. Its profile must carry
-    # the saved name, independently of the original client and its token.
+    # both edits, independently of the original client and its token.
+    path, updated = check_avatars(owner, other)
     session = request("/auth/v1/token?grant_type=password", login)
     fresh = session["access_token"]
     try:
         require(session["user"]["id"] == uid, "Profile session mismatch")
-        require(request(own, token=fresh) == saved, "Profile lost after sign-in")
+        require(request(path, token=fresh) == [updated], "Profile lost after sign-in")
+        # Keep the second photo in place to exercise deletion by cascade.
+        removed = {**updated, "avatar_rgb": None}
+        require(request(path, {"avatar_rgb": None}, fresh, method="PATCH") == [removed]
+                and request(path, token=token) == [removed], "Avatar removal failed")
     finally:
         request("/auth/v1/logout?scope=local", {}, fresh)
 
@@ -266,5 +312,6 @@ if __name__ == "__main__":
             request("/rest/v1/rpc/delete_own_account", {}, token)
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
     print("Local OK: 2 registrations, Mailpit confirmations, login, explicit consent, "
-          "concurrent submissions, profile edits and re-login, permissions, history, row isolation, "
+          "concurrent submissions, profile name and photo edits, re-login, permissions, "
+          "history, row isolation, "
           "deletion (0/0/0/0).")

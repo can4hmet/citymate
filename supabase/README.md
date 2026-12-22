@@ -10,12 +10,12 @@ Aşağıdaki özet tüm sürümler uygulandıktan sonraki davranışı açıklar
 
 | Nesne | Ne yapıyor |
 |---|---|
-| `public.profiles` | Her `auth.users` satırına bir profil. Ad ve hesap türü (`user` / `business`) burada; kimlik `auth.users`'ı referans alır, kendi anahtarını üretmez. |
+| `public.profiles` | Her `auth.users` satırına bir profil. Ad, özel profil fotoğrafı ve hesap türü (`user` / `business`) burada tutulur. Profil, kullanıcının kimliğini paylaşır. |
 | `public.user_consents` | **Eklemeli (append-only) rıza defteri.** Onay geri çekmek satırı silmez, `granted = false` olan yeni satır yazar. Güncel karar, kullanıcı ve tür için sunucunun en büyük `id` değerini verdiği satırdır. |
 | `handle_new_user()` + `on_auth_user_created` | Hesap oluşturulduğunda profil açar ve pazarlamayı kapalı kaydeder. Kullanıcı metaverisi üzerinden hiçbir izin vermez. |
 | `set_updated_at()` | `profiles.updated_at` tetikleyicisi. |
 | RLS politikaları | Her iki tabloda `enable` + `force`. Kullanıcı yalnızca kendi kayıtlarını görür. Doğrudan ekleme pazarlama tercihiyle sınırlıdır. Profil değişikliği ve pazarlamayı açma için güncel belge kabulü gerekir. |
-| Grant'ler | `profiles` üzerinde yalnızca `display_name` güncellenebilir — RLS tek başına kullanıcının kendi `account_type`'ını `business` yapıp §6'daki doğrulamayı atlamasına izin verirdi. `user_consents` üzerinde `update`/`delete` hiç verilmez; defteri eklemeli yapan budur. |
+| Sütun yetkileri | `profiles` üzerinde yalnızca `display_name` ve `avatar_rgb` güncellenebilir. Kullanıcı kendi `account_type` değerini `business` yapamaz. `user_consents` için `UPDATE` ve `DELETE` yetkisi verilmez. |
 
 Kayıtta zorunlu belgeler `terms`, `privacy` ve `kvkk_notice` olarak tutulur.
 Uygulamada kullanıcının değiştirebildiği tek isteğe bağlı tercih `marketing`.
@@ -122,16 +122,36 @@ Uygulama `profiles` güncellemesini oturumdaki kullanıcının `id` değeriyle
 sınırlar ve dönen satırdan kaydedilen adı okur. Başka bir hesaba yönelik
 istekte RLS sıfır satır döndürebilir. HTTP başarı kodu tek başına yeterli değildir.
 
+### Özel profil fotoğrafı
+
+[`20261222003622_add_private_profile_avatar.sql`](migrations/20261222003622_add_private_profile_avatar.sql)
+profil satırına isteğe bağlı `avatar_rgb` alanını ekler. Var olan hesaplar
+fotoğrafsız başlar. Alan 168 × 168 pikselin satır sırasıyla kırmızı, yeşil ve
+mavi kanallarını içerir. Her kanal 8 bittir. 84.672 baytın standart Base64
+karşılığı tam 112.896 ASCII karakteridir. Sunucu uzunluğu ve karakter kümesini
+denetler. Satır sonu, boşluk ve `=` kabul edilmez.
+
+Bu alan yalnızca küçük ve özel bir önizleme içindir. Asıl dosya, EXIF bilgisi
+veya herkese açık bağlantı gerektirmez. Hesap silinince profil ve fotoğraf
+aynı işlemde silinir. Ayrı bir Storage nesnesini temizlemek gerekmez.
+Bu yöntem işletme galerileri için uygun değildir.
+
+Ad ve fotoğraf birlikte değişirse tek `PATCH` isteğinde kaydedilir. Değişmeyen
+alanı isteğe ekleme. Fotoğrafı kaldırmak için `avatar_rgb` değerini `null`
+gönder. Geçersiz veri `23514` döndürür ve iki alan da önceki değerini korur.
+Eski istemciler ad değişikliği yapmaya devam edebilir. Yeni istemciden önce
+şemayı güncelle.
+
 ### Yerel doğrulama
 
 CityMate bulut ortamında depo kökünden `tools/cloud/start-local.sh` çalıştırılır.
 Bu komut yalnızca `/workspace/cm-local` test ortamını kullanır. Eksik migration
 dosyalarını ekler ve yerel kopyası değişmiş dosya varsa durur. İki örnek
 hesapla sahte kayıt metaverisi, e-posta doğrulama, yanlış sürüm ve kimlik,
-eşzamanlı kabul, ad doğrulama ve değişiklikten sonra yeniden giriş, izin verme
-ve geri çekme, hesaplar arası veri ayrımı, yasak yazma işlemleri ve hesap silme
-sınanır. Test
-başında kullanıcı, oturum, profil ve onay tablolarının boş olması beklenir.
+eşzamanlı kabul, ad ve fotoğraf doğrulama, fotoğrafı değiştirme ve kaldırma,
+yeniden giriş, izin verme ve geri çekme, hesaplar arası veri ayrımı, yasak
+yazma işlemleri ve fotoğraflı hesap silme sınanır. Test başında ve sonunda
+kullanıcı, oturum, profil ve onay tablolarının boş olması beklenir.
 
 ## Şemayı güncellemek
 

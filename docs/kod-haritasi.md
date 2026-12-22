@@ -99,6 +99,11 @@ oturumda geçerlidir. `presentation/widgets/profile_editor.dart` bu veriyi
 düzenler. `features/auth/domain/display_name.dart` kayıt ve profil formundaki
 ortak doğrulamayı içerir. Sunucu tarafı için [profil adı kurallarına](../supabase/README.md#profil-adı) bakın.
 
+[Özel profil fotoğrafı](../supabase/README.md#özel-profil-fotoğrafı) için
+`profiles.avatar_rgb` alanı eklendi. Flutter paneli henüz yalnızca adı düzenliyor.
+Fotoğraf için sunucu sözleşmesini `tools/cloud/check_local.py` içindeki
+`check_avatars` iki hesapla doğrular.
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera
@@ -177,6 +182,8 @@ Flutter fontlarını kullanır; native harita yazı kaynağı ayrıca stil/MapLi
 | `20260817195025_email_lookup.sql` | Şifre sıfırlama UX'i için e-posta varlığını sorgulayan RPC |
 | `20261216130128_restrict_consent_writes.sql` | Pazarlama tercihi, sunucu zamanı ve kayıt sırası |
 | `20261216182912_require_explicit_registration_consent.sql` | Zorunlu belgelerin açık kabulü, sürüm doğrulaması ve koşullu yazma yetkileri |
+| `20261221115134_validate_profile_display_name.sql` | Yeni ve değişen profil adlarının sunucuda doğrulanması |
+| `20261222003622_add_private_profile_avatar.sql` | Profil sahibine özel, sabit boyutlu fotoğraf alanı ve sütun güncelleme yetkisi |
 
 İşletme/menü/yorum/randevu/transit/abonelik tabloları yok. Migration dosyası,
 canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'si

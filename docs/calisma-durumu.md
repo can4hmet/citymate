@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 22 Aralık 2026 · Profil fotoğrafı için sunucu desteği ve Flutter devri
+
+**Durum** — [9fd56a4](https://github.com/can4hmet/citymate/commit/9fd56a46583410436c4dd11666f19e9d61d8594c) üzerindeki görünen ad düzenleme çalışıyor. Bu adımda [veritabanı değişikliği](../supabase/migrations/20261222003622_add_private_profile_avatar.sql), [sunucu sözleşmesi](../supabase/README.md#özel-profil-fotoğrafı) ve [yerel testler](../tools/cloud/check_local.py) depoya eklendi. Önceki devir dosyasındaki üç değişiklik burada mevcut. Yamayı yeniden uygulama. Flutter panelinde henüz fotoğraf seçilemiyor.
+
+**Karar** — Özel profil fotoğrafı için `profiles.avatar_rgb` kullanılır. Görsel 168 × 168 RGB8 pikselden oluşur. Satır sırasındaki 84.672 bayt standart Base64 ile 112.896 karaktere dönüşür. Fotoğrafı kaldırmak için `null` gönderilir. Yerel kurulumda Storage kapalı. Küçük kopyanın profil satırında olması, hesap silindiğinde fotoğrafın da aynı işlemde silinmesini sağlıyor. Orijinal dosyayı, EXIF verisini veya konumu sunucuya gönderme.
+
+**Doğrulama** — Değişiklikten önce yeni alanı isteyen yerel REST testi HTTP 400 ile durdu. Ardından iki hesapla ilk kayıt, değiştirme, kaldırma, yeni oturum, eksik belge kabulü, yetkisiz erişim ve fotoğraflı hesap silme sınandı. Geçersiz fotoğrafla birlikte gönderilen ad da değişmedi. Her iki hesap diğerinin fotoğrafını okuyamadı, değiştiremedi ve kaldıramadı. Son kullanıcı, oturum, profil ve onay sayıları sıfırdı. Test edilen `supabase/` ağacı `0d05947896b259d88c081e16612bb334e77fc742`, test dosyası `4e929d59be1d7b44e12923b1880ce77ffeb2bbf7`.
+
+**Bağımsız inceleme** — Yerel şema denetimi, Python sözdizimi ve Flutter analizi geçti. Satır güvenliği ve yalnızca ad ile fotoğraf sütunlarını güncelleme yetkisi doğrulandı. Tüm Base64 alfabesini içeren örnek kayıpsız okundu. Geçersiz adla birlikte fotoğrafı kaldırma isteği iki alanı da korudu. Hesap silindikten sonra eski oturum profili göremedi. Kritik, yüksek veya orta önemde bulgu kalmadı. Yerel Supabase yalnızca önceki iki onay dizini için kullanım bilgisi verdi.
+
+**Sınırlar** — Flutter uygulamasında değişiklik yok. Önceki 622 test görünen ad sürümüne ait. Yerel uygulama denemesinde panel açıldı ve “Fotoğraf seç” eylemi bulunamadı. `image_picker 1.2.3` bağımlılıkları ayrı bir denemede çözüldü. Android derleme kontrolü NDK yapılandırması eksik olduğu için durdu. Paket projeye eklenmedi. Android ve iOS cihaz testleri yapılmadı. Canlı Supabase’e değişiklik gönderilmedi. Eski istemci yeni alanı kullanmadan çalışır. Geri dönüşte fotoğraf verisini silmeden sütuna yazma yetkisi ayrı bir migration ile geri alınabilir.
+
+**Sıradaki tek iş** — Ayarlar → Hesap → Profil bilgileri paneline galeriden fotoğraf seçme, dairesel önizleme, değiştirme ve kaldırma ekle. Değişen alanları Kaydet ile tek istekte gönder. Vazgeç taslağı silsin. Oturum değişikliğini, izin reddini, geçersiz ve büyük görselleri, ağ hatasında tekrar denemeyi, iki temayı ve büyük yazıda klavyeyi doğrula. Yeni oturumda fotoğrafın göründüğünü ve kaldırıldığında baş harfin döndüğünü yerel sunucuyla test et.
+
 ## 22 Aralık 2026 · Ayarlar’dan görünen adı düzenleme
 
 **Başlangıç** — [4b944a1](https://github.com/can4hmet/citymate/commit/4b944a16ed63391a26ee4aeaf8292c627e76ba1d) ile yerel Supabase’e bağlanan Flutter uygulamasında “Profil bilgileri” yalnızca açıklama açtı. Profil tablosuna farklı bir ad yazdığımızda başlık hâlâ kayıt sırasındaki adı gösterdi. Sunucu iki sekme karakterinden veya görünmez karakterlerden oluşan adları ve satır sonu içeren metinleri de kabul ediyordu.
