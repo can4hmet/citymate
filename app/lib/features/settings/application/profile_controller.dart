@@ -2,6 +2,7 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 typedef SettingsProfile = ({AppUser user, bool saving});
@@ -31,7 +32,11 @@ class ProfileController extends AsyncNotifier<SettingsProfile?> {
     return (user: profile, saving: false);
   }
 
-  Future<void> save(AuthState session, String name) async {
+  Future<void> save(
+    AuthState session,
+    String name,
+    ProfileAvatar? avatar,
+  ) async {
     final profile = state.asData?.value;
     if (profile == null ||
         profile.saving ||
@@ -51,9 +56,10 @@ class ProfileController extends AsyncNotifier<SettingsProfile?> {
     try {
       final updated = await request
           .read(authRepositoryProvider)
-          .updateDisplayName(
+          .updateProfile(
             userId: profile.user.id,
-            displayName: name,
+            displayName: name == profile.user.displayName.trim() ? null : name,
+            avatar: avatar == profile.user.avatar ? null : (value: avatar),
           );
       if (stillCurrent()) state = AsyncData((user: updated, saving: false));
     } on Object {

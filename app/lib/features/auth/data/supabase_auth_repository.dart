@@ -11,6 +11,7 @@ import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/display_name.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -504,25 +505,31 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AppUser> readProfile(String userId) => _profile(userId);
 
   @override
-  Future<AppUser> updateDisplayName({
+  Future<AppUser> updateProfile({
     required String userId,
-    required String displayName,
-  }) => _profile(userId, displayName: displayName.trim());
+    String? displayName,
+    AvatarEdit? avatar,
+  }) async {
+    if (displayName != null && validateDisplayName(displayName) != null) {
+      throw const AuthFailure.unexpected('display_name');
+    }
+    if (displayName == null && avatar == null) {
+      throw const AuthFailure.unexpected('profile');
+    }
+    return _profile(userId, {
+      if (displayName != null) 'display_name': displayName.trim(),
+      if (avatar != null) 'avatar_rgb': avatar.value?.encoded,
+    });
+  }
 
-  Future<AppUser> _profile(String userId, {String? displayName}) =>
+  Future<AppUser> _profile(String userId, [Map<String, String?>? edits]) =>
       _guard(() async {
         _checkSession(userId);
-        if (displayName != null && validateDisplayName(displayName) != null) {
-          throw const AuthFailure.unexpected('display_name');
-        }
-        const columns = 'id,display_name,account_type';
+        const columns = 'id,display_name,account_type,avatar_rgb';
         final profiles = _client.from('profiles');
-        final query = displayName == null
+        final query = edits == null
             ? profiles.select(columns).eq('id', userId)
-            : profiles
-                  .update({'display_name': displayName})
-                  .eq('id', userId)
-                  .select(columns);
+            : profiles.update(edits).eq('id', userId).select(columns);
         // A filtered-out update is a failure even when the HTTP status is 2xx.
         final row = await query.single().timeout(const Duration(seconds: 12));
         _checkSession(userId);
@@ -532,8 +539,10 @@ class SupabaseAuthRepository implements AuthRepository {
           throw const AuthFailure.unexpected('profile');
         }
         final user = _client.auth.currentUser!;
+        final photo = row['avatar_rgb'] as String?;
         return AppUser(
           id: userId,
+          avatar: photo == null ? null : ProfileAvatar(photo),
           email: user.email,
           isEmailConfirmed: user.emailConfirmedAt != null,
           displayName: row['display_name'] as String,

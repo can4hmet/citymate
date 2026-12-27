@@ -15,6 +15,7 @@ import 'package:citymate/features/auth/presentation/widgets/delete_account_butto
 import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
+import 'package:citymate/features/settings/presentation/widgets/profile_avatar_view.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/theme_choice.dart';
@@ -169,7 +170,6 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final still = context.reducedMotion;
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(
@@ -221,7 +221,11 @@ class _Header extends StatelessWidget {
                   if (user case final signedIn?)
                     Row(
                       children: [
-                        _Avatar(user: signedIn, still: still),
+                        ProfileAvatarView(
+                          name: signedIn.displayName,
+                          avatar: signedIn.avatar,
+                          onBrand: true,
+                        ),
                         const SizedBox(width: AppSpacing.space2),
                         Expanded(
                           child: Column(
@@ -364,45 +368,6 @@ class _GuestGroup extends StatelessWidget {
   }
 }
 
-/// The initial, in a ring. No photograph until there is one to show — an
-/// empty grey circle with a person glyph in it says "we have nothing" in a
-/// place where the name already says everything.
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.user, required this.still});
-
-  final AppUser user;
-  final bool still;
-
-  @override
-  Widget build(BuildContext context) {
-    final name = user.displayName.trim();
-    final initial = name.isEmpty
-        ? '?'
-        : name.characters.first.replaceFirst('i', 'İ').toUpperCase();
-
-    return Container(
-      width: 58,
-      height: 58,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.onBrand.withValues(alpha: 0.16),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.onBrand.withValues(alpha: 0.45),
-          width: 1.5,
-        ),
-      ),
-      child: Text(
-        initial,
-        style: AppTextStyles.displayLarge.copyWith(
-          color: AppColors.onBrand,
-          fontSize: 24,
-        ),
-      ),
-    );
-  }
-}
-
 class _AccountChip extends StatelessWidget {
   const _AccountChip({required this.type});
 
@@ -499,7 +464,7 @@ class _AccountGroup extends ConsumerWidget {
           SettingsRow(
             icon: AppIcons.edit,
             label: 'Profil bilgileri',
-            subtitle: 'Görünen ad',
+            subtitle: 'Görünen ad ve fotoğraf',
             onTap: () => editProfile(context, ref, current),
           )
         else if (failed)

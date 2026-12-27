@@ -46,6 +46,9 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Profil fotoğrafın için galeriden seçtiğin görselin küçük bir kopyasını kullanıyoruz.</string>
+
 	<!-- iOS kills the app the moment it asks for location without this string,
 	     and review rejects a build that omits it. The wording is the one the
 	     user sees in the system prompt, so it explains the purpose rather than

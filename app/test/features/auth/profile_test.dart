@@ -5,6 +5,7 @@ import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -63,7 +64,7 @@ void main() {
       );
       final user = await signIn();
       Future<AppUser> save(String id, String name) =>
-          repository.updateDisplayName(userId: id, displayName: name);
+          repository.updateProfile(userId: id, displayName: name);
       await expectLater(
         save('other', 'Can'),
         throwsA(isA<InvalidCredentialsFailure>()),
@@ -74,12 +75,25 @@ void main() {
         user.copyWith(displayName: 'Çınar'),
       );
       expect((await repository.readProfile(user.id)).displayName, 'Çınar');
+      final photo = ProfileAvatar('A' * 112896);
+      await repository.updateProfile(
+        userId: user.id,
+        avatar: (value: photo),
+      );
+      expect((await save(user.id, 'Çınar')).avatar, photo);
       await repository.signOut();
       await expectLater(
         repository.readProfile(user.id),
         throwsA(isA<InvalidCredentialsFailure>()),
       );
       expect((await signIn()).displayName, 'Çınar');
+      expect((await repository.readProfile(user.id)).avatar, photo);
+      final cleared = await repository.updateProfile(
+        userId: user.id,
+        avatar: (value: null),
+      );
+      expect(cleared.avatar, isNull);
+      expect(cleared.displayName, 'Çınar');
     },
   );
 
@@ -117,7 +131,7 @@ void main() {
       'account_type': 'business',
     };
     Future<AppUser> save() =>
-        repository.updateDisplayName(userId: 'one', displayName: '  İpek  ');
+        repository.updateProfile(userId: 'one', displayName: '  İpek  ');
 
     test(
       'reads and patches just the owner, trusts returned profile and session email',
@@ -128,7 +142,7 @@ void main() {
           expect(request.uri.path, '/rest/v1/profiles');
           expect(request.uri.queryParameters, {
             'id': 'eq.one',
-            'select': 'id,display_name,account_type',
+            'select': 'id,display_name,account_type,avatar_rgb',
           });
           final body = await utf8.decoder.bind(request).join();
           if (request.method == 'PATCH') {
@@ -150,7 +164,7 @@ void main() {
           throwsA(isA<InvalidCredentialsFailure>()),
         );
         await expectLater(
-          repository.updateDisplayName(userId: 'two', displayName: 'Ece'),
+          repository.updateProfile(userId: 'two', displayName: 'Ece'),
           throwsA(isA<InvalidCredentialsFailure>()),
         );
         final session = repository.currentState;
@@ -171,11 +185,83 @@ void main() {
       },
     );
 
+    test(
+      'one PATCH sends only edits and explicit null clears the photo',
+      () async {
+        final photo = ProfileAvatar('/+AZ' * 28224);
+        final other = ProfileAvatar('B' * 112896);
+        final patches = <Object?>[];
+        server.listen((request) async {
+          expect(request.method, 'PATCH');
+          expect(request.uri.queryParameters['id'], 'eq.one');
+          final patch =
+              jsonDecode(await utf8.decoder.bind(request).join())
+                  as Map<String, dynamic>;
+          patches.add(patch);
+          request.response
+            ..headers.contentType = ContentType.json
+            ..write(jsonEncode({...row, ...patch}));
+          await request.response.close();
+        });
+        await expectLater(
+          repository.updateProfile(userId: 'one'),
+          throwsA(isA<AuthFailure>()),
+        );
+        await expectLater(
+          repository.updateProfile(userId: 'two', avatar: (value: photo)),
+          throwsA(isA<InvalidCredentialsFailure>()),
+        );
+        await expectLater(
+          repository.updateProfile(
+            userId: 'one',
+            displayName: ' ',
+            avatar: (value: photo),
+          ),
+          throwsA(isA<AuthFailure>()),
+        );
+        final updated = await repository.updateProfile(
+          userId: 'one',
+          displayName: ' Zeynep ',
+          avatar: (value: photo),
+        );
+        expect(updated.avatar, photo);
+        expect(updated.copyWith(displayName: 'A').avatar, photo);
+        expect(
+          updated.copyWith(
+            avatar: (value: null),
+          ),
+          isNot(updated),
+        );
+        expect(updated.toString(), isNot(contains('/+AZ')));
+        expect(
+          (await repository.updateProfile(
+            userId: 'one',
+            avatar: (value: other),
+          )).avatar,
+          other,
+        );
+        expect(
+          (await repository.updateProfile(
+            userId: 'one',
+            avatar: (value: null),
+          )).avatar,
+          isNull,
+        );
+        expect(patches, [
+          {'avatar_rgb': photo.encoded, 'display_name': 'Zeynep'},
+          {'avatar_rgb': other.encoded},
+          {'avatar_rgb': null},
+        ]);
+      },
+    );
+
     test('missing, malformed and wrong-owner results never succeed', () async {
       final rows = <Object>[
         [],
         {...row, 'id': 'two'},
         {'id': 'one'},
+        {...row, 'avatar_rgb': 17},
+        {...row, 'avatar_rgb': 'invalid'},
       ];
       server.listen((request) async {
         await request.drain<void>();
@@ -186,10 +272,12 @@ void main() {
       });
       await expectLater(save(), throwsA(isA<AuthFailure>()));
       await expectLater(save(), throwsA(isA<AuthFailure>()));
-      await expectLater(
-        repository.readProfile('one'),
-        throwsA(isA<AuthFailure>()),
-      );
+      for (var i = 0; i < 3; i++) {
+        await expectLater(
+          repository.readProfile('one'),
+          throwsA(isA<AuthFailure>()),
+        );
+      }
     });
 
     for (final write in [false, true]) {

@@ -1,5 +1,25 @@
 # Çalışma durumu
 
+## 27 Aralık 2026 · Flutter’da özel profil fotoğrafı
+
+**Hedef** — [a4000b8](https://github.com/can4hmet/citymate/commit/a4000b8f60b542c47960369ddf4696a2f72fedb9) tabanında mevcut Profil bilgileri panelini ve Ayarlar başlığını aynı fotoğrafla güncelle. Seçim ve kaldırma Kaydet’e kadar taslakta kalmalı. Yalnız değişen ad ve fotoğraf tek istekte kaydedilmeli. Yeni oturumda sunucudan doğrula. Geri dönüşte istemci commit’ini geri almak yeterli, fotoğraf verisi korunur.
+
+**Ortam** — Yeni görevde Flutter, Graphify ve Android SDK hazır gelmedi. Yalıtılmış yerel Supabase’te iki hesapla [Auth, RLS, profil ve silme kontrolü](../tools/cloud/check_local.py) geçti. Kalan kullanıcı, oturum, profil ve onay sayıları 0/0/0/0.
+
+**İstemci** — Değişiklikten önce panel testinde “Fotoğraf seç” bulunamadı. [Mevcut form tasarımını](auth-redesign.md) koruduk. `image_picker 1.2.3` (Flutter ekibi, BSD-3-Clause) ile yalnızca galeriden seçim yapılır. Kamera veya genel dosya izni eklenmedi. iOS kullanım açıklaması eklendi. Uygulama 12 MiB, 10.000 piksel kenar ve 50 milyon piksel sınırlarını uygular. Tek kareyi ortadan kırpar, saydam bölgeleri beyazla birleştirir. Özgün dosya ve konum verisi gönderilmez. Başlık ve önizleme aynı dairesel bileşeni kullanır. Android seçim sırasında süreci sonlandırırsa kaydedilmemiş seçim sonraki oturumda açılmaz.
+
+**Davranış** — Panelde değişiklik Kaydet’e kadar yereldir. Vazgeç tüm taslağı atar. Galeriyi seçim yapmadan kapatmak taslağı korur. Yalnız fotoğrafı kaldırmak için açıkça `avatar_rgb: null` yazılır. Değişmeyen alanlar gönderilmez. Oturum değişince sonuçlar atılır. Ağ hatasından sonra aynı taslak tekrar gönderilebilir.
+
+**Yerel kanıt** — [Açık ve koyu panel](kanit/2026-12-26/fotograf-panel.png) ve [kayıttan sonra Ayarlar başlığı](kanit/2026-12-26/fotograf-baslik.png) 390 × 844 boyutunda Flutter ekranlarından alındı. Gerçek yerel Auth, Mailpit ve REST ile bir deneme hesabı ve dört yeni Flutter oturumu kullanıldı. İlkinde ad ve fotoğraf birlikte kaydedildi. İkincide ilk fotoğraf tekrar okunup değiştirildi. Üçüncüde yeni görsel doğrulanıp kaldırıldı. Son girişte güncel ad ve “İ” baş harfi döndü. Galeri yerine paket içindeki iki farklı görsel kullanıldı. Hesap silindikten sonra sayılar 0/0/0/0 oldu.
+
+**İnceleme** — Bağımsız incelemede 23 test geçti. Açık temada Kaldır yazısının kontrastı 3,75:1’den ekran ölçümünde 10,14:1’e yükseldi. Sistem seçicisinin uygulamaya bıraktığı geçici dosya, küçük kopya oluşturulduktan veya işlem hata verdikten sonra temizlenir. Yalnız bilinen dizin ve dosya kalıpları kullanılır. Sembolik bağlantılar, farklı yollar ve asıl fotoğraf korunur. Uygulama zorla kapanırsa veya dosya yolu tanınmazsa kopya sistem temizliğine kalabilir. Android önbellek dizini için kilitteki `path_provider 2.1.6` doğrudan bağımlılık oldu.
+
+**Android** — SDK 37.0 platform arşivinin tek başına açılması yetmedi. Projedeki SDK Manager adımıyla kurulumdan sonra `verifyCitymateSdk` hem uygulama hem de `flutter_secure_storage` için `android-37.0/android.jar` dosyasını çözdü. NDK 28.2.13676358 için Clang, llvm-ar ve ld.lld kuruldu. AGP’nin 37.0 uyumluluk ve Kotlin’in ileri sürümler için Gradle 8.14.4 uyarısı sürüyor.
+
+**Sonuç** — Uygulama ağacı `79b01cf57f9cfa337c774c0e7b59b2a01bc6a0cc`. Kilitli paket kurulumu, 13 Dart dosyasında biçim, tam analiz ve 632 test geçti (çıkış 0). Son dosya kontrolü düzenlemesinin ardından 5 seçici testi ayrıca geçti. İkinci incelemede engelleyici bulgu kalmadı. Android derlemesinde ilk CMake denemesi eksik ARM64 sistem kütüphanelerinde durdu. Cihazda izinler, geçici dizin ve iPhone testi açık. Canlı Supabase’e migration uygulanmadı. Bu sürüm için fotoğraf sütunu olan bir test sunucusu gerekir.
+
+**Sıradaki iş** — Android derlemesini tamamla ve Ayarlar için e-posta değişikliğinde iki adresin onayını yerel Auth ile doğrula.
+
 ## 22 Aralık 2026 · Profil fotoğrafı için sunucu desteği ve Flutter devri
 
 **Durum** — [9fd56a4](https://github.com/can4hmet/citymate/commit/9fd56a46583410436c4dd11666f19e9d61d8594c) üzerindeki görünen ad düzenleme çalışıyor. Bu adımda [veritabanı değişikliği](../supabase/migrations/20261222003622_add_private_profile_avatar.sql), [sunucu sözleşmesi](../supabase/README.md#özel-profil-fotoğrafı) ve [yerel testler](../tools/cloud/check_local.py) depoya eklendi. Önceki devir dosyasındaki üç değişiklik burada mevcut. Yamayı yeniden uygulama. Flutter panelinde henüz fotoğraf seçilemiyor.

@@ -6,7 +6,10 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
+import 'package:citymate/features/settings/data/avatar_picker.dart';
 import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
+import 'package:citymate/features/settings/presentation/widgets/profile_avatar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +39,9 @@ class _Profiles extends FakeAuthRepository {
       );
 
   int reads = 0;
-  final writes = <String>[];
+  final writes = <String?>[];
+  final photos = <AvatarEdit?>[];
+  ProfileAvatar? saved;
   Completer<void>? loading;
   Completer<void>? saving;
   Future<AppUser> login([String name = 'one']) =>
@@ -48,30 +53,47 @@ class _Profiles extends FakeAuthRepository {
     final user = currentState.user!;
     await loading?.future;
     return user.email == 'one@example.com'
-        ? user.copyWith(displayName: 'ipek', accountType: AccountType.business)
+        ? user.copyWith(
+            displayName: 'ipek',
+            accountType: AccountType.business,
+            avatar: (value: saved),
+          )
         : user;
   }
 
   @override
-  Future<AppUser> updateDisplayName({
+  Future<AppUser> updateProfile({
     required String userId,
-    required String displayName,
+    String? displayName,
+    AvatarEdit? avatar,
   }) async {
     writes.add(displayName);
+    photos.add(avatar);
     final user = currentState.user!;
     expect(userId, user.id);
     await saving?.future;
-    return user.copyWith(displayName: displayName);
+    if (avatar != null) saved = avatar.value;
+    return user.copyWith(
+      displayName: displayName ?? 'ipek',
+      avatar: (value: saved),
+    );
   }
 }
 
 void main() {
   late _Profiles auth;
+  late Future<ProfileAvatar?> Function() pick;
+  final photo = ProfileAvatar('A' * 112896);
+  final replacement = ProfileAvatar('B' * 112896);
+  final avatars = find.byType(ProfileAvatarView);
+  ProfileAvatar? visible(WidgetTester tester) =>
+      tester.widget<ProfileAvatarView>(avatars.last).avatar;
   final editor = find.byType(TextField);
   final row = find.text('Profil bilgileri');
 
   setUp(() {
     auth = _Profiles();
+    pick = () async => photo;
     addTearDown(auth.dispose);
     SharedPreferences.setMockInitialValues({});
   });
@@ -90,6 +112,7 @@ void main() {
       ProviderScope(
         overrides: [
           authRepositoryProvider.overrideWithValue(auth),
+          avatarPickerProvider.overrideWithValue(() => pick()),
           sharedPreferencesProvider.overrideWithValue(
             await SharedPreferences.getInstance(),
           ),
@@ -159,6 +182,7 @@ void main() {
       expect(find.text('İşletme hesabı başvurusu'), findsNothing);
       await tap(tester, row);
       expect(tester.widget<TextField>(editor).controller!.text, 'ipek');
+      expect(find.text('Fotoğraf seç'), findsOneWidget);
       await tester.enterText(editor, ' ipek ');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
@@ -311,11 +335,121 @@ void main() {
     expect(editor, findsNothing);
   });
 
+  testWidgets('cancel drops edits, a cancelled selection preserves the draft', (
+    tester,
+  ) async {
+    await showSettings(tester);
+    await tap(tester, row);
+    await tap(tester, find.text('Fotoğraf seç'));
+    expect(visible(tester), photo);
+    expect(tester.widget<ProfileAvatarView>(avatars.first).avatar, isNull);
+    pick = () async => null;
+    await tap(tester, find.text('Değiştir'));
+    expect(visible(tester), photo);
+    await tap(tester, find.text('Vazgeç'));
+    expect(auth.writes, isEmpty);
+    expect(visible(tester), isNull);
+    expect(find.text('İ'), findsOneWidget);
+  });
+
+  testWidgets('permission and file errors retain the previous photo', (
+    tester,
+  ) async {
+    auth.saved = photo;
+    await showSettings(tester);
+    await tap(tester, row);
+    for (final entry in {
+      AvatarPickerFailure.denied: 'ayarlarından izin',
+      AvatarPickerFailure.tooLarge: 'büyük',
+      AvatarPickerFailure.invalid: 'okunamadı',
+    }.entries) {
+      pick = () async => throw entry.key;
+      await tap(tester, find.text('Değiştir'));
+      expect(find.textContaining(entry.value), findsOneWidget);
+      // Sampled light sheet over the dimmed Settings screen.
+      const sheet = Color(0xFFC7CED7);
+      for (final label in [
+        find.text('Kaldır'),
+        find.textContaining(entry.value),
+      ]) {
+        final ink = tester.widget<Text>(label).style!.color!;
+        expect(
+          (sheet.computeLuminance() + .05) / (ink.computeLuminance() + .05),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+      expect(visible(tester), photo);
+    }
+    await tap(tester, find.text('Kaldır'));
+    await tap(tester, find.text('Kaydet'));
+    expect(auth.writes, [null]);
+    expect(auth.photos, [
+      (value: null),
+    ]);
+    expect(visible(tester), isNull);
+    expect(find.text('İ'), findsOneWidget);
+  });
+
+  testWidgets('save retries both fields, a later photo change omits the name', (
+    tester,
+  ) async {
+    await showSettings(tester);
+    await tap(tester, row);
+    await tap(tester, find.text('Fotoğraf seç'));
+    await tester.enterText(editor, 'Çağrı');
+    await tester.pumpAndSettle();
+    final pending = auth.saving = Completer<void>();
+    await tester.tap(find.text('Kaydet'));
+    await tester.pump();
+    pending.completeError(const AuthFailure.network());
+    await tester.pumpAndSettle();
+    expect(visible(tester), photo);
+    expect(find.textContaining('bağlantı'), findsOneWidget);
+    auth.saving = null;
+    await tap(tester, find.text('Kaydet'));
+    expect(visible(tester), photo);
+    expect(find.text('Çağrı'), findsOneWidget);
+    await tap(tester, row);
+    pick = () async => replacement;
+    await tap(tester, find.text('Değiştir'));
+    await tap(tester, find.text('Kaydet'));
+    expect(auth.writes, ['Çağrı', 'Çağrı', null]);
+    expect(auth.photos, [
+      (value: photo),
+      (value: photo),
+      (value: replacement),
+    ]);
+    expect(visible(tester), replacement);
+  });
+
+  testWidgets('a pending selection cannot follow a session change', (
+    tester,
+  ) async {
+    final pending = Completer<ProfileAvatar?>();
+    pick = () => pending.future;
+    await showSettings(tester);
+    await tap(tester, row);
+    await tester.tap(find.text('Fotoğraf seç'));
+    await tester.pump();
+    expect(tester.widget<TextField>(editor).enabled, isFalse);
+    await auth.login('two');
+    await tester.pumpAndSettle();
+    expect(editor, findsNothing);
+    await tap(tester, row);
+    pending.complete(photo);
+    await tester.pumpAndSettle();
+    expect(visible(tester), isNull);
+    expect(auth.writes, isEmpty);
+  });
+
   testWidgets('320 x 640, dark, reduced motion, 180% text with keyboard', (
     tester,
   ) async {
     await showSettings(tester, small: true);
     await tap(tester, row);
+    await tap(tester, find.text('Fotoğraf seç'));
+    expect(visible(tester), photo);
+    expect(find.bySemanticsLabel('Profil fotoğrafı'), findsOneWidget);
     tester.view.viewInsets = FakeViewPadding(
       bottom: 280 * tester.view.devicePixelRatio,
     );

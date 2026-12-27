@@ -1,3 +1,4 @@
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:flutter/foundation.dart';
 
 /// Which side of the platform an account belongs to (CLAUDE.md §1.11:
@@ -38,6 +39,7 @@ class AppUser {
     required this.accountType,
     required this.isEmailConfirmed,
     this.email,
+    this.avatar,
   });
 
   final String id;
@@ -47,6 +49,9 @@ class AppUser {
   /// Null when the account was created by a route that does not carry one.
   final String? email;
 
+  /// Provided by the private profile row, never by auth metadata.
+  final ProfileAvatar? avatar;
+
   /// Until this is true the account exists but has not proven the address
   /// belongs to it, so §1.11's verification step is still outstanding.
   final bool isEmailConfirmed;
@@ -55,6 +60,7 @@ class AppUser {
     String? displayName,
     AccountType? accountType,
     String? email,
+    AvatarEdit? avatar,
     bool? isEmailConfirmed,
   }) {
     return AppUser(
@@ -62,6 +68,7 @@ class AppUser {
       displayName: displayName ?? this.displayName,
       accountType: accountType ?? this.accountType,
       email: email ?? this.email,
+      avatar: avatar == null ? this.avatar : avatar.value,
       isEmailConfirmed: isEmailConfirmed ?? this.isEmailConfirmed,
     );
   }
@@ -74,11 +81,18 @@ class AppUser {
           other.displayName == displayName &&
           other.accountType == accountType &&
           other.email == email &&
+          other.avatar == avatar &&
           other.isEmailConfirmed == isEmailConfirmed;
 
   @override
-  int get hashCode =>
-      Object.hash(id, displayName, accountType, email, isEmailConfirmed);
+  int get hashCode => Object.hash(
+    id,
+    displayName,
+    accountType,
+    email,
+    avatar,
+    isEmailConfirmed,
+  );
 
   /// No email, no name — logs and crash reports must not carry either
   /// (§1.7: "kişisel veri bu kayıtlara yazılmaz").

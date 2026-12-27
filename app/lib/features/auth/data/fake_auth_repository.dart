@@ -7,6 +7,7 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/display_name.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 
@@ -417,15 +418,22 @@ class FakeAuthRepository implements AuthRepository {
       _accounts[_registrationKey(userId)]!.toAppUser();
 
   @override
-  Future<AppUser> updateDisplayName({
+  Future<AppUser> updateProfile({
     required String userId,
-    required String displayName,
+    String? displayName,
+    AvatarEdit? avatar,
   }) async {
     final account = _accounts[_registrationKey(userId)]!;
-    if (validateDisplayName(displayName) != null) {
-      throw const AuthFailure.unexpected('display_name');
+    if (displayName == null && avatar == null) {
+      throw const AuthFailure.unexpected('profile');
     }
-    account.displayName = displayName.trim();
+    if (displayName != null) {
+      if (validateDisplayName(displayName) != null) {
+        throw const AuthFailure.unexpected('display_name');
+      }
+      account.displayName = displayName.trim();
+    }
+    if (avatar != null) account.avatar = avatar.value;
     return account.toAppUser();
   }
 
@@ -511,11 +519,13 @@ class _Account {
   String? password;
 
   String displayName;
+  ProfileAvatar? avatar;
   final AccountType accountType;
   bool isConfirmed;
 
   AppUser toAppUser() => AppUser(
     id: id,
+    avatar: avatar,
     email: email,
     displayName: displayName,
     accountType: accountType,

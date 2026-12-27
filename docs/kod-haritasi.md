@@ -71,7 +71,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 ## Kimlik doğrulama — features/auth
 
 - `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google,
-  şifre sıfırlama, profil okuma ve ad değişikliği, onay tercihleri,
+  şifre sıfırlama, profil okuma, ad ve fotoğraf değişikliği, onay tercihleri,
   çıkış ve hesap silme sözleşmesi.
 - `domain/`: AppUser, auth durumları/hataları, şifre politikası,
   ConsentDecisions, RegistrationStatus, doğrulama kanalı/amacı ve kayıt sonucu.
@@ -100,9 +100,14 @@ düzenler. `features/auth/domain/display_name.dart` kayıt ve profil formundaki
 ortak doğrulamayı içerir. Sunucu tarafı için [profil adı kurallarına](../supabase/README.md#profil-adı) bakın.
 
 [Özel profil fotoğrafı](../supabase/README.md#özel-profil-fotoğrafı) için
-`profiles.avatar_rgb` alanı eklendi. Flutter paneli henüz yalnızca adı düzenliyor.
-Fotoğraf için sunucu sözleşmesini `tools/cloud/check_local.py` içindeki
-`check_avatars` iki hesapla doğrular.
+`features/settings/data/avatar_picker.dart` galeriden gelen tek kareyi
+cihazda ortadan kırpar. `features/auth/domain/profile_avatar.dart`
+168 × 168 RGB8 verisini doğrular. `profile_avatar_view.dart` Ayarlar
+başlığında ve düzenleyicide fotoğrafı veya adın ilk harfini gösterir.
+`ProfileController.save` değişen alanları `updateProfile` ile tek istekte
+gönderir. `avatar_rgb` yoksa kayıt korunur, açıkça `null` ise silinir.
+`tools/cloud/check_local.py` içindeki `check_avatars` sunucu sözleşmesini
+iki hesapla doğrular.
 
 ## Şehir seçimi — features/city
 
@@ -150,7 +155,7 @@ görsel ve hareketi sağlar. Tanıtım çizimleri çalışan işletme/transit se
 
 | Özellik | Görev / sınır |
 |---|---|
-| `settings` | Tema, profil adı, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
+| `settings` | Tema, profil adı ve fotoğrafı, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
 | `legal` | Belge modeli, sürümlü metin ve okuma ekranı; hukukçu onayı ayrıca gerekir. |
 | `premium` | Teklif/plan önizlemesi; mağaza satın alma ve sunucu doğrulaması yok. |
 | `showcase` | Debug tasarım vitrini; release'te rota eklenmez. |

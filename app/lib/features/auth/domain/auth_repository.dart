@@ -1,6 +1,7 @@
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 
 /// What the app needs from an identity provider, and nothing more.
@@ -37,9 +38,10 @@ abstract interface class AuthRepository {
   /// return the stored row without emitting an authentication event.
   Future<AppUser> readProfile(String userId);
 
-  Future<AppUser> updateDisplayName({
+  Future<AppUser> updateProfile({
     required String userId,
-    required String displayName,
+    String? displayName,
+    AvatarEdit? avatar,
   });
 
   /// Creates an account.

@@ -6,10 +6,14 @@ import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
+import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
+import 'package:citymate/features/settings/data/avatar_picker.dart';
+import 'package:citymate/features/settings/presentation/widgets/profile_avatar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,31 +33,32 @@ Future<void> editProfile(
     // A sheet drag calls Navigator.pop directly, bypassing PopScope.
     // Keep this form on explicit actions, outside taps and system back.
     enableDrag: false,
-    builder: (_) =>
-        _ProfileEditor(session: session, name: profile.user.displayName),
+    builder: (_) => _ProfileEditor(session: session, user: profile.user),
   );
   if ((saved ?? false) &&
       context.mounted &&
       (ModalRoute.isCurrentOf(context) ?? false) &&
       identical(ref.read(authControllerProvider), session)) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Görünen adınız güncellendi.')),
+      const SnackBar(content: Text('Profiliniz güncellendi.')),
     );
   }
 }
 
 class _ProfileEditor extends ConsumerStatefulWidget {
-  const _ProfileEditor({required this.session, required this.name});
+  const _ProfileEditor({required this.session, required this.user});
 
   final AuthState session;
-  final String name;
+  final AppUser user;
 
   @override
   ConsumerState<_ProfileEditor> createState() => _ProfileEditorState();
 }
 
 class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
-  late final _name = TextEditingController(text: widget.name);
+  late final _name = TextEditingController(text: widget.user.displayName);
+  late ProfileAvatar? _photo = widget.user.avatar;
+  bool _picking = false;
   bool _saving = false;
   String? _failure;
 
@@ -63,10 +68,43 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
     super.dispose();
   }
 
+  bool get _busy => _saving || _picking;
   bool get _canSave =>
-      !_saving &&
-      _name.text.trim() != widget.name.trim() &&
+      !_busy &&
+      (_name.text.trim() != widget.user.displayName.trim() ||
+          _photo != widget.user.avatar) &&
       validateDisplayName(_name.text) == null;
+
+  bool get _sameSession =>
+      mounted && identical(ref.read(authControllerProvider), widget.session);
+
+  Future<void> _choose() async {
+    if (_busy || !_sameSession || ModalRoute.isCurrentOf(context) != true) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _picking = true;
+      _failure = null;
+    });
+    try {
+      final selected = await ref.read(avatarPickerProvider)();
+      if (_sameSession && selected != null) _photo = selected;
+    } on Object catch (error) {
+      if (!_sameSession) return;
+      _failure = switch (error) {
+        AvatarPickerFailure.denied =>
+          'Fotoğraf seçmek için cihaz ayarlarından izin verin.',
+        AvatarPickerFailure.tooLarge =>
+          'Fotoğraf çok büyük. Daha küçük bir görsel seçin (en fazla 12 MB).',
+        AvatarPickerFailure.invalid =>
+          'Görsel okunamadı. Başka bir fotoğraf seçin.',
+        _ => 'Galeri açılamadı. Tekrar deneyin.',
+      };
+    } finally {
+      if (_sameSession) setState(() => _picking = false);
+    }
+  }
 
   Future<void> _save() async {
     if (!_canSave || ModalRoute.isCurrentOf(context) != true) return;
@@ -78,11 +116,8 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
     try {
       await ref
           .read(profileControllerProvider.notifier)
-          .save(widget.session, _name.text.trim());
-      if (!mounted ||
-          !identical(ref.read(authControllerProvider), widget.session)) {
-        return;
-      }
+          .save(widget.session, _name.text.trim(), _photo);
+      if (!mounted || !_sameSession) return;
       final route = ModalRoute.of(context)!;
       if (route.isCurrent) {
         Navigator.of(context).pop(true);
@@ -90,12 +125,12 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
         route.navigator?.removeRoute(route);
       }
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!_sameSession) return;
       setState(() {
         _saving = false;
         _failure = error is NetworkFailure
             ? 'İnternet bağlantınızı kontrol edip tekrar deneyin.'
-            : 'Adınız kaydedilemedi. Tekrar deneyin.';
+            : 'Profiliniz kaydedilemedi. Tekrar deneyin.';
       });
     }
   }
@@ -110,6 +145,10 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
       });
       return const SizedBox.shrink();
     }
+    // The frosted sheet can be darker than the solid light error surface.
+    final warning = Theme.of(context).brightness == Brightness.light
+        ? context.colors.textPrimary
+        : context.colors.error;
     return PopScope<bool>(
       canPop: !_saving,
       child: Padding(
@@ -131,17 +170,56 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
                 ),
               ),
               const SizedBox(height: AppSpacing.space2),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.space1,
+                runSpacing: AppSpacing.space1,
+                children: [
+                  ProfileAvatarView(name: _name.text, avatar: _photo),
+                  PulseButton(
+                    label: _photo == null ? 'Fotoğraf seç' : 'Değiştir',
+                    variant: PulseButtonVariant.secondary,
+                    isLoading: _picking,
+                    onPressed: _busy ? null : _choose,
+                  ),
+                  if (_photo != null)
+                    PulseButton(
+                      label: 'Kaldır',
+                      variant: PulseButtonVariant.quiet,
+                      tone: warning,
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _photo = null;
+                              _failure = null;
+                            }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space2),
               NeonField(
                 label: 'Görünen ad',
                 controller: _name,
-                enabled: !_saving,
+                enabled: !_busy,
                 leadingIcon: AppIcons.person,
                 keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.done,
-                errorText: _failure ?? validateDisplayName(_name.text),
+                errorText: validateDisplayName(_name.text),
                 onChanged: (_) => setState(() => _failure = null),
                 onSubmitted: (_) => _save(),
               ),
+              if (_failure case final error?) ...[
+                const SizedBox(height: AppSpacing.space1),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: warning,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.space3),
               PulseButton(
                 label: 'Kaydet',
