@@ -1,5 +1,16 @@
 # Çalışma durumu
 
+## 27 Aralık 2026 · E-posta değişikliğinde iki adresin onayı
+
+**Hedef** — [Profil fotoğrafı commit’i](https://github.com/can4hmet/citymate/commit/3df62fae16651e5786a7c5f3b10abd928378668e) üzerine [yalıtılmış yerel kontrole](../tools/cloud/check_local.py) e-posta değişikliği testi eklendi. Bu adım Flutter arayüzünü veya sunucu ayarlarını değiştirmiyor. Geri almak için yalnız test commit’ini geri çevir.
+
+**Bulgular** — Yerel Auth’ta çift onay açık. Mailpit’te alıcı ve işlem türünü birlikte denetledik. Bir hesapta önce mevcut adres, diğerinde önce yeni adres onaylandı. İlk onayda oturum üretilmedi ve eski adresle giriş çalıştı. İkinci onay aynı kullanıcıya ait oturum verdi. Artık yalnızca yeni adresle giriş yapılabildi. Başlangıçtaki oturum geçerliliğini korudu ve güncel adresi gördü. Kimlik, profil adı, fotoğraf alanı ve onay geçmişi değişmedi.
+
+**Kontroller** — Python sözdizimi ve iki bağımsız yerel çalıştırma geçti. Ek oturumlar kapatıldı. Kullanıcı, oturum, profil ve onay sayıları iki değişiklikten sonra 2/2/2/9, pazarlama denemesinden sonra 2/2/2/11, silme sonrası 0/0/0/0. Gerçek e-posta teslimi ve mobil bağlantı yönlendirmesi sınanmadı. Canlı projede işlem yapılmadı.
+
+**Sıradaki iş** — Ayarlar → Hesap altında e-posta değişikliğini ayrı bir Auth işlemi olarak uygula. İlk onaydan sonra bekleyen adresi göster. İkinci onaydan sonra oturumun e-posta bilgisini yeniden oku. Profil fotoğrafı isteğine e-posta ekleme.
+
+
 ## 27 Aralık 2026 · Flutter’da özel profil fotoğrafı
 
 **Hedef** — [a4000b8](https://github.com/can4hmet/citymate/commit/a4000b8f60b542c47960369ddf4696a2f72fedb9) tabanında mevcut Profil bilgileri panelini ve Ayarlar başlığını aynı fotoğrafla güncelle. Seçim ve kaldırma Kaydet’e kadar taslakta kalmalı. Yalnız değişen ad ve fotoğraf tek istekte kaydedilmeli. Yeni oturumda sunucudan doğrula. Geri dönüşte istemci commit’ini geri almak yeterli, fotoğraf verisi korunur.

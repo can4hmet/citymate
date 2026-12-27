@@ -6,8 +6,11 @@ import secrets
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from html import unescape
 from http.client import HTTPConnection
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 LEGAL = Path(__file__).resolve().parents[2] / "app/lib/features/legal/data/legal_documents.dart"
 VERSION = re.search(r"String currentVersion = '([^']+)'", LEGAL.read_text()).group(1)
@@ -21,7 +24,7 @@ def require(ok, message):
         raise RuntimeError(message)
 
 
-def request(path, data=None, token=None, *, mail=False, method=None, reject=None):
+def request(path, data=None, token=None, *, mail=False, method=None, reject=None, auth_error=None):
     # HTTPConnection never follows redirects. Do not open links from email.
     headers = {"Content-Type": "application/json"}
     if not mail:
@@ -35,6 +38,11 @@ def request(path, data=None, token=None, *, mail=False, method=None, reject=None
         body = json.dumps(data) if data is not None else None
         conn.request(method or ("POST" if body else "GET"), path, body, headers)
         response = conn.getresponse()
+        if auth_error:
+            error = json.loads(response.read()) if 400 <= response.status < 500 else {}
+            require(error.get("error_code") == auth_error,
+                    f"Expected Auth error {auth_error}, got HTTP {response.status}")
+            return None
         if reject:
             error = json.loads(response.read()) if 400 <= response.status < 500 else {}
             require(error.get("code") == reject,
@@ -50,14 +58,19 @@ def request(path, data=None, token=None, *, mail=False, method=None, reject=None
         conn.close()
 
 
-def confirmation(email):
+def confirmation(email, kind="signup"):
     for _ in range(30):
         for msg in request("/api/v1/messages", mail=True)["messages"]:
             if any(to["Address"] == email for to in msg["To"]):
                 html = request("/api/v1/message/" + msg["ID"], mail=True)["HTML"]
-                match = re.search(r"[?&]token=([A-Za-z0-9_-]+)", html)
-                require(match, "Missing confirmation token")
-                return match[1]
+                # The old inbox also contains a signup link. Match type and token
+                # on the same link and never follow a URL from the email.
+                for link in re.findall(r'href="([^"]+)"', html):
+                    query = parse_qs(urlsplit(unescape(link)).query)
+                    if query.get("type") == [kind]:
+                        tokens = query.get("token", [])
+                        require(len(tokens) == 1, "Missing or ambiguous confirmation token")
+                        return tokens[0]
         time.sleep(0.3)
     raise RuntimeError("Local confirmation mail timed out")
 
@@ -221,6 +234,44 @@ def check_profiles(owner, other, login):
         request("/auth/v1/logout?scope=local", {}, fresh)
 
 
+def check_email_change(account, login, *, new_first):
+    uid, original = account
+    old, new = login["email"], new_login()["email"]
+    profile = "/rest/v1/profiles?select=id,display_name,avatar_rgb"
+    consents = "/rest/v1/user_consents?order=id.asc"
+    before = request(profile, token=original), request(consents, token=original)
+    require(len(before[0]) == 1 and before[0][0]["id"] == uid, "Profile owner mismatch")
+
+    def check_session(token, address):
+        user = request("/auth/v1/user", token=token)
+        require(user["id"] == uid and user["email"] == address, "Email session mismatch")
+
+    pending = request("/auth/v1/user", {"email": new}, original, method="PUT")
+    require(pending.get("new_email") == new, "Email change not pending")
+    check_session(original, old)
+    recipients = (new, old) if new_first else (old, new)
+    first, second = (confirmation(address, "email_change") for address in recipients)
+    require(first != second, "Email change reused a confirmation token")
+    for code, active, inactive in ((first, old, new), (second, new, old)):
+        # Log out only the extra sessions, even if a later assertion fails.
+        with ExitStack() as sessions:
+            result = request("/auth/v1/verify", {"type": "email_change", "token_hash": code})
+            confirmed = result.get("access_token")
+            if confirmed:
+                sessions.callback(request, "/auth/v1/logout?scope=local", {}, confirmed)
+                check_session(confirmed, new)
+            require(bool(confirmed) == (code == second), "Unexpected email confirmation session")
+            check_session(original, active)
+            password = "/auth/v1/token?grant_type=password"
+            fresh = request(password, {**login, "email": active})["access_token"]
+            sessions.callback(request, "/auth/v1/logout?scope=local", {}, fresh)
+            check_session(fresh, active)
+            request(password, {**login, "email": inactive}, auth_error="invalid_credentials")
+            require((request(profile, token=fresh), request(consents, token=fresh)) == before,
+                    "Email change altered the profile or consent history")
+    require(counts() == (2, 2, 2, 9), "Unexpected totals after email change")
+
+
 def check_marketing(owner, other):
     uid, token = owner
     table = "/rest/v1/user_consents"
@@ -295,16 +346,18 @@ if __name__ == "__main__":
     require(grants["direct_access"] is False, "Consent sequence is accessible to clients")
     accounts = []
     try:
-        login = new_login()
+        login, other_login = new_login(), new_login()
         accounts.append(register({}, login))
         accounts.append(register({
             "display_name": "\u200b\u200d", "consent_marketing": True,
             "consent_document_version": VERSION, "explicit_acceptance": True,
-        }, new_login()))
+        }, other_login))
         require(counts() == (2, 2, 2, 2), "Signup fabricated consent")
         check_registration(*accounts)
         require(counts() == (2, 2, 2, 9), "Unexpected totals after registration")
         check_profiles(*accounts, login)
+        check_email_change(accounts[0], login, new_first=False)
+        check_email_change(accounts[1], other_login, new_first=True)
         check_marketing(*accounts)
         require(counts() == (2, 2, 2, 11), "Unexpected totals after marketing decisions")
     finally:
@@ -313,5 +366,5 @@ if __name__ == "__main__":
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
     print("Local OK: 2 registrations, Mailpit confirmations, login, explicit consent, "
           "concurrent submissions, profile name and photo edits, re-login, permissions, "
-          "history, row isolation, "
+          "double-confirmed email changes in both orders, history, row isolation, "
           "deletion (0/0/0/0).")
