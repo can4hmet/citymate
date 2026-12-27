@@ -1,5 +1,16 @@
 # Çalışma durumu
 
+## 27 Aralık 2026 · Android test APK’sı doğrulandı
+
+**Derleme** — [32f522f](https://github.com/can4hmet/citymate/commit/32f522fc1876322a64f61172ca95aa0f00e6bcd5) üzerinde, 632 testin geçtiği uygulama ağacı korunuyor. NDK ARM64 sistem kütüphaneleri ve C++ derleyicisi tamamlandı. Gradle önbelleğinin bir kısmı geçici olarak belleğe taşındı. `android.injected.build.abi=arm64-v8a` ile `flutter build apk --no-pub --debug --split-per-abi --target-platform android-arm64` çalıştırıldı. Bağlantı ayarları Git dışındaki yerel test dosyasından `--dart-define-from-file` ile verildi.
+
+**Çıktı** — `CityMate-32f522f-arm64-debug.apk`, sürüm 0.1.0, minimum Android API 24, yalnız ARM64. SHA-256 `0c5ede5dbafd36749f6152609989c7c2cdc97e4aaa6dcc50c8488482dbe2bb94`. APK v2 imzası ve ZIP bütünlüğü doğrulandı. Paket bildiriminde kamera, genel depolama veya medya okuma izni yok. [Profil paneli](kanit/2026-12-26/fotograf-panel.png) ve [Ayarlar başlığı](kanit/2026-12-26/fotograf-baslik.png) Flutter test görüntüleridir.
+
+**Sınır** — Bu hata ayıklama paketi üretime bağlı değil. Hesap işlemleri için aynı izole Supabase’e cihazın `127.0.0.1:30105` adresinden erişim gerekir. Test sunucusu ve cihaz aynı geliştirme bilgisayarında bağlıysa `adb reverse tcp:30105 tcp:30105` kullanılabilir. Paket telefonda denenmedi. Ücretli derleme, canlı şema değişikliği veya mağaza yayını yapılmadı.
+
+**Sıradaki iş** — Aşağıdaki çift onay testini temel alarak Ayarlar’da e-posta değişikliği akışını Flutter’a ekle. Android ve iOS cihazlarında gerçek galeri ve izin denetimi açık.
+
+
 ## 27 Aralık 2026 · E-posta değişikliğinde iki adresin onayı
 
 **Hedef** — [Profil fotoğrafı commit’i](https://github.com/can4hmet/citymate/commit/3df62fae16651e5786a7c5f3b10abd928378668e) üzerine [yalıtılmış yerel kontrole](../tools/cloud/check_local.py) e-posta değişikliği testi eklendi. Bu adım Flutter arayüzünü veya sunucu ayarlarını değiştirmiyor. Geri almak için yalnız test commit’ini geri çevir.
