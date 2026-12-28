@@ -71,7 +71,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 ## Kimlik doğrulama — features/auth
 
 - `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google,
-  şifre sıfırlama, profil okuma, ad ve fotoğraf değişikliği, onay tercihleri,
+  şifre sıfırlama, e-posta değişikliği, profil okuma, ad ve fotoğraf değişikliği, onay tercihleri,
   çıkış ve hesap silme sözleşmesi.
 - `domain/`: AppUser, auth durumları/hataları, şifre politikası,
   ConsentDecisions, RegistrationStatus, doğrulama kanalı/amacı ve kayıt sonucu.
@@ -108,6 +108,19 @@ başlığında ve düzenleyicide fotoğrafı veya adın ilk harfini gösterir.
 gönderir. `avatar_rgb` yoksa kayıt korunur, açıkça `null` ise silinir.
 `tools/cloud/check_local.py` içindeki `check_avatars` sunucu sözleşmesini
 iki hesapla doğrular.
+
+E-posta değişikliği için `features/settings/presentation/widgets/email_editor.dart`
+mevcut ve bekleyen adresleri ayrı gösterir. `application/email_change_controller.dart`
+panel açıldığında ve kullanıcı durum kontrolü yaptığında Auth verisini okur.
+Bekleyen bir istek varsa uygulamaya dönüşte durumu yeniler.
+`SupabaseAuthRepository` her koddan önce kullanıcıyı ve adres çiftini Auth
+üzerinden tekrar denetler. `verifyOTP(emailChange)` için geçici bir GoTrue
+istemcisi kullanır. İkinci kodda gelen oturum ana oturumun yerine geçmez.
+Ana oturumu yeniler ve geçici oturumu yerel kapsamda kapatır. `AuthState.sessionKey` bellekteki
+oturumları ayırır. Aynı kişi yeniden giriş yapsa bile eski sonuçlar geçersizdir.
+`profiles` tablosuna e-posta yazılmaz. Yerel test `check_email_change`,
+eski ve yeni adreslerin onay sırasını iki hesapta tersine çevirir.
+[Şablon ve dağıtım denetimi](../supabase/README.md#e-posta-değişikliği) iki adres için de zorunludur.
 
 ## Şehir seçimi — features/city
 

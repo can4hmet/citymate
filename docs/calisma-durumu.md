@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 28 Aralık 2026 · Ayarlar’da iki kodla e-posta değişikliği
+
+**Çalışma kuralı** — Kullanıcı açıkça istemedikçe APK derleme. “Devam et” talebinde de bu geçerli. Testleri ve GitHub kaydını sürdür.
+
+**Hedef** — [f73995d](https://github.com/can4hmet/citymate/commit/f73995d4b5205e9629593f28314e73c3fa94ac8e) üzerinde Ayarlar → Hesap bölümünde mevcut adresi güvenle değiştirmek. Kullanıcının güvenlik talebiyle eski ve yeni adres için ayrı ayrı altı haneli kod istiyoruz. Geri dönüşte istemci değişikliği geri alınabilir. Sunucuda onaylanmış adres eski hâline dönmez.
+
+**Uygulama** — [Adres seçimi](kanit/2026-12-28/eposta-form.png) ve [ikinci kod ile sonuç](kanit/2026-12-28/eposta-onay.png). Kodlar iki sırada da girilebilir. İlk koddan sonra giriş adresi aynı kalır. Düzeltme ve yeniden gönderme iki kodu da yeniler. Yeni adres doğrulandıktan sonra yalnızca asıl oturum yenilenir. Doğrulama istemcisinin geçici oturumu kapatılır.
+
+**Yerel kanıt** — Supabase Auth, Mailpit ve REST ile iki hesapta her iki sıra geçti. Yanlış kutunun kodu ve kullanılmış kod reddedildi. Profil ve izin geçmişi korundu. İlk koddan sonra adres düzeltme ve aynı adrese yeniden gönderme denemelerinde eski kod reddedildi ve iki yeni kod gerekti. Flutter üzerinden yeniden gönderme, yeni adres kodu, eski adresle tekrar giriş, bekleyen isteği açma, mevcut adres kodu, güncellenen başlık ve yeni adresle giriş doğrulandı. Test hesapları silindi, sayımlar 0/0/0/0.
+
+**Kontroller** — Uygulama ağacı `793143fbd800313cd7738d6ccbcc4e0da99de887`. Kilitli bağımlılıklar, Dart biçim denetimi, `flutter analyze --no-pub` ve yerel veritabanı denetimi temiz. Tam Flutter paketinde 647/647 test, bağımsız kimlik incelemesinde 27/27 test geçti. Kod geçersiz olduğunda uyarı yeni girişte siliniyor. Panel kapandıktan sonra ulaşan olaylar sonraki hesaba taşınmıyor. Geçici oturumun kapatılması sırasında bağlantı kesilirse sunucuda tamamlanan işlem kullanıcıya başarısız gösterilmiyor.
+
+**Dağıtım sınırı** — [Secure email change ve kod şablonu](../supabase/README.md#e-posta-değişikliği) hedef projede doğrulanmadan yayımlama. Üretim ayarları değiştirilmedi. Gerçek e-posta teslimi ile Android ve iOS cihazları sınanmadı. APK derlenmedi.
+
+**Sıradaki iş** — Ürün gereksinimleri §4 sırasıyla Ayarlar → Hesap → Telefon. Önce yerel Supabase Auth ile mevcut numara ve yeni numara doğrulamasını test SMS kodlarıyla sına. Gerçek SMS gönderme. Onay tamamlanmadan kayıtlı numaranın değişmediğini ve hesaplar arasında bilgi sızmadığını doğrula.
+
 ## 27 Aralık 2026 · Android test APK’sı doğrulandı
 
 **Derleme** — [32f522f](https://github.com/can4hmet/citymate/commit/32f522fc1876322a64f61172ca95aa0f00e6bcd5) üzerinde, 632 testin geçtiği uygulama ağacı korunuyor. NDK ARM64 sistem kütüphaneleri ve C++ derleyicisi tamamlandı. Gradle önbelleğinin bir kısmı geçici olarak belleğe taşındı. `android.injected.build.abi=arm64-v8a` ile `flutter build apk --no-pub --debug --split-per-abi --target-platform android-arm64` çalıştırıldı. Bağlantı ayarları Git dışındaki yerel test dosyasından `--dart-define-from-file` ile verildi.

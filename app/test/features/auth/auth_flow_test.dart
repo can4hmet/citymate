@@ -571,6 +571,8 @@ void main() {
     expect(await auth.marketingConsentGranted(), isFalse);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
 
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(await auth.marketingConsentGranted(), isTrue);
@@ -598,6 +600,8 @@ void main() {
     await tester.pumpAndSettle();
     await acceptDocuments(tester);
     await openAccountDoor(tester);
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);

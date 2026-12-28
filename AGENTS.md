@@ -19,6 +19,9 @@ The full, binding product/quality specification is preserved verbatim in [docs/u
 ## GitHub checkpoints — 14 December 2026
 The owner authorizes committing and pushing each completed substantial development milestone to a dedicated GitHub branch. Stage only related files, record tests and remaining risks in docs/calisma-durumu.md, verify the remote SHA, and report the commit link. No force push, master update, merge, paid build, production change or release is implied.
 
+## Android builds — owner instruction, 27 December 2026
+Build an APK only when the owner explicitly requests one. A milestone or “devam et” alone does not authorize an APK build.
+
 ## Quality gate
 Finish one working slice at a time. No dummy data, dead buttons or placeholder screens. Handle loading, empty, error, offline and permission states; validate forms. Preserve both themes, small screens, long Turkish text, keyboard behavior, at least 44x44 targets, screen-reader labels and reduced motion. New screen designs use three documented references; reuse existing approved designs. Run meaningful tests and analyzer for changed behavior; distinguish emulator checks from physical-device/iPhone validation.
 

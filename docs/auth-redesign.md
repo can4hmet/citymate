@@ -125,3 +125,11 @@ Profil düzenleme, Ayarlar’ın Hesap grubundaki “Profil bilgileri” satır�
 - Telerik’in klavye önerisi doğrultusunda panelin kullanılabilen yüksekliği klavyeye göre daralır. Küçük ekranda veya büyük yazıda içeriğe kaydırarak ulaşılır.
 
 Kayıtta yazılan ad sonradan değişebilir. Bu nedenle Ayarlar’daki ad, baş harf ve hesap türü oturum sahibinin profilinden okunur. Görünen adı değiştirmek e-posta adresini, hesap türünü veya belge kararlarını değiştirmez.
+
+## Ayarlar’da e-posta adresi · 28 Aralık 2026
+
+Hesap grubundaki “E-posta adresi” satırı, doğrulanmış adresi olan üyeye ayrı bir alt panel açar. Profil bilgilerini kaydetmek hemen sonuç verir. E-posta değişikliğinde ise kişinin iki posta kutusuna da erişmesi gerekir. Bu yüzden gönderimden önce mevcut adresi gösteririz ve iki ayrı altı haneli kod gerekeceğini açıklarız.
+
+[Mevcut tasarım incelemesinden](#referanslar) Authgear’ın alan yanında doğrulama yaklaşımını, Muzli ve Eleken’in tek form düzenini ve Telerik’in klavye açıldığında kaydırılabilen panel önerisini koruyoruz. Kullanıcı, elindeki kodun geldiği adresi seçer. Altıncı hanede kod denetlenir. İlk onaydan sonra alan temizlenir ve diğer adres seçilir. Ayarlar başlığı iki kod da kabul edilene kadar eski adresi gösterir.
+
+Adres düzeltildiğinde veya kodlar yeniden istendiğinde iki yeni kod gerekir. Paneli kapatmak isteği iptal etmez. Tekrar açıldığında Auth bekleyen adresi bildirir. Hangi kodun kullanıldığını bildirmediğinden kullanıcıya adres seçimi yeniden sunulur. Kodlar kalıcı olarak saklanmaz.

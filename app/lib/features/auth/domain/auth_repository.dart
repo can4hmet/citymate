@@ -1,6 +1,7 @@
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
+import 'package:citymate/features/auth/domain/email_change.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 
@@ -32,6 +33,21 @@ abstract interface class AuthRepository {
   Future<RegistrationStatus> acceptRegistration({
     required String userId,
     required ConsentDecisions decision,
+  });
+
+  /// Addresses belong to Auth, never to the editable profile row.
+  Future<EmailChange> readEmailChange(String userId);
+  Future<EmailChange> requestEmailChange({
+    required String userId,
+    required String email,
+  });
+
+  /// Verify one of the two email change codes, only for this exact request.
+  Future<EmailChange> verifyEmailChange({
+    required String userId,
+    required EmailChange expected,
+    required String email,
+    required String code,
   });
 
   /// Read and edit the current session's own profile. Both operations

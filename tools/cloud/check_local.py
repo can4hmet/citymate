@@ -63,6 +63,13 @@ def confirmation(email, kind="signup"):
         for msg in request("/api/v1/messages", mail=True)["messages"]:
             if any(to["Address"] == email for to in msg["To"]):
                 html = request("/api/v1/message/" + msg["ID"], mail=True)["HTML"]
+                if kind == "email_change":
+                    if "CityMate · E-posta değişikliği" not in html:
+                        continue
+                    codes = re.findall(r">([0-9]{6})<", html)
+                    require(len(codes) == 1 and "href=" not in html,
+                            "Expected a single change code, without a link")
+                    return codes[0]
                 # The old inbox also contains a signup link. Match type and token
                 # on the same link and never follow a URL from the email.
                 for link in re.findall(r'href="([^"]+)"', html):
@@ -252,10 +259,21 @@ def check_email_change(account, login, *, new_first):
     recipients = (new, old) if new_first else (old, new)
     first, second = (confirmation(address, "email_change") for address in recipients)
     require(first != second, "Email change reused a confirmation token")
-    for code, active, inactive in ((first, old, new), (second, new, old)):
+    def verify(address, code, *, reject=False):
+        return request("/auth/v1/verify", {
+            "type": "email_change", "email": address, "token": code,
+        }, auth_error="otp_expired" if reject else None)
+
+    verify(recipients[0], second, reject=True)
+    check_session(original, old)
+    for address, code, active, inactive in (
+        (recipients[0], first, old, new), (recipients[1], second, new, old)
+    ):
         # Log out only the extra sessions, even if a later assertion fails.
         with ExitStack() as sessions:
-            result = request("/auth/v1/verify", {"type": "email_change", "token_hash": code})
+            result = verify(address, code)
+            if code == first:
+                verify(address, code, reject=True)
             confirmed = result.get("access_token")
             if confirmed:
                 sessions.callback(request, "/auth/v1/logout?scope=local", {}, confirmed)
@@ -366,5 +384,5 @@ if __name__ == "__main__":
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
     print("Local OK: 2 registrations, Mailpit confirmations, login, explicit consent, "
           "concurrent submissions, profile name and photo edits, re-login, permissions, "
-          "double-confirmed email changes in both orders, history, row isolation, "
+          "two email OTPs in both orders, wrong inbox and replay rejected, history, row isolation, "
           "deletion (0/0/0/0).")

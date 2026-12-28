@@ -6,6 +6,7 @@ import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/display_name.dart';
+import 'package:citymate/features/auth/domain/email_change.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
@@ -204,6 +205,7 @@ class FakeAuthRepository implements AuthRepository {
   /// Fixed rather than random so a test can type it, and public so no test
   /// has to hard-code six digits that might later change.
   static const String validCode = '123456';
+  static const String newEmailCode = '654321';
 
   /// Where a code has been sent, keyed by address or phone number. A test
   /// asserts on this to prove the screen actually asked for one instead of
@@ -414,6 +416,82 @@ class FakeAuthRepository implements AuthRepository {
   }) async => _record(_registrationKey(userId), decision);
 
   @override
+  Future<EmailChange> readEmailChange(String userId) async {
+    final account = _accounts[_registrationKey(userId)]!;
+    final current = account.email;
+    if (current == null || !account.isConfirmed) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    if (current != _state.user?.email) {
+      _emit(
+        AuthState.authenticated(
+          account.toAppUser(),
+          sessionKey: _state.sessionKey,
+        ),
+      );
+    }
+    return EmailChange(current: current, pending: account.pendingEmail);
+  }
+
+  @override
+  Future<EmailChange> requestEmailChange({
+    required String userId,
+    required String email,
+  }) async {
+    final status = await readEmailChange(userId);
+    final target = email.trim().toLowerCase();
+    if (target.isEmpty || _accounts.containsKey(target)) {
+      throw const AuthFailure.invalidEmail();
+    }
+    _accounts[_registrationKey(userId)]!
+      ..pendingEmail = target
+      ..confirmedAddress = null;
+    return EmailChange(current: status.current, pending: target);
+  }
+
+  @override
+  Future<EmailChange> verifyEmailChange({
+    required String userId,
+    required EmailChange expected,
+    required String email,
+    required String code,
+  }) async {
+    final status = await readEmailChange(userId);
+    final account = _accounts[_registrationKey(userId)]!;
+    if (!status.matches(expected) ||
+        !status.accepts(email) ||
+        account.confirmedAddress == email ||
+        code != (email == status.current ? validCode : newEmailCode)) {
+      throw const AuthFailure.invalidCode();
+    }
+    if (account.confirmedAddress == null) {
+      account.confirmedAddress = email;
+      return status;
+    }
+    completeEmailChange();
+    return readEmailChange(userId);
+  }
+
+  /// Simulate server completion. The device will discover it on the next read.
+  void completeEmailChange() {
+    final old = _currentAccountKey()!;
+    final account = _accounts[old]!;
+    final target = account.pendingEmail!;
+    account
+      ..email = target
+      ..pendingEmail = null
+      ..confirmedAddress = null;
+    void move<T extends Object>(Map<String, T> map) {
+      if (map.containsKey(old)) map[target] = map.remove(old)!;
+    }
+
+    move(_accounts);
+    move(recordedConsents);
+    move(_marketingLedger);
+    move(recordedConsentVersions);
+  }
+
+  @override
   Future<AppUser> readProfile(String userId) async =>
       _accounts[_registrationKey(userId)]!.toAppUser();
 
@@ -509,7 +587,9 @@ class _Account {
 
   /// Null for an account created by phone, which is a real state: §1.11
   /// allows signing up with a number and never giving an address.
-  final String? email;
+  String? email;
+  String? pendingEmail;
+  String? confirmedAddress;
 
   final String? phone;
   final bool hasAcceptedDocuments;

@@ -3,6 +3,35 @@
 Kimlik doğrulama, profil ve onay kayıtları için veritabanı değişiklikleri
 `migrations/` altında tarih sırasıyla uygulanır.
 
+## E-posta değişikliği
+
+Ayarlar iki posta kutusuna ayrı kod gönderir. Yetkiyi Supabase Auth denetler.
+Bu güvence için **Secure email change** açık olmalı. Kapatılırsa sunucu
+yalnızca yeni adresin onayını kabul edebilir. İstemci bunu telafi edemez.
+
+Yayımdan önce her hedef projede aşağıdakileri doğrulayın. SQL göçleri bu
+Auth ayarlarını ve posta şablonlarını dağıtmaz.
+
+1. E-posta onayını ve **Secure email change** seçeneğini etkinleştirin.
+   Yerel karşılıkları `auth.email.enable_confirmations` ve
+   `auth.email.double_confirm_changes` değerleridir. Kod uzunluğu 6 hane
+   olmalı. Süreyi, yeniden gönderim ve doğrulama deneme sınırlarını kontrol edin.
+2. Auth → Email Templates → **Change email address** içeriğine
+   [Türkçe şablonu](templates/email_change.html) uygulayın. Konu olarak
+   “CityMate e-posta değişiklik kodunuz” kullanın. Gövde `{{ .Token }}`
+   ve hedef adresi gösterir. Bağlantı eklemeyin. Kayıt ve kurtarma şablonları
+   ayrı kalır. Kodları veya posta içeriklerini günlüğe yazmayın.
+3. İki kontrollü posta kutusunda ayrı kodlar alın. Tek kodla eski adresle
+   giriş sürmeli. İkinci koddan sonra yalnızca yeni adresle giriş yapılabilmeli.
+   Yanlış kutu, kullanılmış kod, süre aşımı ve yeniden gönderimi sınayın.
+   Özellikle mevcut adrese erişmeden değişikliğin tamamlanamadığını kontrol edin.
+
+Yerelde `bash tools/cloud/start-local.sh` şablonu yalnızca yalıtılmış
+`cm-local` projesine kopyalar ve Mailpit üzerinden gerçek kodlarla iki
+sırayı da sınar. Çalışan eski bir yerel Auth örneği varsa yeni şablonu
+okuması için yerel yığını yeniden başlatın. Bu deneme gerçek posta teslimini
+veya canlı projenin yapılandırmasını doğrulamaz.
+
 ## Şu an ne var
 
 Temel şema `migrations/20260816171932_auth_foundation.sql` ile başlar.

@@ -17,6 +17,21 @@ if [[ ! -e supabase ]]; then
 fi
 grep -q '"project_id": "cm-local"' supabase/config.jsonc
 sed -n '/^    "email": {/,/^    },/p' supabase/config.jsonc | grep -q '"enable_confirmations": true'
+# Use exactly the same code-only template as the app's release checklist.
+# Restrict edits to the disposable CLI project and preserve custom settings.
+email_config="$(sed -n '/^    "email": {/,/^    },/p' supabase/config.jsonc)"
+grep -q '"double_confirm_changes": true' <<<"$email_config"
+grep -q '"otp_length": 6,' <<<"$email_config"
+mkdir -p supabase/templates
+template=supabase/templates/email_change.html
+if [[ ! -e "$template" ]]; then
+  cp "$root/$template" "$template"
+fi
+cmp "$root/$template" "$template"
+if ! grep -q '^[[:space:]]*"template":' <<<"$email_config"; then
+  sed -i '/"double_confirm_changes": true,/a\      "template": {"email_change": {"subject": "CityMate e-posta değişiklik kodunuz", "content_path": "./supabase/templates/email_change.html"}},' supabase/config.jsonc
+fi
+grep -q '"content_path": "./supabase/templates/email_change.html"' supabase/config.jsonc
 # An existing disposable stack can lag behind the repo. Add missing
 # versions only. Leave any local edits in place and fail on drift.
 mkdir -p supabase/migrations

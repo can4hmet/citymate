@@ -38,6 +38,22 @@ class AuthController extends Notifier<AuthState> {
     final repository = ref.watch(authRepositoryProvider);
 
     final subscription = repository.authStateChanges().listen((next) {
+      final active = state;
+      // Only an in-place refresh may carry an already accepted decision.
+      if (next is AuthAuthenticated &&
+          !next.requiresPasswordReset &&
+          active.isAuthenticated &&
+          !active.requiresPasswordReset &&
+          !active.needsRegistration &&
+          active.user?.id == next.user.id &&
+          identical(active.sessionKey, next.sessionKey)) {
+        state = AuthState.authenticated(
+          next.user,
+          sessionKey: next.sessionKey,
+          registration: RegistrationStatus.accepted,
+        );
+        return;
+      }
       state = next;
       if (next.needsRegistration && !next.requiresPasswordReset) {
         unawaited(checkRegistration());
@@ -70,6 +86,7 @@ class AuthController extends Notifier<AuthState> {
     final repository = ref.read(authRepositoryProvider);
     final pending = AuthState.authenticated(
       user,
+      sessionKey: current.sessionKey,
       registration: decision == null
           ? RegistrationStatus.checking
           : RegistrationStatus.saving,
@@ -91,7 +108,11 @@ class AuthController extends Notifier<AuthState> {
     // An intervening auth event, even a new login as the same user,
     // invalidates the previous attempt and any late success it returns.
     if (!ref.mounted || !identical(state, pending)) return;
-    state = AuthState.authenticated(user, registration: result);
+    state = AuthState.authenticated(
+      user,
+      sessionKey: current.sessionKey,
+      registration: result,
+    );
   }
 
   /// Ends the session. Kept here rather than on a screen because signing

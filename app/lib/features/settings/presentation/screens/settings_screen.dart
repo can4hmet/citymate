@@ -14,7 +14,9 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/presentation/widgets/delete_account_button.dart';
 import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/settings/application/email_change_controller.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
+import 'package:citymate/features/settings/presentation/widgets/email_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_avatar_view.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -474,6 +476,8 @@ class _AccountGroup extends ConsumerWidget {
             subtitle: 'Tekrar dene',
             onTap: () => ref.invalidate(profileControllerProvider),
           ),
+        if (canEditEmail(ref.watch(authControllerProvider)))
+          const EmailChangeRow(),
         SettingsRow(
           icon: AppIcons.password,
           label: 'Şifre değiştir',

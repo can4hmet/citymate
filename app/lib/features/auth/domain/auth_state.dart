@@ -22,6 +22,7 @@ sealed class AuthState {
   const factory AuthState.guest() = AuthGuest;
   const factory AuthState.authenticated(
     AppUser user, {
+    Object? sessionKey,
     bool requiresPasswordReset,
     RegistrationStatus registration,
   }) = AuthAuthenticated;
@@ -31,6 +32,10 @@ sealed class AuthState {
     AuthAuthenticated(:final user) => user,
     _ => null,
   };
+
+  /// In-memory identity only, never a token. A new sign-in gets a new
+  /// identity even if all fields, including the user ID, are identical.
+  Object get sessionKey => this;
 
   bool get isAuthenticated => this is AuthAuthenticated;
 
@@ -56,9 +61,14 @@ final class AuthGuest extends AuthState {
 final class AuthAuthenticated extends AuthState {
   const AuthAuthenticated(
     this.authenticatedUser, {
+    Object? sessionKey,
     this.requiresPasswordReset = false,
     this.registration = RegistrationStatus.checking,
-  });
+  }) : _sessionKey = sessionKey;
+
+  final Object? _sessionKey;
+  @override
+  Object get sessionKey => _sessionKey ?? this;
 
   final AppUser authenticatedUser;
   final RegistrationStatus registration;

@@ -11,6 +11,7 @@ import 'package:citymate/features/auth/domain/auth_repository.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/display_name.dart';
+import 'package:citymate/features/auth/domain/email_change.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
@@ -25,10 +26,12 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(
     this._client, {
+    String supabaseUrl = EnvConfig.supabaseUrl,
     SessionPersistence? sessions,
     Stream<Uri>? authLinks,
     void Function()? onLinkFailure,
-  }) : _sessions = sessions,
+  }) : _supabaseUrl = supabaseUrl,
+       _sessions = sessions,
        _onLinkFailure = onLinkFailure {
     _subscription = _client.auth.onAuthStateChange.listen(
       _onAuthChange,
@@ -48,6 +51,7 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   final sb.SupabaseClient _client;
+  final String _supabaseUrl;
   final SessionPersistence? _sessions;
   final void Function()? _onLinkFailure;
   late final StreamSubscription<Uri>? _links;
@@ -100,15 +104,19 @@ class SupabaseAuthRepository implements AuthRepository {
     } else if (change.event != sb.AuthChangeEvent.initialSession) {
       unawaited(_sessions?.save(session));
     }
+    final refreshing =
+        (change.event == sb.AuthChangeEvent.tokenRefreshed ||
+            change.event == sb.AuthChangeEvent.userUpdated) &&
+        _state.user?.id == session.user.id &&
+        _state.requiresPasswordReset == recovering;
     final next = AuthState.authenticated(
       _toAppUser(session.user),
+      sessionKey: refreshing ? _state.sessionKey : Object(),
       requiresPasswordReset: recovering,
     );
     // Keep a routine credential refresh from tearing down the current
     // screen or interrupting consent submission. A new sign-in still checks.
-    if ((change.event == sb.AuthChangeEvent.tokenRefreshed ||
-            change.event == sb.AuthChangeEvent.userUpdated) &&
-        _state == next) {
+    if (refreshing && _state == next) {
       return;
     }
     _emit(next);
@@ -499,6 +507,144 @@ class SupabaseAuthRepository implements AuthRepository {
       'p_version': decision.documentVersion,
       'p_accepted': decision.accepted,
     });
+  });
+
+  EmailChange _addresses(String id, sb.User? user) {
+    _checkSession(id);
+    final current = user?.email;
+    if (user == null ||
+        user.id != id ||
+        user.emailConfirmedAt == null ||
+        current == null ||
+        current.isEmpty) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    final pending = user.newEmail;
+    return EmailChange(
+      current: current,
+      pending: pending == '' ? null : pending,
+    );
+  }
+
+  @override
+  Future<EmailChange> readEmailChange(String userId) => _guard(() async {
+    final auth = _client.auth;
+    final session = auth.currentSession;
+    final previous = _addresses(userId, session?.user);
+    final result = await auth.getUser().timeout(const Duration(seconds: 12));
+    if (!identical(auth.currentSession, session)) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    final latest = _addresses(userId, result.user);
+    if (previous.current == latest.current) return latest;
+
+    // getUser does not change the local session. Refresh only after Auth
+    // confirms the change, and check the installed session: GoTrue can
+    // return a discarded refresh response after another sign-in.
+    return _changeSession(() => _refreshEmail(userId, latest));
+  });
+
+  Future<EmailChange> _refreshEmail(String userId, EmailChange latest) async {
+    final auth = _client.auth;
+    final refreshed = await auth.refreshSession();
+    final active = _addresses(userId, auth.currentUser);
+    if (!identical(auth.currentSession, refreshed.session) ||
+        !active.matches(latest)) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    return active;
+  }
+
+  @override
+  Future<EmailChange> verifyEmailChange({
+    required String userId,
+    required EmailChange expected,
+    required String email,
+    required String code,
+  }) => _changeSession(() async {
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(code) || !expected.accepts(email)) {
+      throw const AuthFailure.invalidCode();
+    }
+    final auth = _client.auth;
+    final session = auth.currentSession;
+    final key = _state.sessionKey;
+    void checkOwner() {
+      if (!identical(session, auth.currentSession) ||
+          !identical(key, _state.sessionKey) ||
+          _addresses(userId, auth.currentUser).current != expected.current) {
+        throw const AuthFailure.invalidCredentials();
+      }
+    }
+
+    checkOwner();
+    // A second device may have replaced the pending address since the
+    // sheet opened. Never submit an OTP for an outdated address pair.
+    final latest = _addresses(userId, (await auth.getUser()).user);
+    checkOwner();
+    if (!latest.matches(expected)) {
+      throw const AuthFailure.unexpected('email_change');
+    }
+
+    // verifyOTP installs the session before returning. Keep that side
+    // effect away from the main client, its listeners and secure storage.
+    final verifier = sb.GoTrueClient(
+      url: '$_supabaseUrl/auth/v1',
+      autoRefreshToken: false,
+      headers: {'apikey': auth.headers['apikey']!},
+    );
+    try {
+      final response = await verifier.verifyOTP(
+        type: sb.OtpType.emailChange,
+        email: email,
+        token: code,
+      );
+      checkOwner();
+      // GoTrue issues no session on the first valid code.
+      if (response.session == null) return latest;
+      final verified = _addresses(userId, response.session!.user);
+      if (verified.current != expected.pending || verified.pending != null) {
+        throw const AuthFailure.invalidCredentials();
+      }
+      return await _refreshEmail(userId, verified);
+    } finally {
+      try {
+        if (verifier.currentSession != null) {
+          // GoTrue clears this in-memory session before its local logout
+          // request. Never revoke the user's other sessions here.
+          await verifier.signOut().timeout(const Duration(seconds: 3));
+        }
+      } on Object {
+        // Network loss during cleanup cannot undo an already confirmed
+        // change. Preserve the verification result (or its original error).
+      } finally {
+        verifier.dispose();
+      }
+    }
+  });
+
+  @override
+  Future<EmailChange> requestEmailChange({
+    required String userId,
+    required String email,
+  }) => _changeSession(() async {
+    final auth = _client.auth;
+    final key = _state.sessionKey;
+    final before = _addresses(userId, auth.currentUser);
+    final target = email.trim().toLowerCase();
+    if (target.isEmpty || target == before.current.toLowerCase()) {
+      throw const AuthFailure.invalidEmail();
+    }
+    // This call mutates GoTrue's current session on return. Keep the
+    // mutation lock until completion, even if the form stops waiting.
+    final result = await auth.updateUser(sb.UserAttributes(email: target));
+    final updated = _addresses(userId, result.user);
+    if (!identical(key, _state.sessionKey) ||
+        updated.current != before.current ||
+        updated.pending != target ||
+        auth.currentUser?.newEmail != target) {
+      throw const AuthFailure.unexpected('email_change');
+    }
+    return updated;
   });
 
   @override
