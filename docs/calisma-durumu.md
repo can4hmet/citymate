@@ -1,5 +1,11 @@
 # Çalışma durumu
 
+## 29 Aralık 2026 · Ayarlar tasarım seçimi
+
+**Karar** — [Galerideki](tasarim/ayarlar/README.md) A gruplu liste ve B e-posta doğrulama ekranı seçildi. Ana görünümde profil kartı ve kategoriler, ayrıntılarda alt sayfalar kullanılacak. Doğrulamada önce mevcut, sonra yeni adresin kodunu tek “Kontrol et” düğmesiyle denetle. İki adresin onayını koru.
+
+**Kayıt** — 20 ekran, üç tasarım panosu ve karşılaştırma görseli PNG olarak doğrulandı. Galeri bağlantıları denetlendi. Henüz uygulama değişikliği yok. Öncelik Ayarlar ve alt sayfalarının yenilenmesi. Telefon işlemleri bu çalışmanın ardından gelecek. Kullanıcı açıkça istemedikçe APK derleme.
+
 ## 28 Aralık 2026 · Ayarlar’da iki kodla e-posta değişikliği
 
 **Çalışma kuralı** — Kullanıcı açıkça istemedikçe APK derleme. “Devam et” talebinde de bu geçerli. Testleri ve GitHub kaydını sürdür.

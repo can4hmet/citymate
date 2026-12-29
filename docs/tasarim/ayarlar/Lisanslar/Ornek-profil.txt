@@ -1,0 +1,2 @@
+Örnek profil görseli · Material UI demo avatar 1
+https://github.com/mui/material-ui/blob/master/docs/public/static/images/avatar/1.jpg
