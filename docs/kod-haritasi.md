@@ -146,6 +146,12 @@ içinde. E-posta ile `contact_change_form.dart` ortak kullanılır.
 işlevine gider. [Sunucu denetimleri ve yerel test](../supabase/README.md#telefon-ekleme-ve-değiştirme)
 eski numaranın doğrulanmasını ve son güncelleme yetkisini kapsar.
 
+Şifre değiştirme ekranı `presentation/widgets/password_editor.dart`
+içinde. `AuthRepository.changePassword` geçici bir Auth istemcisiyle mevcut
+şifreyi denetler. Aynı hesap ve oturum için asıl istemciye iki şifre de
+iletilir. `updatePassword` ise kurtarma ekranında kullanılır.
+[Sunucu ayarları](supabase-kurulum.md#0-hesap-doğrulaması-ve-şifre-değişikliği).
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera

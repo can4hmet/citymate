@@ -33,6 +33,25 @@
 
 İlk kullanıcı akışında engel çıkarsa önce onu çöz. Maliyet belirsizken mobil derleme veya Quick Launch başlatma. Premium, işletme yönetimi, ulaşım ve çevrimdışı paketler sonraki sürümlerde kalır.
 
+## Ayarlardaki “Yakında” seçenekleri
+
+29 Aralık 2026 tarihli kullanıcı önceliğine göre her iş için ana listedeki
+kategori sırası ve sayfadaki satır sırası izlenir. İlgili işlem çalıştığında
+ve test edildiğinde etiketi kaldır. Sağlayıcı ya da mağaza gerektiren
+adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
+
+| Sıra | Sayfa | İşler |
+| --- | --- | --- |
+| 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. Sırada bağlı hesaplar ve oturum açık cihazlar var. |
+| 2 | Gizlilik ve güvenlik | İki adımlı doğrulama ve kurtarma, uygulama kilidi, konum tercihleri, engellenenler, verilerimi indir |
+| 3 | Bildirimler | Bildirim türleri, sessiz saatler |
+| 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |
+| 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |
+| 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
+| 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
+| 8 | Erişilebilirlik | Yüksek kontrast |
+| 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
+
 ## İş sırası
 
 | Öncelik | İş | Çıkış ölçütü |

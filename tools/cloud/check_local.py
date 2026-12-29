@@ -241,6 +241,40 @@ def check_profiles(owner, other, login):
         request("/auth/v1/logout?scope=local", {}, fresh)
 
 
+def check_password_change():
+    login = new_login()
+    uid, token = register({}, login)
+    try:
+        updated = new_login()["password"] + "a8"
+        change = {"password": updated}
+        request("/auth/v1/user", change, token, method="PUT",
+                auth_error="current_password_required")
+        request("/auth/v1/user", {**change, "current_password": new_login()["password"]},
+                token, method="PUT", auth_error="current_password_invalid")
+        user = request("/auth/v1/user", {**change, "current_password": login["password"]},
+                       token, method="PUT")
+        require(user["id"] == uid, "Password change user mismatch")
+        endpoint = "/auth/v1/token?grant_type=password"
+        request(endpoint, login, auth_error="invalid_credentials")
+        fresh = request(endpoint, {**login, "password": updated})
+        require(fresh["user"]["id"] == uid, "New password sign-in failed")
+        token = fresh["access_token"]
+        # A verified recovery session must still be able to reset without
+        # an old password. Never follow the emailed link.
+        time.sleep(1.1)
+        request("/auth/v1/recover", {"email": login["email"]})
+        recovery = request("/auth/v1/verify", {
+            "type": "recovery", "token_hash": confirmation(login["email"], "recovery")
+        })
+        require(recovery["user"]["id"] == uid, "Recovery changed user")
+        token = recovery["access_token"]
+        reset = request("/auth/v1/user", {"password": new_login()["password"] + "a8"},
+                        token, method="PUT")
+        require(reset["id"] == uid, "Password recovery failed")
+    finally:
+        request("/rest/v1/rpc/delete_own_account", {}, token)
+
+
 def check_email_change(account, login, *, new_first):
     uid, original = account
     old, new = login["email"], new_login()["email"]
@@ -356,6 +390,7 @@ if __name__ == "__main__":
     mail_port = local_port(status["MAILPIT_URL"])
     key = status["PUBLISHABLE_KEY"]
     require(counts() == (0, 0, 0, 0), "Expected an empty test database")
+    check_password_change()
     # Identity inserts must work without letting a client reset the sequence.
     grants = read_row("""select bool_or(has_sequence_privilege(
         role_name, pg_get_serial_sequence('public.user_consents', 'id'),
@@ -382,7 +417,7 @@ if __name__ == "__main__":
         for _, token in accounts:
             request("/rest/v1/rpc/delete_own_account", {}, token)
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
-    print("Local OK: 2 registrations, Mailpit confirmations, login, explicit consent, "
+    print("Local OK: current-password validation, recovery, 2 profile registrations, Mailpit confirmations, login, explicit consent, "
           "concurrent submissions, profile name and photo edits, re-login, permissions, "
           "two email OTPs in both orders, wrong inbox and replay rejected, history, row isolation, "
           "deletion (0/0/0/0).")

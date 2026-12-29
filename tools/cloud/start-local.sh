@@ -17,9 +17,13 @@ if [[ ! -e supabase ]]; then
 fi
 grep -q '"project_id": "cm-local"' supabase/config.jsonc
 sed -n '/^    "email": {/,/^    },/p' supabase/config.jsonc | grep -q '"enable_confirmations": true'
+# Supabase Auth ignores current_password on a normal update by default.
+# Only change the disabled template in our disposable project.
+sed -i '/^    "email": {/,/^    },/s@// "require_current_password": true,@"require_current_password": true,@' supabase/config.jsonc
 # Use exactly the same code-only template as the app's release checklist.
 # Restrict edits to the disposable CLI project and preserve custom settings.
 email_config="$(sed -n '/^    "email": {/,/^    },/p' supabase/config.jsonc)"
+grep -q '^[[:space:]]*"require_current_password": true' <<<"$email_config"
 grep -q '"double_confirm_changes": true' <<<"$email_config"
 grep -q '"otp_length": 6,' <<<"$email_config"
 mkdir -p supabase/templates

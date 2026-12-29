@@ -31,6 +31,41 @@ void main() {
     repository.confirmEmail('ayse@example.com');
   }
 
+  test(
+    'settings requires the old password and retains the active session',
+    () async {
+      await registerAndConfirm();
+      const email = 'ayse@example.com';
+      const previous = 'CokGuclu!2026';
+      const next = 'DahaGuclu!2027';
+      final owner = await repository.signInWithEmail(
+        email: email,
+        password: previous,
+      );
+      final key = repository.currentState.sessionKey;
+      Future<void> change(String current) => repository.changePassword(
+        userId: owner.id,
+        currentPassword: current,
+        newPassword: next,
+      );
+      await expectLater(
+        change('wrong'),
+        throwsA(isA<InvalidCredentialsFailure>()),
+      );
+      await change(previous);
+      expect(repository.currentState.sessionKey, same(key));
+      await repository.signOut();
+      await expectLater(
+        repository.signInWithEmail(email: email, password: previous),
+        throwsA(isA<InvalidCredentialsFailure>()),
+      );
+      expect(
+        (await repository.signInWithEmail(email: email, password: next)).id,
+        owner.id,
+      );
+    },
+  );
+
   group('start-up', () {
     test('resolves to guest when there is no stored session', () async {
       expect(repository.currentState, isA<AuthUnknown>());

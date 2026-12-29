@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 29 Aralık 2026 · Oturum açıkken şifre değiştirme
+
+[Telefon kaydının](https://github.com/can4hmet/citymate/commit/7a0503ca8e02a39e1e0ad0ef8c6bf270a9163707) ardından ilk “Yakında” işlemi açıldı. [Şifre ekranları](kanit/2026-12-29/sifre/README.md) · [Kalan iş sırası](teknik-plan.md#ayarlardaki-yakında-seçenekleri)
+
+**Sonuç** — Hesabım → Şifre değiştir ekranında mevcut ve yeni şifre, canlı kurallar ve tek kaydetme düğmesi var. Uygulama arka plana geçtiğinde iki alan yeniden maskeleniyor. Oturum kimliği korunuyor. Ayrı bir doğrulama istemcisi mevcut şifreyi kontrol ediyor. Ana oturum değişmeden Auth’a iki alan iletiliyor. Kurtarma ekranı ayrı kaldı.
+
+**Kanıt** — Yerel Auth varsayılan ayarda hatalı mevcut şifreyi kabul etti. `auth.email.require_current_password` açılınca eksik ve yanlış şifre reddedildi. Yeni şifreyle giriş, eski şifrenin geçersizliği, Mailpit üzerinden kurtarma ve Flutter ile yanlış şifreden sonra başarılı kayıt ve yeniden giriş geçti. Test hesapları silindi. Üretimde bu ayarın ve şablonların ayrıca doğrulanması gerekiyor.
+
+**Kontroller** — İlk tam Flutter paketi 674/674, bağımsız testler 11/11 geçti. İncelemede belirlenen gecikmiş yanıt için çıkış işlemi asıl doğrulama isteğinin tamamlanmasına bağlandı. Zaman aşımından sonra başarılı yanıt geçici oturumu kapatıyor, şifreyi değiştirmiyor. Son uygulama ağacı `c502c30b9db32ae83789eda82d397b6e71228378`. Yeni gecikme testiyle 12/12 hedefli test, biçim ve statik analiz temiz. Fiziksel cihazda sınanmadı. APK derlenmedi.
+
+**Sıradaki iş** — Hesabım → Bağlı hesaplar. Google ve Apple için bağlantı durumunu sunucudan oku. Son giriş yönteminin korunmasını ve geç dönüşlerde oturumun değişmemesini sına.
+
 ## 29 Aralık 2026 · Telefon ekleme ve iki kodla numara değişikliği
 
 [Flutter ekranları](kanit/2026-12-29/telefon/README.md) · [Sunucu sözleşmesi](../supabase/README.md#telefon-ekleme-ve-değiştirme)

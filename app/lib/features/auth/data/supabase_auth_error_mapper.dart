@@ -72,6 +72,8 @@ AuthFailure _fromAuthException(sb.AuthException error) {
     'over_request_rate_limit' ||
     'over_email_send_rate_limit' ||
     'over_sms_send_rate_limit' => const AuthFailure.rateLimited(),
+    'current_password_invalid' ||
+    'current_password_required' ||
     'invalid_credentials' ||
     // A user who signed up with Google has no password to check. Telling
     // them so would confirm the address exists, so it is folded in here.

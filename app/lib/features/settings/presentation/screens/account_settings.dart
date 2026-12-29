@@ -9,6 +9,7 @@ import 'package:citymate/features/auth/presentation/widgets/delete_account_butto
 import 'package:citymate/features/settings/application/email_change_controller.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
 import 'package:citymate/features/settings/presentation/widgets/email_editor.dart';
+import 'package:citymate/features/settings/presentation/widgets/password_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/phone_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_avatar_view.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_editor.dart';
@@ -115,19 +116,18 @@ class AccountSettings extends ConsumerWidget {
           ],
         ),
         const SettingsGroup(
-          title: 'Hesap yönetimi · Yakında',
+          title: 'Hesap yönetimi',
           children: [
-            SettingsInfo(
-              'Şifre değiştir',
-              'Şifreni yenilemek için giriş ekranında “Şifremi unuttum” bağlantısını kullanabilirsin. Mevcut şifrenle değiştirme seçeneği hazır olduğunda burada olacak.',
-            ),
+            PasswordChangeRow(),
             SettingsInfo(
               'Bağlı hesaplar',
               'Google ile giriş yapabilirsin. Apple ile giriş ve hesap bağlama açıldığında sağlayıcıları buradan yönetebileceksin.',
+              value: 'Yakında',
             ),
             SettingsInfo(
               'Oturum açık cihazlar',
               'Cihaz yönetimi kullanıma açıldığında oturumlarını görebilecek ve başka cihazlardan çıkış yapabileceksin.',
+              value: 'Yakında',
             ),
           ],
         ),

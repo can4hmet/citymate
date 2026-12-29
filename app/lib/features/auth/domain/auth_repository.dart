@@ -168,6 +168,14 @@ abstract interface class AuthRepository {
     required String code,
   });
 
+  /// For signed-in settings. Keep old-password verification separate
+  /// from a recovery session granted by a one-time code.
+  Future<void> changePassword({
+    required String userId,
+    required String currentPassword,
+    required String newPassword,
+  });
+
   /// Sets a new password for the signed-in user.
   ///
   /// Throws `WeakPasswordFailure` if the server rejects it, and

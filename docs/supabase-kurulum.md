@@ -6,30 +6,26 @@
 >
 > Panel: <https://supabase.com/dashboard> → projeniz.
 
-Kod tarafı üçü için de hazır ve test edilmiş durumda. Aşağıdakiler
-açıldığı anda uygulamada hiçbir değişiklik gerekmez.
+## 0. Hesap doğrulaması ve şifre değişikliği
 
----
+Yayından önce **Authentication → Sign In / Providers → Email** altında
+**Confirm email**, **Secure email change** ve **Require current password
+when changing password** ayarlarını açın. E-posta kodlarını ve kayıt,
+kurtarma ve adres değişikliği şablonlarını hedef projede ayrı ayrı doğrulayın.
+Uygulama, oturumu açık hesapla şifre değiştirirken önce mevcut şifreyi
+doğruluyor ve Auth güncellemesinde `current_password` gönderiyor. Bu alan
+tek başına sunucu denetimini etkinleştirmez.
 
-## 0. Şimdilik: e-posta doğrulamasını kapatmak
+Yerel CLI 3.6 projesinde `auth.email.require_current_password` açık.
+`bash tools/cloud/start-local.sh` yanlış ve eksik mevcut şifrenin
+reddedildiğini, doğru şifreyle değişikliği, eski şifrenin geçersizliğini
+ve kurtarma koduyla sıfırlamayı sınar. Çalışan eski bir yerel yığın ayarı
+okumadıysa `/workspace/cm-local` içinde `supabase stop` ile veriyi koruyarak
+durdurun, ardından proje kökünden yerel denetimi yeniden çalıştırın.
 
-Kendi gönderim sunucun bağlanana kadar posta "Supabase Auth" adından
-gidiyor ve içinde kod yok. O zamana kadar doğrulamayı kapatmak en temizi.
-
-**Authentication → Sign In / Providers → Email → Confirm email: kapalı**
-
-Uygulama bu ayarı **kendisi görür**: oturum kayıtla birlikte geldiğinde
-doğrudan ana ekrana geçer, kod ekranını hiç göstermez. Kod ekranı silinmedi
-— kodda duruyor, testleri de çalışıyor. Ayarı tekrar açtığın gün, uygulamada
-hiçbir değişiklik yapmadan kendiliğinden geri gelir.
-
-> Bu yüzden "şimdilik kaldır" işini bir bayrakla değil, sunucunun cevabını
-> okuyarak yaptık: bayrak unutulur ve ayarla çelişir; bu çelişemez.
-
-Aynı ekranda **Prevent use of leaked passwords** ayarını da açman iyi olur
-— güvenlik denetiminin verdiği tek uyarı bu (§1.8).
-
----
+**Prevent use of leaked passwords** ayarını ve parola politikasını da
+hedef projenin yayım kontrolüne ekleyin. Üretim ayarları yerel denetimle
+değişmez.
 
 ## 1. E-postalardan "Supabase" ismini kaldırmak
 
@@ -240,17 +236,18 @@ Hiçbiri uygulama kodunda değişiklik gerektirmez.
 
 ---
 
-## 5. Şu an ne çalışıyor
+## 5. Hedef projede doğrulanacak akışlar
 
 | Akış | İstemci | Sunucu | Sonuç |
 |---|---|---|---|
-| E-posta ile kayıt | ✅ | ✅ | **Çalışıyor** — doğrudan içeri |
-| E-posta kodu doğrulama | ✅ | ⏸ kapalı | Confirm email açılınca kendiliğinden döner |
+| E-posta ile kayıt | ✅ | ⏳ doğrulama | Kayıt, e-posta onayı, belge onayları |
+| E-posta kodu doğrulama | ✅ | ⏳ şablon | Confirm email ve 6 haneli kod |
 | E-posta ile giriş | ✅ | ✅ | **Çalışıyor** |
 | Şifremi unuttum → kod → yeni şifre | ✅ | ⏳ şablon | Reset Password şablonuna `{{ .Token }}` eklenince |
 | Tüm cihazlardan çıkış | ✅ | ✅ | **Çalışıyor** |
 | Hesabı silme | ✅ | ✅ | **Çalışıyor** — profil ve rıza defteri birlikte siliniyor |
-| Şifremi unuttum | ✅ | ✅ | Çalışıyor |
+| Hesabım → Şifre değiştir | ✅ | ⏳ mevcut şifre zorunluluğu | Hatalı şifreyle değişiklik reddedilmeli |
+| Hesabım → Telefon | ✅ | ⏳ [işlev ve sağlayıcı](../supabase/README.md#telefon-ekleme-ve-değiştirme) | İlk eklemede bir, değişiklikte iki SMS |
 | Telefon + SMS kodu | ✅ | ❌ sağlayıcı | Sağlayıcı bağlanınca |
 | Google | ✅ | ✅ | **Çalışıyor** — aynı e-postalı hesaba bağlanıyor |
 | Apple | ⏳ | ❌ | Apple Developer hesabı gerekir |

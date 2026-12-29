@@ -12,6 +12,7 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/auth/domain/display_name.dart';
 import 'package:citymate/features/auth/domain/email_change.dart';
+import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
@@ -367,6 +368,75 @@ class SupabaseAuthRepository implements AuthRepository {
     if (response.session == null) throw const AuthFailure.invalidCode();
   });
 
+  sb.GoTrueClient _isolatedVerifier() => sb.GoTrueClient(
+    url: '$_supabaseUrl/auth/v1',
+    autoRefreshToken: false,
+    headers: {'apikey': _client.auth.headers['apikey']!},
+  );
+
+  Future<void> _closeVerifier(sb.GoTrueClient verifier) async {
+    try {
+      if (verifier.currentSession != null) {
+        // Never revoke the user's primary session during proof cleanup.
+        await verifier.signOut().timeout(const Duration(seconds: 3));
+      }
+    } on Object {
+      // A lost logout response must not mask a verification result.
+    } finally {
+      verifier.dispose();
+    }
+  }
+
+  @override
+  Future<void> changePassword({
+    required String userId,
+    required String currentPassword,
+    required String newPassword,
+  }) => _changeSession(() async {
+    _checkSession(userId);
+    if (currentPassword == newPassword ||
+        !PasswordPolicy.isAcceptable(newPassword)) {
+      throw const AuthFailure.weakPassword();
+    }
+    final auth = _client.auth;
+    final owner = auth.currentUser!;
+    final key = _state.sessionKey;
+    final email = owner.emailConfirmedAt == null ? null : owner.email;
+    final phone = owner.phoneConfirmedAt == null ? null : owner.phone;
+    if (currentPassword.isEmpty ||
+        ((email ?? '').isEmpty && (phone ?? '').isEmpty)) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    // Auth may exempt an OTP/OAuth session from current_password. Always
+    // require an independent proof, even if a project is misconfigured.
+    final verifier = _isolatedVerifier();
+    final useEmail = email != null && email.isNotEmpty;
+    // The timeout stops this flow, not the HTTP request. Bind cleanup to
+    // its actual completion so even a late session is signed out locally.
+    final proof = await verifier
+        .signInWithPassword(
+          email: useEmail ? email : null,
+          phone: useEmail ? null : phone,
+          password: currentPassword,
+        )
+        .whenComplete(() => _closeVerifier(verifier))
+        .timeout(const Duration(seconds: 12));
+    if (proof.session?.user.id != userId) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    _checkSession(userId);
+    if (!identical(key, _state.sessionKey)) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    final result = await auth.updateUser(
+      _PasswordUpdate(currentPassword, newPassword),
+    );
+    _checkSession(userId);
+    if (result.user?.id != userId || !identical(key, _state.sessionKey)) {
+      throw const AuthFailure.invalidCredentials();
+    }
+  });
+
   @override
   Future<void> updatePassword(String newPassword) => _changeSession(() async {
     final before = _client.auth.currentSession;
@@ -587,11 +657,7 @@ class SupabaseAuthRepository implements AuthRepository {
 
     // verifyOTP installs the session before returning. Keep that side
     // effect away from the main client, its listeners and secure storage.
-    final verifier = sb.GoTrueClient(
-      url: '$_supabaseUrl/auth/v1',
-      autoRefreshToken: false,
-      headers: {'apikey': auth.headers['apikey']!},
-    );
+    final verifier = _isolatedVerifier();
     try {
       final response = await verifier.verifyOTP(
         type: sb.OtpType.emailChange,
@@ -607,18 +673,7 @@ class SupabaseAuthRepository implements AuthRepository {
       }
       return await _refreshEmail(userId, verified);
     } finally {
-      try {
-        if (verifier.currentSession != null) {
-          // GoTrue clears this in-memory session before its local logout
-          // request. Never revoke the user's other sessions here.
-          await verifier.signOut().timeout(const Duration(seconds: 3));
-        }
-      } on Object {
-        // Network loss during cleanup cannot undo an already confirmed
-        // change. Preserve the verification result (or its original error).
-      } finally {
-        verifier.dispose();
-      }
+      await _closeVerifier(verifier);
     }
   });
 
@@ -785,4 +840,18 @@ class SupabaseAuthRepository implements AuthRepository {
       throw mapAuthError(error);
     }
   }
+}
+
+/// gotrue 2.26 does not yet expose the current_password parameter. Keep
+/// this additional field confined to the authenticated password update.
+class _PasswordUpdate extends sb.UserAttributes {
+  _PasswordUpdate(this._current, String next) : super(password: next);
+
+  final String _current;
+
+  @override
+  Map<String, dynamic> toJson() => {
+    ...super.toJson(),
+    'current_password': _current,
+  };
 }

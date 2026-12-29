@@ -349,6 +349,23 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> changePassword({
+    required String userId,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final account = _accounts[_registrationKey(userId)];
+    if (account == null || account.password != currentPassword) {
+      throw const AuthFailure.invalidCredentials();
+    }
+    if (currentPassword == newPassword ||
+        !PasswordPolicy.isAcceptable(newPassword)) {
+      throw const AuthFailure.weakPassword();
+    }
+    account.password = newPassword;
+  }
+
+  @override
   Future<void> updatePassword(String newPassword) async {
     if (!PasswordPolicy.isAcceptable(newPassword)) {
       throw const AuthFailure.weakPassword();
