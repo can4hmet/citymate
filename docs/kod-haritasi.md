@@ -122,7 +122,7 @@ gönderir. `avatar_rgb` yoksa kayıt korunur, açıkça `null` ise silinir.
 iki hesapla doğrular.
 
 E-posta için `presentation/widgets/email_editor.dart` adresi ve iki
-doğrulama adımını, `email_change_form.dart` görünümü ve tek kod alanını
+doğrulama adımını, `contact_change_form.dart` görünümü ve tek kod alanını
 yönetir. Altı rakam girilince yalnız “Kontrol et” etkinleşir.
 `application/email_change_controller.dart` ekran açıldığında ve bekleyen
 istekle uygulamaya dönüldüğünde Auth verisini okur. İlk adımın ilerlemesi
@@ -138,6 +138,13 @@ oturumları ayırır. Aynı kişi yeniden giriş yapsa bile eski sonuçlar geçe
 `profiles` tablosuna e-posta yazılmaz. Yerel test `check_email_change`,
 eski ve yeni adreslerin onay sırasını iki hesapta tersine çevirir.
 [Şablon ve dağıtım denetimi](../supabase/README.md#e-posta-değişikliği) iki adres için de zorunludur.
+
+Telefon ekleme ve değişiklik ekranı `presentation/widgets/phone_editor.dart`
+içinde. E-posta ile `contact_change_form.dart` ortak kullanılır.
+`data/phone_change_repository.dart` doğrulanmış numarayı Auth üzerinden okur.
+İstek kimliği ve kod [phone-change](../supabase/functions/phone-change/handler.ts)
+işlevine gider. [Sunucu denetimleri ve yerel test](../supabase/README.md#telefon-ekleme-ve-değiştirme)
+eski numaranın doğrulanmasını ve son güncelleme yetkisini kapsar.
 
 ## Şehir seçimi — features/city
 

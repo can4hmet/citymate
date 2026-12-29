@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 29 Aralık 2026 · Telefon ekleme ve iki kodla numara değişikliği
+
+[Flutter ekranları](kanit/2026-12-29/telefon/README.md) · [Sunucu sözleşmesi](../supabase/README.md#telefon-ekleme-ve-değiştirme)
+
+**Sonuç** — Hesabım → Telefon açıldığında Auth verisi okunuyor. Türkiye cep numarası eklerken tek kod, değiştirirken önce mevcut ve sonra yeni numaranın kodu gerekiyor. Her adımda yalnız “Kontrol et” kodu gönderiyor. Kodlar uygulama depolamasına veya SQL'e yazılmıyor. Onaylar hesap, oturum ve hedefe bağlı. Son izin işlem içinde bir kez tüketiliyor.
+
+**Denetim** — Uygulama ağacı `5549f14b2ba2d18d97a180e5ea51e1c91fb4d654`. Auth ve Ayarlar paketinde 245/245, bağımsız incelemede 6/6 test geçti. Biçim, Flutter analizi, TypeScript işleyicisi ve veritabanı denetimi temiz. Yerelde yetkisiz doğrudan güncelleme, başka hesap ve oturum, eşzamanlı gönderim, yanlış ve kullanılmış kod, deneme sınırı, hedef değişimi sınandı. İlk onay numarayı değiştirmedi. Flutter üzerinden ilk ekleme ve iki onay sonrası Auth verisi yeniden okundu. Test kayıtları silindi.
+
+**Yayım sınırı** — SMS sağlayıcısı taklit edildi. Üretimde göç, Edge Function dağıtımı, Twilio Verify ayarları ve gerçek cihaz doğrulaması bekliyor. Gerçek SMS gönderilmedi. Üretim değiştirilmedi. Kullanıcı açıkça istemedikçe APK derleme.
+
+**Sonraki adım** — “Yakında” seçeneklerini sırayla işle. Önce Hesabım → Şifre değiştir. Yerel Auth başlangıç ayarı yanlış mevcut şifreyi kabul etti. `auth.email.require_current_password` açılınca yanlış şifre reddedildi, doğru şifre kabul edildi. Bunu kalıcı teste dönüştür ve parola kurtarmayı ayrı tut.
+
 ## 29 Aralık 2026 · Gruplu Ayarlar ve iki adımlı e-posta ekranı
 
 [Seçilen tasarım](https://github.com/can4hmet/citymate/commit/3210329921cc717e8e047220aa786277b31b987c) uygulandı. [20 Flutter görüntüsü](kanit/2026-12-29/ayarlar/README.md) içinde açık ve koyu tema, arama, hesap ve kategori sayfaları var.

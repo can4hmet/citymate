@@ -9,6 +9,7 @@ import 'package:citymate/features/auth/presentation/widgets/delete_account_butto
 import 'package:citymate/features/settings/application/email_change_controller.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
 import 'package:citymate/features/settings/presentation/widgets/email_editor.dart';
+import 'package:citymate/features/settings/presentation/widgets/phone_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_avatar_view.dart';
 import 'package:citymate/features/settings/presentation/widgets/profile_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -110,11 +111,7 @@ class AccountSettings extends ConsumerWidget {
                 onTap: edit,
               ),
             if (canEditEmail(session)) const EmailChangeRow(),
-            const SettingsInfo(
-              'Telefon',
-              'Numara değişikliği SMS doğrulamasıyla kullanıma açılacak. Şimdilik bu sayfadan numara eklenemez veya değiştirilemez.',
-              value: 'Yakında',
-            ),
+            const PhoneChangeRow(),
           ],
         ),
         const SettingsGroup(

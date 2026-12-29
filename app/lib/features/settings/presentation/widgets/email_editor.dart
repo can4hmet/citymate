@@ -7,7 +7,7 @@ import 'package:citymate/features/auth/domain/email_change.dart';
 import 'package:citymate/features/auth/presentation/auth_failure_messages.dart';
 import 'package:citymate/features/auth/presentation/form_validators.dart';
 import 'package:citymate/features/settings/application/email_change_controller.dart';
-import 'package:citymate/features/settings/presentation/widgets/email_change_form.dart';
+import 'package:citymate/features/settings/presentation/widgets/contact_change_form.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
 import 'package:flutter/material.dart';
@@ -60,7 +60,7 @@ class _EmailEditor extends ConsumerStatefulWidget {
 class _EmailEditorState extends ConsumerState<_EmailEditor> {
   final _draft = TextEditingController();
   final _code = TextEditingController();
-  EmailStep _step = EmailStep.address;
+  ContactStep _step = ContactStep.entry;
 
   @override
   void initState() {
@@ -68,7 +68,7 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
     _draft.text = ref.read(emailChangeProvider).info?.pending ?? '';
   }
 
-  bool get _editing => _step == EmailStep.address;
+  bool get _editing => _step == ContactStep.entry;
   String get _address => _draft.text.trim().toLowerCase();
   bool get _active {
     if (!mounted || ModalRoute.isCurrentOf(context) != true) return false;
@@ -89,7 +89,7 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
       ? 'Bu adresi zaten kullanıyorsun.'
       : validateEmail(_address);
 
-  void _go(EmailStep step) {
+  void _go(ContactStep step) {
     _code.clear();
     ref.read(emailChangeProvider.notifier).clearError();
     setState(() => _step = step);
@@ -100,7 +100,7 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
     if (_editing) {
       Navigator.of(context).pop();
     } else {
-      _go(EmailStep.address);
+      _go(ContactStep.entry);
     }
   }
 
@@ -112,7 +112,7 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
       // A different device may have replaced the pending request.
       _code.clear();
       _draft.text = after.info?.pending ?? '';
-      setState(() => _step = EmailStep.address);
+      setState(() => _step = ContactStep.entry);
     }
   }
 
@@ -128,23 +128,27 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
       if (_validation(info) != null) return;
       if (!resend && _address == info.pending?.toLowerCase()) {
         _go(
-          state.verified == info.current ? EmailStep.next : EmailStep.current,
+          state.verified == info.current
+              ? ContactStep.next
+              : ContactStep.current,
         );
         return;
       }
       final result = await auth.sync(email: _address);
       if (!_active || result?.pending == null) return;
       _draft.text = result!.pending!;
-      _go(EmailStep.current);
+      _go(ContactStep.current);
     } else {
-      final address = _step == EmailStep.current ? info.current : info.pending;
+      final address = _step == ContactStep.current
+          ? info.current
+          : info.pending;
       if (address == null || _code.text.length != 6) return;
       final verification = auth.verify(info, address, _code.text);
       _code.clear();
       final result = await verification;
       if (_active && result != null && result.matches(info)) {
         // A restored request can also have accepted the new address first.
-        _go(address == info.current ? EmailStep.next : EmailStep.current);
+        _go(address == info.current ? ContactStep.next : ContactStep.current);
       }
     }
   }
@@ -185,9 +189,11 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
       onPopInvokedWithResult: (popped, _) {
         if (!popped) _back();
       },
-      child: EmailChangeForm(
+      child: ContactChangeForm(
         step: _step,
-        info: info,
+        loaded: info != null,
+        current: info?.current,
+        pending: info?.pending,
         input: _editing ? _draft : _code,
         busy: state.busy,
         error: state.failure != null
@@ -221,7 +227,7 @@ class _EmailEditorState extends ConsumerState<_EmailEditor> {
                   if (resend) {
                     unawaited(_submit(resend: true));
                   } else {
-                    _go(EmailStep.next);
+                    _go(ContactStep.next);
                   }
                 },
               )

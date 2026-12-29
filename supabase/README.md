@@ -32,6 +32,39 @@ sırayı da sınar. Çalışan eski bir yerel Auth örneği varsa yeni şablonu
 okuması için yerel yığını yeniden başlatın. Bu deneme gerçek posta teslimini
 veya canlı projenin yapılandırmasını doğrulamaz.
 
+## Telefon ekleme ve değiştirme
+
+[SQL göçü](migrations/20261229182300_verify_phone_changes.sql) ile
+[phone-change](functions/phone-change/index.ts) birlikte kullanılır. İşlev
+Auth ile kullanıcıyı doğrular. Yalnız sunucuya açık RPC, canlı oturumu ve
+kayıt onaylarını denetler. Telefonlar Türkiye cep numarası olarak E.164
+biçimindedir. İlk kayıt tek onay ister. Değişiklikte önce mevcut numara
+doğrulanır, ardından yeni numaraya SMS gider. Her adımın ayrı bir istek
+kimliği vardır. İstemci hedef numarayı onay sırasında değiştiremez.
+
+Sağlayıcı kodu saklar. Özel şemada işlem süresi 10 dakika, adım başına
+deneme sayısı 5, SMS bekleme süresi kullanıcı ve hedef başına 60 saniyedir.
+Eski numara doğrulanınca yeni hedefe beklemeden geçilir. Son onay yalnız
+eşleşen numara için 20 saniyelik tek kullanımlık Auth güncelleme izni verir.
+Tetikleyici, işlemle birlikte bu izni tüketir. Doğrudan Auth telefon
+değişikliği de bu kurala tabidir. Süresi geçen kayıtlar yeni isteklerde
+partilerle temizlenir. Hesap silindiğinde ilişkili kayıtlar silinir.
+
+Yayımdan önce ayrı bir Twilio Verify servisi, 6 haneli SMS, Türkiye gönderim
+izni ve maliyet sınırları gerekir. İşlevin sunucu ortamında
+`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `CITYMATE_PHONE_VERIFY_SID`
+ile Supabase'in `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` değerleri
+kullanılır. Gizli değerleri mobil uygulamaya, günlüklere veya Git'e koymayın.
+SMS sağlayıcısı ve işlev yapılandırılmadan gönderim kullanılamaz. SMS ile
+girişin Auth yapılandırması ayrıdır. Kontrollü bir ortamda telefonla
+giriş, değişiklik, mevcut cihazların oturumları ve silme adımlarını sınayın.
+
+Yerel denetim için önce `bash tools/cloud/start-local.sh` çalıştırın.
+Ardından `/workspace/cm-local` dizininde Node 24 ile
+`python3 ../citymate/tools/cloud/check_phone.py` çalıştırın. Auth, SQL ve
+işlevin istek işleyicisi gerçek yerel bileşenlerdir. Test, SMS sağlayıcısını
+bellekte taklit eder ve yalnızca döngü adresine bağlanır.
+
 ## Şu an ne var
 
 Temel şema `migrations/20260816171932_auth_foundation.sql` ile başlar.

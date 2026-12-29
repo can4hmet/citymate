@@ -7,30 +7,35 @@ import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_gradients.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
-import 'package:citymate/features/auth/domain/email_change.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-enum EmailStep { address, current, next }
+enum ContactStep { entry, current, next }
 
-class EmailChangeForm extends StatelessWidget {
-  const EmailChangeForm({
+class ContactChangeForm extends StatelessWidget {
+  const ContactChangeForm({
     required this.step,
-    required this.info,
+    required this.loaded,
+    required this.current,
+    required this.pending,
     required this.input,
     required this.busy,
     required this.error,
     required this.onBack,
     required this.onChanged,
     required this.submit,
-    required this.options,
+    this.phone = false,
+    this.options,
     super.key,
   });
 
-  final EmailStep step;
-  final EmailChange? info;
+  final ContactStep step;
+  final bool loaded;
+  final String? current;
+  final String? pending;
+  final bool phone;
   final TextEditingController input;
   final bool busy;
   final String? error;
@@ -39,7 +44,12 @@ class EmailChangeForm extends StatelessWidget {
   final VoidCallback? submit;
   final Widget? options;
 
-  bool get _verify => step != EmailStep.address;
+  bool get _verify => step != ContactStep.entry;
+
+  String get _header {
+    if (phone) return _verify ? 'Telefon doğrulama' : 'Telefon numarası';
+    return _verify ? 'E-posta doğrulama' : 'E-posta değişikliği';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +88,7 @@ class EmailChangeForm extends StatelessWidget {
               children: [
                 SettingsHeader(
                   transparent: true,
-                  title: _verify ? 'E-posta doğrulama' : 'E-posta değişikliği',
+                  title: _header,
                   onBack: onBack,
                   action: options,
                 ),
@@ -121,8 +131,8 @@ class EmailChangeForm extends StatelessWidget {
           Stack(
             alignment: Alignment.topCenter,
             children: [
-              _Envelope(verify: _verify),
-              if (_verify)
+              _Envelope(verify: _verify, phone: phone),
+              if (_verify && current != null)
                 Positioned(
                   right: 0,
                   top: 8,
@@ -137,8 +147,8 @@ class EmailChangeForm extends StatelessWidget {
                 ),
             ],
           ),
-          if (info case final current?) ...[
-            _description(context, current),
+          if (loaded) ...[
+            _description(context),
             SizedBox(height: _verify ? 28 : 29),
             _field(context, accent, width),
           ],
@@ -162,12 +172,16 @@ class EmailChangeForm extends StatelessWidget {
     );
   }
 
-  Widget _description(BuildContext context, EmailChange info) {
+  Widget _description(BuildContext context) {
     final colors = context.colors;
-    final title = switch (step) {
-      EmailStep.address => 'Yeni e-posta adresin',
-      EmailStep.current => 'Mevcut adresini doğrula',
-      EmailStep.next => 'Yeni adresini doğrula',
+    final title = switch ((phone, step)) {
+      (false, ContactStep.entry) => 'Yeni e-posta adresin',
+      (false, ContactStep.current) => 'Mevcut adresini doğrula',
+      (false, ContactStep.next) => 'Yeni adresini doğrula',
+      (true, ContactStep.entry) =>
+        current == null ? 'Telefon numaran' : 'Yeni telefon numaran',
+      (true, ContactStep.current) => 'Mevcut numaranı doğrula',
+      (true, ContactStep.next) => 'Yeni numaranı doğrula',
     };
     final style = AppTextStyles.body.copyWith(
       fontSize: 15.4,
@@ -179,8 +193,9 @@ class EmailChangeForm extends StatelessWidget {
         .weighted(FontWeight.w700)
         .copyWith(color: colors.textPrimary);
     final resume =
+        !phone &&
         !_verify &&
-        input.text.trim().toLowerCase() == info.pending?.toLowerCase();
+        input.text.trim().toLowerCase() == pending?.toLowerCase();
     return Column(
       children: [
         const SizedBox(height: 12),
@@ -203,25 +218,33 @@ class EmailChangeForm extends StatelessWidget {
         const SizedBox(height: 11),
         if (_verify) ...[
           Text(
-            step == EmailStep.next
-                ? info.pending ?? info.current
-                : info.current,
+            (step == ContactStep.next ? pending ?? current : current)!,
             textAlign: TextAlign.center,
             style: address,
           ),
           Text(
-            'adresine gelen 6 haneli kodu gir.',
+            phone
+                ? 'numarasına gelen 6 haneli SMS kodunu gir.'
+                : 'adresine gelen 6 haneli kodu gir.',
             textAlign: TextAlign.center,
             style: style,
           ),
-        ] else
+        ] else if (phone && current == null)
+          Text(
+            'Türkiye’deki cep telefonu numarana SMS ile 6 haneli bir kod göndereceğiz.',
+            textAlign: TextAlign.center,
+            style: style,
+          )
+        else
           Text.rich(
             TextSpan(
               children: [
-                const TextSpan(text: 'Mevcut adresin '),
-                TextSpan(text: info.current, style: address),
+                TextSpan(text: phone ? 'Mevcut numaran ' : 'Mevcut adresin '),
+                TextSpan(text: current, style: address),
                 TextSpan(
-                  text: resume
+                  text: phone
+                      ? '.\nÖnce bu numaraya, sonra yeni numarana SMS ile birer kod göndereceğiz.'
+                      : resume
                       ? '.\nGönderdiğimiz kodlarla devam edebilirsin.'
                       : '.\nHer iki adrese de birer kod göndereceğiz.',
                 ),
@@ -267,7 +290,11 @@ class EmailChangeForm extends StatelessWidget {
     // paste and hardware keyboard navigation to the real TextField.
     int? caret;
     final field = Semantics(
-      label: _verify ? 'Altı haneli doğrulama kodu' : 'Yeni e-posta adresi',
+      label: _verify
+          ? 'Altı haneli doğrulama kodu'
+          : phone
+          ? 'Cep telefonu numarası'
+          : 'Yeni e-posta adresi',
       child: TextField(
         key: ValueKey(step),
         controller: input,
@@ -278,6 +305,8 @@ class EmailChangeForm extends StatelessWidget {
         enableIMEPersonalizedLearning: false,
         keyboardType: _verify
             ? TextInputType.number
+            : phone
+            ? TextInputType.phone
             : TextInputType.emailAddress,
         autofillHints: _verify ? const [AutofillHints.oneTimeCode] : null,
         textInputAction: TextInputAction.done,
@@ -323,7 +352,11 @@ class EmailChangeForm extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(AppIcons.atSign, size: 21, color: accent),
+            Icon(
+              phone ? AppIcons.phone : AppIcons.atSign,
+              size: 21,
+              color: accent,
+            ),
             const SizedBox(width: 11),
             Expanded(child: field),
           ],
@@ -366,7 +399,7 @@ class EmailChangeForm extends StatelessWidget {
 
   Widget _button(BuildContext context) {
     final colors = context.colors;
-    final label = info == null
+    final label = !loaded
         ? 'Tekrar dene'
         : _verify
         ? 'Kontrol et'
@@ -418,7 +451,8 @@ class EmailChangeForm extends StatelessWidget {
 }
 
 class _Envelope extends StatelessWidget {
-  const _Envelope({required this.verify});
+  const _Envelope({required this.verify, required this.phone});
+  final bool phone;
   final bool verify;
 
   @override
@@ -441,9 +475,13 @@ class _Envelope extends StatelessWidget {
                 border: Border.all(color: AppColors.onBrand, width: 3),
               ),
               child: Transform.rotate(
-                angle: verify ? 0 : -math.pi / 4,
+                angle: verify || phone ? 0 : -math.pi / 4,
                 child: Icon(
-                  verify ? AppIcons.shield : AppIcons.proceed,
+                  verify
+                      ? AppIcons.shield
+                      : phone
+                      ? AppIcons.phone
+                      : AppIcons.proceed,
                   size: 26,
                   color: AppColors.onBrand,
                 ),
