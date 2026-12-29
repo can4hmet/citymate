@@ -160,40 +160,77 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  'Profil bilgileri',
-                  style: AppTextStyles.headingLarge.copyWith(
-                    color: context.colors.textPrimary,
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Profil bilgileri',
+                        style: AppTextStyles.body
+                            .weighted(FontWeight.w800)
+                            .copyWith(
+                              color: context.colors.textPrimary,
+                              fontSize: 21,
+                              letterSpacing: -.65,
+                            ),
+                      ),
+                    ),
                   ),
-                ),
+                  IconButton(
+                    tooltip: 'Vazgeç',
+                    icon: const Icon(AppIcons.clearSearch, size: 21),
+                    color: context.colors.textPrimary,
+                    onPressed: _saving
+                        ? null
+                        : () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.space2),
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.space1,
-                runSpacing: AppSpacing.space1,
+              Row(
                 children: [
                   ProfileAvatarView(name: _name.text, avatar: _photo),
-                  PulseButton(
-                    label: _photo == null ? 'Fotoğraf seç' : 'Değiştir',
-                    variant: PulseButtonVariant.secondary,
-                    isLoading: _picking,
-                    onPressed: _busy ? null : _choose,
-                  ),
-                  if (_photo != null)
-                    PulseButton(
-                      label: 'Kaldır',
-                      variant: PulseButtonVariant.quiet,
-                      tone: warning,
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
-                              _photo = null;
-                              _failure = null;
-                            }),
+                  const SizedBox(width: AppSpacing.space1),
+                  Expanded(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: _busy ? null : _choose,
+                          child: _picking
+                              ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    semanticsLabel: 'Fotoğraf yükleniyor',
+                                  ),
+                                )
+                              : Text(
+                                  _photo == null ? 'Fotoğraf seç' : 'Değiştir',
+                                  style: AppTextStyles.label.copyWith(
+                                    color: context.colors.textPrimary,
+                                  ),
+                                ),
+                        ),
+                        if (_photo != null)
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() {
+                                    _photo = null;
+                                    _failure = null;
+                                  }),
+                            child: Text(
+                              'Kaldır',
+                              style: AppTextStyles.label.copyWith(
+                                color: warning,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.space2),
@@ -225,12 +262,6 @@ class _ProfileEditorState extends ConsumerState<_ProfileEditor> {
                 label: 'Kaydet',
                 isLoading: _saving,
                 onPressed: _canSave ? _save : null,
-              ),
-              const SizedBox(height: AppSpacing.half),
-              PulseButton(
-                label: 'Vazgeç',
-                variant: PulseButtonVariant.quiet,
-                onPressed: _saving ? null : () => Navigator.of(context).pop(),
               ),
             ],
           ),

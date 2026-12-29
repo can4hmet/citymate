@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
-import 'package:citymate/design_system/components/controls/code_cells.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
@@ -128,7 +127,7 @@ void main() {
   ProfileAvatar? visible(WidgetTester tester) =>
       tester.widget<ProfileAvatarView>(avatars.last).avatar;
   final editor = find.byType(TextField);
-  final row = find.text('Profil bilgileri');
+  final row = find.text('Ad soyad');
 
   setUp(() {
     final cursor = EditableText.debugDeterministicCursor;
@@ -144,6 +143,7 @@ void main() {
     WidgetTester tester, {
     bool guest = false,
     bool small = false,
+    bool account = true,
   }) async {
     if (small) {
       await tester.binding.setSurfaceSize(const Size(320, 640));
@@ -173,6 +173,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    if (account && !guest) {
+      await tester.tap(find.text('Hesabım'));
+      await tester.pumpAndSettle();
+    }
   }
 
   Future<void> tap(WidgetTester tester, Finder target) async {
@@ -230,7 +234,7 @@ void main() {
       await tester.enterText(editor, ' ipek ');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      await tap(tester, find.text('Vazgeç'));
+      await tap(tester, find.byTooltip('Vazgeç'));
       expect(auth.writes, isEmpty);
     },
   );
@@ -380,15 +384,35 @@ void main() {
   });
 
   final emailRow = find.text('E-posta adresi');
-  final send = find.text('Kodları gönder');
-  final check = find.text('Durumu kontrol et');
+  final send = find.text('Devam et');
+  final check = find.text('Kontrol et');
+  final first = find.text('Mevcut adresini doğrula');
+  final second = find.text('Yeni adresini doğrula');
   const target = 'new@example.com';
 
-  testWidgets('verified email requires both approvals and survives reopening', (
+  String input(WidgetTester tester) =>
+      tester.widget<TextField>(editor).controller!.text;
+
+  Future<void> back(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> request(WidgetTester tester, {bool small = false}) async {
+    await showSettings(tester, small: small);
+    await tap(tester, emailRow);
+    await tester.enterText(editor, target);
+    await tap(tester, send);
+    expect(first, findsOneWidget);
+  }
+
+  testWidgets('email B checks both codes only on explicit actions', (
     tester,
   ) async {
     await showSettings(tester);
     await tap(tester, emailRow);
+    expect(find.text('Yeni e-posta adresin'), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
     await tester.enterText(editor, 'invalid');
     await tester.pumpAndSettle();
     expect(find.textContaining('Geçerli bir e-posta'), findsOneWidget);
@@ -399,112 +423,196 @@ void main() {
     await tester.enterText(editor, target);
     await tap(tester, send);
     expect(auth.emailWrites, 1);
-    expect(find.text(target), findsOneWidget);
     expect(auth.writes, isEmpty);
+    expect(first, findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.text('one@example.com'), findsOneWidget);
+    expect(find.byType(RadioListTile<bool>), findsNothing);
+    expect(find.byTooltip('Diğer seçenekler'), findsNothing);
+    expect(editor, findsOneWidget);
+    expect(input(tester), isEmpty);
+    await tester.enterText(editor, '12a3');
     await tap(tester, check);
-    expect(check, findsOneWidget);
-    expect(auth.currentState.user!.email, 'one@example.com');
-    await tap(tester, find.text('Kapat'));
-    await tap(tester, emailRow);
-    expect(check, findsOneWidget);
-    await tester.enterText(editor, '123');
-    final correction = find.text('Düzelt veya yeniden gönder');
-    await tap(tester, correction);
-    expect(tester.widget<TextField>(editor).controller!.text, target);
-    await tap(tester, find.text('Yeniden gönder'));
-    expect(auth.emailWrites, 2);
-    expect(find.textContaining('yeni kodlar'), findsOneWidget);
-    expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
-    await tap(tester, correction);
-    await tester.enterText(editor, 'better@example.com');
+    expect(auth.verifiedAddresses, isEmpty);
+    await tester.enterText(editor, '12 34567');
     await tester.pumpAndSettle();
-    await tap(tester, send);
-    expect(find.text(target), findsNothing);
-    await tester.enterText(editor, FakeAuthRepository.validCode);
-    await tester.pumpAndSettle();
-    expect(find.text('İlk kod doğrulandı.'), findsOneWidget);
-    expect(find.text('Yeni adrese gelen kod'), findsOneWidget);
-    expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
+    expect(input(tester), FakeAuthRepository.validCode);
+    expect(auth.verifiedAddresses, isEmpty);
+    await tap(tester, check);
+    expect(second, findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.text(target), findsOneWidget);
+    expect(input(tester), isEmpty);
     expect(auth.currentState.user!.email, 'one@example.com');
     await tester.enterText(editor, FakeAuthRepository.newEmailCode);
     await tester.pumpAndSettle();
-    expect(auth.verifiedAddresses, ['one@example.com', 'better@example.com']);
-    expect(find.text('E-posta adresiniz güncellendi.'), findsOneWidget);
-    expect(find.text('better@example.com'), findsWidgets);
+    expect(auth.verifiedAddresses, ['one@example.com']);
+    await tap(tester, check);
+    expect(auth.verifiedAddresses, ['one@example.com', target]);
+    expect(find.text('E-posta adresin güncellendi.'), findsOneWidget);
+    expect(find.text(target), findsWidgets);
     expect(find.text('one@example.com'), findsNothing);
-    expect(auth.emailWrites, 3);
+    expect(auth.emailWrites, 1);
   });
 
   testWidgets(
-    'new address first, rejected code and manual address selection after reopening',
-    (tester) async {
-      await showSettings(tester, small: true);
-      await tap(tester, emailRow);
-      await tester.enterText(editor, target);
-      await tap(tester, send);
-      expect(find.byType(CodeCells), findsOneWidget);
-      await tester.enterText(editor, '112');
-      await tap(tester, find.text('Yeni adres'));
-      expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
-      tester.view.viewInsets = FakeViewPadding(
-        bottom: 250 * tester.view.devicePixelRatio,
-      );
-      addTearDown(tester.view.resetViewInsets);
-      await tester.enterText(editor, FakeAuthRepository.validCode);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Kod hatalı'), findsOneWidget);
-      expect(find.text('İlk kod doğrulandı.'), findsNothing);
-      expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
-      await tester.enterText(editor, '65');
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Kod hatalı'), findsNothing);
-      await tester.enterText(editor, FakeAuthRepository.newEmailCode);
-      await tester.pumpAndSettle();
-      expect(find.text('İlk kod doğrulandı.'), findsOneWidget);
-      expect(find.text('Mevcut adrese gelen kod'), findsOneWidget);
+    'email B back, resend, correct and continue after first approval',
+    (
+      tester,
+    ) async {
+      await request(tester);
       await tester.enterText(editor, '123');
-      tester.view.resetViewInsets();
-      await tap(tester, find.text('Kapat'));
-      await tap(tester, emailRow);
-      expect(tester.widget<TextField>(editor).controller!.text, isEmpty);
-      await tap(tester, find.text('Mevcut adres'));
-      await tester.enterText(editor, FakeAuthRepository.validCode);
-      await tester.pumpAndSettle();
-      expect(auth.verifiedAddresses, [target, target, 'one@example.com']);
-      expect(find.text('E-posta adresiniz güncellendi.'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'busy code is cleared and a late confirmation cannot cross accounts',
-    (tester) async {
-      await showSettings(tester);
-      await tap(tester, emailRow);
-      await tester.enterText(editor, target);
+      await back(tester);
+      expect(input(tester), target);
+      await tap(tester, find.byTooltip('Diğer seçenekler'));
+      await tap(tester, find.text('Kodları yeniden gönder'));
+      expect(auth.emailWrites, 2);
+      expect(input(tester), isEmpty);
+      await back(tester);
+      await tester.enterText(editor, 'better@example.com');
       await tap(tester, send);
-      final pending = auth.verifying = Completer<EmailChange>();
-      final cells = tester.widget<CodeCells>(find.byType(CodeCells));
-      await tester.enterText(editor, FakeAuthRepository.validCode);
-      cells.onCompleted(FakeAuthRepository.validCode);
-      await tester.pump();
-      expect(cells.controller.text, isEmpty);
-      expect(auth.verifiedAddresses, ['one@example.com']);
-      await auth.login('two');
-      await tester.pumpAndSettle();
-      cells.onCompleted(FakeAuthRepository.validCode);
-      await tap(tester, emailRow);
-      pending.complete(const EmailChange(current: target));
-      await tester.pumpAndSettle();
-      expect(auth.verifiedAddresses, ['one@example.com']);
       expect(find.text(target), findsNothing);
-      expect(find.text('E-posta adresiniz güncellendi.'), findsNothing);
-      expect(find.byType(CodeCells), findsNothing);
+      await tester.enterText(editor, FakeAuthRepository.validCode);
+      await tap(tester, check);
+      expect(second, findsOneWidget);
+      await tester.enterText(editor, '123');
+      await back(tester);
+      await back(tester);
+      await tap(tester, emailRow);
+      expect(input(tester), 'better@example.com');
+      await tap(tester, send);
+      expect(second, findsOneWidget);
+      expect(input(tester), isEmpty);
+      await tester.enterText(editor, FakeAuthRepository.newEmailCode);
+      await tap(tester, check);
+      expect(auth.verifiedAddresses, ['one@example.com', 'better@example.com']);
+      expect(auth.emailWrites, 3);
     },
   );
 
+  testWidgets('email B unknown progress can resume without resending', (
+    tester,
+  ) async {
+    await request(tester);
+    await back(tester);
+    await back(tester);
+    final userId = auth.currentState.user!.id;
+    await auth.verifyEmailChange(
+      userId: userId,
+      expected: await auth.readEmailChange(userId),
+      email: 'one@example.com',
+      code: FakeAuthRepository.validCode,
+    );
+    await tap(tester, emailRow);
+    await tap(tester, find.byTooltip('Diğer seçenekler'));
+    await tap(tester, find.text('Mevcut adresimi zaten doğruladım'));
+    expect(second, findsOneWidget);
+    await tester.enterText(editor, FakeAuthRepository.newEmailCode);
+    await tap(tester, check);
+    expect(auth.currentState.user!.email, target);
+    expect(auth.emailWrites, 1);
+  });
+
+  testWidgets('email B resume never trusts a claimed or stale approval', (
+    tester,
+  ) async {
+    await request(tester);
+    await back(tester);
+    await tap(tester, find.byTooltip('Diğer seçenekler'));
+    await tap(tester, find.text('Mevcut adresimi zaten doğruladım'));
+    await tester.enterText(editor, FakeAuthRepository.newEmailCode);
+    await tap(tester, check);
+    expect(first, findsOneWidget);
+    expect(auth.currentState.user!.email, 'one@example.com');
+    await tester.enterText(editor, '234');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await auth.requestEmailChange(
+      userId: auth.currentState.user!.id,
+      email: 'other@example.com',
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(input(tester), 'other@example.com');
+    await tap(tester, send);
+    expect(first, findsOneWidget);
+    expect(input(tester), isEmpty);
+    expect(auth.verifiedAddresses, [target]);
+  });
+
+  testWidgets('email B tapping a digit puts backspace at that digit', (
+    tester,
+  ) async {
+    await request(tester);
+    await tester.enterText(editor, '123456');
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(editor);
+    await tester.tapAt(Offset(rect.left + rect.width * .29, rect.center.dy));
+    await tester.pumpAndSettle();
+    final value = tester.widget<TextField>(editor).controller!.value;
+    expect(value.selection, const TextSelection.collapsed(offset: 2));
+    tester.testTextInput.updateEditingValue(
+      value.replaced(const TextRange(start: 1, end: 2), ''),
+    );
+    await tester.pumpAndSettle();
+    expect(input(tester), '13456');
+    expect(auth.verifiedAddresses, isEmpty);
+    await back(tester);
+    await tap(tester, send);
+    expect(input(tester), isEmpty);
+  });
+
+  testWidgets('email B rejects wrong codes with keyboard and 180% text', (
+    tester,
+  ) async {
+    await request(tester, small: true);
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 250 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await tester.enterText(editor, FakeAuthRepository.newEmailCode);
+    await tap(tester, check);
+    expect(find.textContaining('Kod hatalı'), findsOneWidget);
+    expect(first, findsOneWidget);
+    expect(input(tester), isEmpty);
+    await tester.enterText(editor, '12');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Kod hatalı'), findsNothing);
+    await tester.enterText(editor, FakeAuthRepository.validCode);
+    await tap(tester, check);
+    expect(second, findsOneWidget);
+    expect(input(tester), isEmpty);
+    await tester.enterText(editor, FakeAuthRepository.newEmailCode);
+    await tap(tester, check);
+    expect(auth.currentState.user!.email, target);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('email B busy confirmation cannot cross accounts', (
+    tester,
+  ) async {
+    await request(tester);
+    final pending = auth.verifying = Completer<EmailChange>();
+    await tester.enterText(editor, FakeAuthRepository.validCode);
+    await tester.pumpAndSettle();
+    await tester.tap(check);
+    await tester.tap(check);
+    await tester.pump();
+    expect(input(tester), isEmpty);
+    expect(auth.verifiedAddresses, ['one@example.com']);
+    await auth.login('two');
+    await tester.pumpAndSettle();
+    await tap(tester, emailRow);
+    pending.complete(const EmailChange(current: target));
+    await tester.pumpAndSettle();
+    expect(auth.verifiedAddresses, ['one@example.com']);
+    expect(input(tester), isEmpty);
+    expect(find.text('E-posta adresin güncellendi.'), findsNothing);
+  });
+
   testWidgets(
-    'small screen email retry retains draft, locks duplicates and syncs on resume',
+    'email B retry retains draft, locks duplicates and syncs on resume',
     (tester) async {
       await showSettings(tester, small: true);
       final initial = auth.checking = Completer<EmailChange>();
@@ -532,25 +640,24 @@ void main() {
       pending.completeError(const AuthFailure.rateLimited());
       await tester.pumpAndSettle();
       expect(find.textContaining('Çok fazla'), findsOneWidget);
-      expect(tester.widget<TextField>(editor).controller!.text, target);
+      expect(input(tester), target);
       auth.sending = null;
       await tap(tester, send);
       tester.view.resetViewInsets();
-      await tap(tester, find.text('Kapat'));
+      await back(tester);
+      await back(tester);
       auth.completeEmailChange();
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(auth.currentState.user!.email, target);
-      await tester.drag(find.byType(ListView), const Offset(0, 650));
-      await tester.pumpAndSettle();
-      expect(find.text(target), findsOneWidget);
+      expect(find.text(target), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'late pending address cannot enter another session even for the same id',
+    'email B late pending address cannot enter another session even for the same id',
     (tester) async {
       await showSettings(tester);
       final pending = auth.checking = Completer<EmailChange>();
@@ -582,7 +689,7 @@ void main() {
     pick = () async => null;
     await tap(tester, find.text('Değiştir'));
     expect(visible(tester), photo);
-    await tap(tester, find.text('Vazgeç'));
+    await tap(tester, find.byTooltip('Vazgeç'));
     expect(auth.writes, isEmpty);
     expect(visible(tester), isNull);
     expect(find.text('İ'), findsOneWidget);

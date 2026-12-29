@@ -53,21 +53,9 @@ abstract final class AppRoutes {
   /// who types the URL is sent to sign-in.
   static const String newPassword = '/sifre-yenile';
 
-  /// The settings tree, with the account at the top of it (§4).
-  ///
-  /// **One page, not two.** It used to be `/hesabim`, and the settings §4
-  /// describes were nowhere: two destinations called "account" and
-  /// "settings" are the same thing under two names, and nobody can guess
-  /// which of them holds the theme switch.
-  ///
-  /// **Open to guests.** It used to be guarded, and that made the one
-  /// button on the map a trapdoor: a visitor who tapped it to change the
-  /// theme, read the privacy policy or check what the app collects was
-  /// asked to sign in first. Most of this tree is about the device, not the
-  /// account — appearance, location, storage, language, accessibility, the
-  /// legal documents — and none of it needs to know who you are. The rows
-  /// that genuinely do are guarded individually and send you to sign-in
-  /// with a way back, which is the difference between a door and a wall.
+  /// Public settings index (§4). Account and category pages are pushed on
+  /// its Navigator. Guests can access device preferences and legal documents.
+  /// Member-only actions send them to sign-in with a return path to the index.
   static const String settings = '/ayarlar';
 
   static const String legalDocument = '/hukuki/:documentId';

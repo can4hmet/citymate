@@ -25,15 +25,23 @@ class EmailStatus {
     this.busy = false,
     this.failure,
     this.confirmed = false,
+    this.verified,
   });
   final EmailChange? info;
   final bool busy;
   final AuthFailure? failure;
   final bool confirmed;
+
+  /// Local progress only. GoTrue never discloses which code it accepted,
+  /// and is the sole authority on completing a change.
+  final String? verified;
+
+  EmailStatus withRequest({bool busy = false, AuthFailure? failure}) =>
+      EmailStatus(info: info, verified: verified, busy: busy, failure: failure);
 }
 
 /// The Settings row keeps this alive while the user checks both inboxes,
-/// including when the sheet is closed. Never poll or persist the address.
+/// including when the editor is closed. Never poll or persist the address.
 class EmailChangeController extends Notifier<EmailStatus> {
   @override
   EmailStatus build() {
@@ -47,16 +55,15 @@ class EmailChangeController extends Notifier<EmailStatus> {
     return const EmailStatus();
   }
 
-  Future<void> sync({String? email}) => _run(
+  Future<EmailChange?> sync({String? email}) => _run(
     (repository, id) => email == null
         ? repository.readEmailChange(id)
         : repository.requestEmailChange(userId: id, email: email),
+    reset: email != null,
   );
 
-  void clearCodeError() {
-    if (state.failure is InvalidCodeFailure) {
-      state = EmailStatus(info: state.info);
-    }
+  void clearError() {
+    if (state.failure != null) state = state.withRequest();
   }
 
   // The code goes straight to Auth. Never put it in provider state.
@@ -77,19 +84,22 @@ class EmailChangeController extends Notifier<EmailStatus> {
         email: email,
         code: code,
       ),
+      verifying: email,
     );
   }
 
   Future<EmailChange?> _run(
-    Future<EmailChange> Function(AuthRepository, String) operation,
-  ) async {
+    Future<EmailChange> Function(AuthRepository, String) operation, {
+    String? verifying,
+    bool reset = false,
+  }) async {
     final request = ref;
     final session = request.read(authControllerProvider);
     if (state.busy || !canEditEmail(session)) return null;
     final id = session.user!.id;
     final repository = request.read(authRepositoryProvider);
-    final previous = state.info;
-    state = EmailStatus(info: previous, busy: true);
+    final previous = state;
+    state = previous.withRequest(busy: true);
     bool active() =>
         request.mounted &&
         identical(
@@ -104,14 +114,16 @@ class EmailChangeController extends Notifier<EmailStatus> {
       if (!active()) return null;
       state = EmailStatus(
         info: result,
+        verified: !reset && (previous.info?.matches(result) ?? false)
+            ? verifying ?? previous.verified
+            : null,
         confirmed:
-            result.pending == null && previous?.pending == result.current,
+            result.pending == null && previous.info?.pending == result.current,
       );
       return result;
     } on Object catch (error) {
       if (!active()) return null;
-      state = EmailStatus(
-        info: previous,
+      state = previous.withRequest(
         failure: switch (error) {
           AuthFailure() => error,
           TimeoutException() => const AuthFailure.network(),

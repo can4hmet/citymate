@@ -126,10 +126,14 @@ Profil düzenleme, Ayarlar’ın Hesap grubundaki “Profil bilgileri” satır�
 
 Kayıtta yazılan ad sonradan değişebilir. Bu nedenle Ayarlar’daki ad, baş harf ve hesap türü oturum sahibinin profilinden okunur. Görünen adı değiştirmek e-posta adresini, hesap türünü veya belge kararlarını değiştirmez.
 
-## Ayarlar’da e-posta adresi · 28 Aralık 2026
+## Ayarlar’da e-posta adresi · 29 Aralık 2026
 
-Hesap grubundaki “E-posta adresi” satırı, doğrulanmış adresi olan üyeye ayrı bir alt panel açar. Profil bilgilerini kaydetmek hemen sonuç verir. E-posta değişikliğinde ise kişinin iki posta kutusuna da erişmesi gerekir. Bu yüzden gönderimden önce mevcut adresi gösteririz ve iki ayrı altı haneli kod gerekeceğini açıklarız.
+[Seçilen gruplu liste ve doğrulama ekranı](tasarim/ayarlar/README.md) ile [Flutter görüntüleri](kanit/2026-12-29/ayarlar/README.md).
 
-[Mevcut tasarım incelemesinden](#referanslar) Authgear’ın alan yanında doğrulama yaklaşımını, Muzli ve Eleken’in tek form düzenini ve Telerik’in klavye açıldığında kaydırılabilen panel önerisini koruyoruz. Kullanıcı, elindeki kodun geldiği adresi seçer. Altıncı hanede kod denetlenir. İlk onaydan sonra alan temizlenir ve diğer adres seçilir. Ayarlar başlığı iki kod da kabul edilene kadar eski adresi gösterir.
+Ayarlar → Hesabım → E-posta adresi ayrı bir sayfa açar. Kullanıcı mevcut adresini görür, yeni adresi yazar ve iki posta kutusuna birer altı haneli kod gönderileceğini öğrenir.
 
-Adres düzeltildiğinde veya kodlar yeniden istendiğinde iki yeni kod gerekir. Paneli kapatmak isteği iptal etmez. Tekrar açıldığında Auth bekleyen adresi bildirir. Hangi kodun kullanıldığını bildirmediğinden kullanıcıya adres seçimi yeniden sunulur. Kodlar kalıcı olarak saklanmaz.
+İlk adımda mevcut adres, ikinci adımda yeni adres gösterilir. Kod tek bir alana yazılabilir veya yapıştırılabilir. Altıncı rakam yalnız “Kontrol et” düğmesini etkinleştirir. Kullanıcı bu düğmeye dokunduğunda istek yapılır ve kod alanı temizlenir. İki adres de doğrulanana kadar giriş adresi aynı kalır.
+
+Geri düğmesi adres sayfasına döner. Bekleyen istek varsa “Diğer seçenekler” menüsünden kodlar tekrar istenebilir. Adres değiştirildiğinde veya kodlar yenilendiğinde iki yeni onay gerekir. Sayfadan çıkmak isteği iptal etmez. Kodlar kalıcı olarak saklanmaz.
+
+Auth, bekleyen adresi döndürür ancak hangi kodun kabul edildiğini bildirmez. Kullanıcı yeni oturumda ilk adımı daha önce tamamlamışsa “Mevcut adresimi zaten doğruladım” ile ikinci koda dönebilir. Bu seçim yalnız gösterilen adresi değiştirir. Sunucu iki kutu için de onay arar.

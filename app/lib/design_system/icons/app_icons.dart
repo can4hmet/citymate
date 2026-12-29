@@ -115,6 +115,14 @@ abstract final class AppIcons {
   // ── Settings ──────────────────────────────────────────────────────────
   // One family, one weight, one optical size (§10): everything below is
   // Lucide, like every other glyph in the product.
+  static const IconData atSign = LucideIcons.atSign;
+  static const IconData more = LucideIcons.ellipsis;
+  static const IconData previous = LucideIcons.chevronLeft;
+  static const IconData globe = LucideIcons.globe;
+  static const IconData disk = LucideIcons.hardDrive;
+  static const IconData moonStar = LucideIcons.moonStar;
+  static const IconData standing = LucideIcons.personStanding;
+  static const IconData copy = LucideIcons.copy;
   static const IconData settings = LucideIcons.settings;
   static const IconData appearance = LucideIcons.paintbrush;
   static const IconData privacy = LucideIcons.shieldCheck;

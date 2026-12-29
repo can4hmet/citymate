@@ -22,6 +22,7 @@ import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/verify_code_screen.dart';
 import 'package:citymate/features/city/presentation/screens/city_canvas_screen.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -554,6 +555,31 @@ void main() {
     expect(auth.sentCodes['ayse@example.com'], FakeAuthRepository.validCode);
   });
 
+  testWidgets(
+    'privacy documents return to their category and city selection leaves settings',
+    (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Ayarlar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gizlilik ve güvenlik'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gizlilik Politikası'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LegalDocumentScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('İki adımlı doğrulama'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Konum ve harita'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Şehir seçimi'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CityCanvasScreen), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsNothing);
+    },
+  );
+
   testWidgets('the optional marketing consent can be given and withdrawn '
       'from the account screen, and each decision is recorded against the '
       'document version', (tester) async {
@@ -565,6 +591,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await openAccountDoor(tester);
+    await tester.tap(find.text('Bildirimler'));
+    await tester.pumpAndSettle();
 
     // Sign-up never asked for it, so it starts refused (§12: no consent
     // arrives already given).
@@ -600,6 +628,8 @@ void main() {
     await tester.pumpAndSettle();
     await acceptDocuments(tester);
     await openAccountDoor(tester);
+    await tester.tap(find.text('Bildirimler'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(Switch));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(Switch));
@@ -1508,8 +1538,8 @@ void main() {
     await tester.pumpAndSettle();
     await openAccountDoor(tester);
 
-    // The settings tree is long: the delete link is at the foot of it, so
-    // it has to be scrolled to before it can be tapped.
+    await tester.tap(find.text('Hesabım'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Hesabımı sil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hesabımı sil'));
@@ -1542,8 +1572,8 @@ void main() {
     final before = auth.accountCount;
 
     await openAccountDoor(tester);
-    // The settings tree is long: the delete link is at the foot of it, so
-    // it has to be scrolled to before it can be tapped.
+    await tester.tap(find.text('Hesabım'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Hesabımı sil'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Hesabımı sil'));
@@ -1597,6 +1627,8 @@ void main() {
     await openAccountDoor(tester);
     expect(find.text('Ayşe Yılmaz'), findsOneWidget);
 
+    await tester.tap(find.text('Hesabım'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Çıkış yap').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Çıkış yap').first);

@@ -93,6 +93,18 @@ Apple girişi ve bazı hesap/onay işlemleri eksik. Eski belgelerdeki
 `auth_notice.dart` güncel dosya adları değil. Hesap işlemleri Ayarlar'da;
 ortak kontroller tasarım sisteminde.
 
+## Ayarlar — features/settings
+
+`/ayarlar` misafirlere açık. `presentation/screens/settings_screen.dart`
+profil kartı, Türkçe arama ve gruplu listeyi gösterir. `account_settings.dart`
+hesap işlemlerini, `preference_pages.dart` on kategoriyi yönetir.
+`presentation/widgets/settings_page.dart` alt sayfaları Navigator ile açar
+ve azaltılmış hareketi izler. `settings_group.dart` ortak başlık, grup ve
+satırları içerir. `settings_info.dart` bilgi panellerini açar. Tema
+`theme_choice.dart` üzerinden değiştirilir. İletişim izni oturuma bağlı
+`MarketingConsentRow` ile Bildirimler sayfasındadır.
+[Flutter ekranları](kanit/2026-12-29/ayarlar/README.md).
+
 Profil bilgileri için `features/settings/application/profile_controller.dart`
 Ayarlar açıkken onaylı oturumun profilini okur. Kayıt yanıtı yalnız başladığı
 oturumda geçerlidir. `presentation/widgets/profile_editor.dart` bu veriyi
@@ -109,10 +121,15 @@ gönderir. `avatar_rgb` yoksa kayıt korunur, açıkça `null` ise silinir.
 `tools/cloud/check_local.py` içindeki `check_avatars` sunucu sözleşmesini
 iki hesapla doğrular.
 
-E-posta değişikliği için `features/settings/presentation/widgets/email_editor.dart`
-mevcut ve bekleyen adresleri ayrı gösterir. `application/email_change_controller.dart`
-panel açıldığında ve kullanıcı durum kontrolü yaptığında Auth verisini okur.
-Bekleyen bir istek varsa uygulamaya dönüşte durumu yeniler.
+E-posta için `presentation/widgets/email_editor.dart` adresi ve iki
+doğrulama adımını, `email_change_form.dart` görünümü ve tek kod alanını
+yönetir. Altı rakam girilince yalnız “Kontrol et” etkinleşir.
+`application/email_change_controller.dart` ekran açıldığında ve bekleyen
+istekle uygulamaya dönüldüğünde Auth verisini okur. İlk adımın ilerlemesi
+yalnızca aynı oturum ve adres çifti için bellekte tutulur. Auth hangi
+adresin onaylandığını bildirmediğinden bekleyen istekte adres sayfasının
+“Diğer seçenekler” menüsünden ikinci adıma dönülebilir. Adım seçimi
+sunucunun iki onay koşulunu değiştirmez.
 `SupabaseAuthRepository` her koddan önce kullanıcıyı ve adres çiftini Auth
 üzerinden tekrar denetler. `verifyOTP(emailChange)` için geçici bir GoTrue
 istemcisi kullanır. İkinci kodda gelen oturum ana oturumun yerine geçmez.

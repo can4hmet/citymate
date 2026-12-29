@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 29 Aralık 2026 · Gruplu Ayarlar ve iki adımlı e-posta ekranı
+
+[Seçilen tasarım](https://github.com/can4hmet/citymate/commit/3210329921cc717e8e047220aa786277b31b987c) uygulandı. [20 Flutter görüntüsü](kanit/2026-12-29/ayarlar/README.md) içinde açık ve koyu tema, arama, hesap ve kategori sayfaları var.
+
+**Ayarlar** — A düzeninde profil kartı, Türkçe arama ve on kategori ayrı sayfalara açılıyor. Hesabım altında ad ve fotoğraf aynı işlemde kaydediliyor. Misafir tema ve yasal belgelere erişebiliyor. İletişim izni Bildirimler altında. Önceki sürümde altyapısı bulunmayan seçenekler “Yakında” bilgisiyle ayrıldı.
+
+**E-posta** — B düzeninde önce mevcut, sonra yeni adresin kodu giriliyor. Altı rakam yazmak veya yapıştırmak istek göndermiyor. Tek eylem “Kontrol et”. Geri dönünce adres değiştirilebilir. Bekleyen işlemin seçenekleri adres sayfasında. Kodlar saklanmıyor ve adım bilgisi oturumlar arasında taşınmıyor.
+
+**Yerel doğrulama** — Flutter, yerel Supabase Auth ve Mailpit ile ilk koddan sonra eski adresin korunduğu, yeniden girişte bekleyen isteğe dönülebildiği, ikinci onaydan sonra yeni adresle giriş yapılabildiği sınandı. Arama ve on kategori açıldı. Sunucu denetiminde iki sıra da geçti, yanlış kutunun kodu ve kullanılmış kod reddedildi. Test hesapları temizlendi, sayımlar 0/0/0/0.
+
+**Kontroller** — Uygulama ağacı `f4c4419e76634d808736f8eaa988c2fb863d1f56`. Kilitli bağımlılıklar, Dart biçim denetimi ve statik analiz temiz. Tam Flutter paketinde 656/656 test geçti. Küçük ekranda %180 yazı, açık klavye, azaltılmış hareket, imleç ve oturum değişimi senaryoları dahil. Ayrı inceleme ajanı kullanım sınırına takıldığı için oturum, kod gönderimi ve ayar yönlendirmeleri ana oturumda incelendi. PNG boyutları ve galeri bağlantıları doğrulandı.
+
+**Sınırlar** — Üretim ayarları değiştirilmedi. Hedef projede [iki onay ve kod şablonu](../supabase/README.md#e-posta-değişikliği) yayından önce doğrulanmalı. Gerçek e-posta teslimi ve fiziksel cihazlar sınanmadı. APK derlenmedi. Kullanıcı açıkça istemedikçe APK derleme.
+
+**Sıradaki iş** — Ayarlar → Hesabım → Telefon. Önce mevcut ve yeni numara için yerel doğrulama davranışını test SMS kodlarıyla incele. Gerçek SMS gönderme. İki onaydan önce numaranın değişmediğini ve oturum yalıtımını doğrula.
+
 ## 29 Aralık 2026 · Ayarlar tasarım seçimi
 
 **Karar** — [Galerideki](tasarim/ayarlar/README.md) A gruplu liste ve B e-posta doğrulama ekranı seçildi. Ana görünümde profil kartı ve kategoriler, ayrıntılarda alt sayfalar kullanılacak. Doğrulamada önce mevcut, sonra yeni adresin kodunu tek “Kontrol et” düğmesiyle denetle. İki adresin onayını koru.

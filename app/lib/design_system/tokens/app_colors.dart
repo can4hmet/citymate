@@ -66,6 +66,18 @@ abstract final class AppColors {
   static const Color darkTextSecondary = Color(0xFF99A2B0); // 7.34:1
   static const Color darkTextPrimary = Color(0xFFF2F5FB); // 17.33:1
 
+  // Settings index icon wells, shared across themes. Keep their colours
+  // independent of places on the map.
+  static const Color settingsBlue = Color(0xFF247EF3);
+  static const Color settingsCoral = Color(0xFFF45362);
+  static const Color settingsPurple = Color(0xFF755BDF);
+  static const Color settingsIndigo = Color(0xFF6274EF);
+  static const Color settingsGreen = Color(0xFF11A879);
+  static const Color settingsSlate = Color(0xFF69819F);
+  static const Color settingsCyan = Color(0xFF1194CF);
+  static const Color settingsOrange = Color(0xFFE4842F);
+  static const Color settingsGray = Color(0xFF7F8DA1);
+
   // ── Brand — the one role that does not invert ───────────────────────────
   // Read straight from the mark: light cyan-blue at the pin's crown,
   // deepening to a royal blue at its point. OKLCH H≈246→266, chroma raised
