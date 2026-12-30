@@ -2,13 +2,14 @@
 """Read-only preflight for a dated, fixed-schedule Mersin bus GTFS ZIP.
 
 Usage: python3 tools/transit/check_gtfs.py feed.zip --date 2026-07-06
-The date is a local GTFS service day. A pass is not permission to publish.
+Repeat --date for up to 14 local GTFS service days. A pass is not permission to publish.
 Only aggregate statistics leave the reader. Nothing is extracted or imported.
 """
 import argparse
 from collections import defaultdict
 import csv
 from datetime import date
+from itertools import islice
 import hashlib
 import io
 import json
@@ -29,6 +30,7 @@ else:
 MAX_UNPACKED = 512 * 1024**2
 MAX_ARCHIVE = 128 * 1024**2
 MAX_ROWS = 3_000_000
+MAX_DAYS = 14
 WEEK = "monday tuesday wednesday thursday friday saturday sunday".split()
 TABLES = {"agency", "routes", "trips", "stops", "stop_times", "shapes",
           "calendar", "calendar_dates", "feed_info"}
@@ -122,19 +124,22 @@ def coordinate(row, prefix, where):
     return lat, lon
 
 
-def services_for_day(read, files, day):
-    known, active, boundaries = set(), set(), []
+def service_calendar(read, files, days, report):
+    # A bit per requested day avoids retaining a copy of the timetable per date.
+    bits = {day: 1 << index for index, day in enumerate(days)}
+    exceptions = {day: {"added": 0, "removed": 0} for day in days}
+    masks = {}
+    first, last = date.max, date.min
     if "calendar.txt" in files:
         for row, at in read("calendar", "service_id start_date end_date " + " ".join(WEEK)):
             key = row["service_id"]
-            unique(known, key, at)
-            known.add(key)
+            unique(masks, key, at)
             start, end = day_of(row["start_date"], at), day_of(row["end_date"], at)
             require(start <= end and all(row[d] in ("0", "1") for d in WEEK),
                     f"{at} tarih aralığı veya gün bayrakları geçersiz.")
-            boundaries.extend((start, end))
-            if start <= day <= end and row[WEEK[day.weekday()]] == "1":
-                active.add(key)
+            first, last = min(first, start), max(last, end)
+            masks[key] = sum(bit for day, bit in bits.items()
+                             if start <= day <= end and row[WEEK[day.weekday()]] == "1")
     if "calendar_dates.txt" in files:
         seen, removed = set(), set()
         for row, at in read("calendar_dates", "service_id date exception_type"):
@@ -144,25 +149,86 @@ def services_for_day(read, files, day):
                     f"{at} takvim istisnası geçersiz veya mükerrer.")
             seen.add((key, when))
             if kind == "1":
-                known.add(key)
-                boundaries.append(when)
+                masks.setdefault(key, 0)
+                first, last = min(first, when), max(last, when)
             else:
                 removed.add(key)
-            if when == day:
-                (active.add if kind == "1" else active.discard)(key)
-        require(removed <= known, "calendar_dates.txt bilinmeyen hizmeti kaldırıyor.")
-    require(known, "calendar.txt veya ek hizmet içeren calendar_dates.txt gerekli.")
+            if when in bits:
+                if kind == "1":
+                    masks[key] |= bits[when]
+                    exceptions[when]["added"] += 1
+                else:
+                    # A date-only service may be declared later in the file.
+                    if key in masks:
+                        masks[key] &= ~bits[when]
+                    exceptions[when]["removed"] += 1
+        require(removed <= masks.keys(), "calendar_dates.txt bilinmeyen hizmeti kaldırıyor.")
+    require(masks, "calendar.txt veya ek hizmet içeren calendar_dates.txt gerekli.")
+    report["calendar_range"] = {"start": first.isoformat(), "end": last.isoformat()}
     if "feed_info.txt" in files:
         for row, at in read("feed_info", ""):
-            start, end = row.get("feed_start_date"), row.get("feed_end_date")
-            if start:
-                require(day >= day_of(start, at), f"{at} yayın dönemi başlamadı.")
-            if end:
-                require(day <= day_of(end, at), f"{at} yayın dönemi bitti.")
-    return known, active, {"start": min(boundaries).isoformat(), "end": max(boundaries).isoformat()}
+            require(report["counts"]["feed_info"] == 1, f"{at} birden fazla yayın bilgisi.")
+            # GTFS feed_info can explicitly assert no service before or
+            # after the calendar. Override only the bounds that are given.
+            if row.get("feed_start_date"):
+                first = day_of(row["feed_start_date"], at)
+            if row.get("feed_end_date"):
+                last = day_of(row["feed_end_date"], at)
+            require(first <= last, f"{at} yayın dönemi geçersiz.")
+    report["effective_range"] = {"start": first.isoformat(), "end": last.isoformat()}
+    for day, item in zip(days, report["days"]):
+        item["exceptions"] = exceptions[day]
+        item["status"] = "no_service" if first <= day <= last else "outside_period"
+    return masks
 
 
-def inspect_feed(archive, day, report):
+class Departures:
+    """Aggregate scheduled runs without storing lists of departure times."""
+
+    def __init__(self):
+        self.count = 0
+        self.first = math.inf
+        self.last = -1
+        self.stops = set()
+
+    def add(self, seconds, stop_ids):
+        self.count += 1
+        self.first = min(self.first, seconds)
+        self.last = max(self.last, seconds)
+        self.stops.update(stop_ids)
+
+    def summary(self):
+        return {"trips": self.count, "stops": len(self.stops),
+                "first_departure": show_clock(self.first),
+                "last_departure": show_clock(self.last)}
+
+
+def summarize(item, bit, masks, runs):
+    if item["status"] == "outside_period":
+        return
+    routes, shapes, services = set(), set(), set()
+    totals = Departures()
+    groups = defaultdict(Departures)
+    for (shape, stop_ids), trips in runs.items():
+        for ref, direction, service, departure in trips:
+            if masks[service] & bit:
+                routes.add(ref)
+                shapes.add(shape)
+                services.add(service)
+                totals.add(departure, stop_ids)
+                groups[ref, direction].add(departure, stop_ids)
+    if totals.count:
+        item["status"] = "active"
+        item["active"] = dict(totals.summary(), routes=len(routes),
+                              shapes=len(shapes), services=len(services))
+        item["directions"] = [
+            dict(groups[ref, direction].summary(), route_ref=ref,
+                 direction_id=int(direction) if direction else None)
+            for ref, direction in sorted(groups)
+        ]
+
+
+def inspect_feed(archive, days, report):
     files = archive_files(archive)
     counts, warnings = report["counts"], report["warnings"]
     extras = set(files) - {name + ".txt" for name in TABLES}
@@ -172,8 +238,7 @@ def inspect_feed(archive, day, report):
     def read(table, fields):
         return rows(archive, files, counts, table, fields)
 
-    known, active, span = services_for_day(read, files, day)
-    report["calendar_range"] = span
+    masks = service_calendar(read, files, days, report)
     agencies = set()
     for row, at in read("agency", "agency_name agency_url agency_timezone"):
         key = row.get("agency_id", "")
@@ -181,7 +246,7 @@ def inspect_feed(archive, day, report):
                 and row["agency_timezone"] == "Europe/Istanbul", f"{at} işletmeci veya saat dilimi geçersiz.")
         agencies.add(key)
     require(len(agencies) == 1 or "" not in agencies, "Çoklu işletmecide agency_id gerekli.")
-    routes = {}
+    routes, refs = {}, {}
     for row, at in read("routes", "route_id route_type"):
         key, agency = row["route_id"], row.get("agency_id", "")
         unique(routes, key, at)
@@ -189,6 +254,7 @@ def inspect_feed(archive, day, report):
         require(row.get("route_short_name", "").strip() or row.get("route_long_name", "").strip(),
                 f"{at} hat adı eksik.")
         routes[key] = number(row["route_type"], at)
+        refs[key] = at
     counts["bus_routes"] = sum(kind == 3 for kind in routes.values())
     require(counts["bus_routes"], "route_type=3 otobüs hattı yok.")
     if counts["bus_routes"] != len(routes):
@@ -219,10 +285,10 @@ def inspect_feed(archive, day, report):
     for row, at in read("trips", "trip_id route_id service_id shape_id"):
         key, route, service, shape = (row[x] for x in ("trip_id", "route_id", "service_id", "shape_id"))
         unique(trips, key, at)
-        require(route in routes and service in known, f"{at} hat veya takvim tanımsız.")
+        require(route in routes and service in masks, f"{at} hat veya takvim tanımsız.")
         require(row.get("direction_id", "") in ("", "0", "1"), f"{at} yön geçersiz.")
         require(shape in ordered_shapes or (not shape and routes[route] != 3), f"{at} geometri tanımsız.")
-        trips[key] = (route, service, shape, at)
+        trips[key] = (route, service, shape, at, row.get("direction_id", ""))
         used["routes"].add(route)
         used["shapes"].add(shape)
         used["services"].add(service)
@@ -248,10 +314,9 @@ def inspect_feed(archive, day, report):
         schedules[trip][order] = (stop, arrive, depart)
         used["stops"].add(stop)
 
-    live, departures = defaultdict(set), []
     # A shape and ordered stops can be shared by several route identifiers.
-    routes_by_pattern = defaultdict(set)
-    for key, (route, service, shape, at) in trips.items():
+    runs = defaultdict(list)
+    for key, (route, service, shape, at, direction) in trips.items():
         rows_by_order = schedules.pop(key, {})
         calls = [rows_by_order[i] for i in sorted(rows_by_order)]
         require(len({s for s, _, _ in calls}) >= 2, f"{at} bir seferde iki farklı durak bulunmalı.")
@@ -264,7 +329,7 @@ def inspect_feed(archive, day, report):
         if routes[route] != 3:
             continue
         pattern = (shape, tuple(stop for stop, _, _ in calls))
-        if pattern not in routes_by_pattern:
+        if pattern not in runs:
             try:
                 error = check_route([stops[stop] for stop in pattern[1]], ordered_shapes[shape])
             except (OSError, ValueError, TypeError, LookupError, AttributeError,
@@ -272,56 +337,71 @@ def inspect_feed(archive, day, report):
                 raise Invalid("Yerel Mersin sınır dosyası okunamadı veya geçersiz.") from cause
             if error is not None:
                 raise Invalid(f"{at} {error}")
-        routes_by_pattern[pattern].add(route)
-        if service not in active:
-            continue
-        departures.append(calls[0][2])
-        live["routes"].add(route)
-        live["shapes"].add(shape)
-        live["services"].add(service)
-        live["stops"].update(s for s, _, _ in calls)
+        runs[pattern].append((refs[route], direction, service, calls[0][2]))
 
-    counts["bus_patterns"] = len(routes_by_pattern)
-    counts["bus_route_patterns"] = sum(map(len, routes_by_pattern.values()))
-    for table, keys in (("stops", stops), ("routes", routes), ("shapes", ordered_shapes), ("services", known)):
+    counts["bus_patterns"] = len(runs)
+    counts["bus_route_patterns"] = sum(len({r[0] for r in group}) for group in runs.values())
+    for table, keys in (("stops", stops), ("routes", routes), ("shapes", ordered_shapes), ("services", masks)):
         unused = len(set(keys) - used[table])
         if unused:
             warnings.append(f"{table} içinde {unused} kullanılmayan kayıt var.")
     if missing_times:
         warnings.append(f"{missing_times} ara durak saati belirtilmemiş. Tahmin yapılmadı.")
-    if not departures:
-        require(day.isoformat() <= span["end"], "Hizmet takvimi sona erdi.")
-        raise Invalid("Seçilen hizmet gününde etkin otobüs seferi yok.")
-    report["active"] = {k: len(ids) for k, ids in live.items()}
-    report["active"].update(trips=len(departures), first_departure=show_clock(min(departures)),
-                            last_departure=show_clock(max(departures)))
+    for index, item in enumerate(report["days"]):
+        summarize(item, 1 << index, masks, runs)
 
 
-def check_feed(path, day):
-    report = {"ok": False, "date": day.isoformat(), "sha256": None, "counts": {},
-              "active": {}, "issues": [], "warnings": []}
+def check_feed_days(path, days):
+    """Return shared validation results and daily service summaries in input order."""
+    days = tuple(islice(days, MAX_DAYS + 1))
+    if not 1 <= len(days) <= MAX_DAYS or not all(type(day) is date for day in days):
+        raise ValueError(f"1 ile {MAX_DAYS} arasında hizmet günü gerekli.")
+    if len(set(days)) != len(days):
+        raise ValueError("Aynı hizmet günü tekrar edilemez.")
+    report = {"ok": False, "sha256": None, "counts": {}, "issues": [], "warnings": [],
+              "days": [{"date": day.isoformat(), "weekday": day.isoweekday(),
+                        "active": {}, "directions": []} for day in days]}
     try:
         with Path(path).open("rb") as stream:
             require(stream.seek(0, 2) <= MAX_ARCHIVE, "GTFS ZIP boyut sınırını aşıyor.")
             stream.seek(0)
             report["sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
             with zipfile.ZipFile(stream) as archive:
-                inspect_feed(archive, day, report)
+                inspect_feed(archive, days, report)
     except Invalid as error:
         report["issues"].append(str(error))
     except (OSError, EOFError, csv.Error, UnicodeError, zipfile.BadZipFile,
             zlib.error, NotImplementedError):
         report["issues"].append("ZIP veya UTF-8 CSV dosyası okunamadı.")
+    if report["issues"]:
+        for item in report["days"]:
+            item.update(status="invalid_feed", active={}, directions=[])
+            item.pop("exceptions", None)
     else:
-        report["ok"] = True
+        report["ok"] = all(item["status"] == "active" for item in report["days"])
+    return report
+
+
+def check_feed(path, day):
+    """Preserve the original flat report and failure semantics for one day."""
+    report = check_feed_days(path, [day])
+    report.update(report.pop("days")[0])
+    if report["status"] == "no_service":
+        report["issues"].append("Seçilen hizmet gününde etkin otobüs seferi yok.")
+    elif report["status"] == "outside_period":
+        report["issues"].append("Seçilen tarih raporda esas alınan dönemin dışında.")
     return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feed", type=Path)
-    parser.add_argument("--date", type=date.fromisoformat, required=True)
+    parser.add_argument("--date", type=date.fromisoformat, action="append", required=True)
     args = parser.parse_args()
-    result = check_feed(args.feed, args.date)
+    try:
+        result = (check_feed(args.feed, args.date[0]) if len(args.date) == 1
+                  else check_feed_days(args.feed, args.date))
+    except ValueError as error:
+        parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2))
     raise SystemExit(0 if result["ok"] else 1)

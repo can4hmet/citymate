@@ -369,7 +369,8 @@ canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'
 - `tools/geo/build_boundaries.py`: kaynak sınır/meta verisinden GeoJSON üretir.
 - [`tools/transit/check_gtfs.py`](../tools/transit/README.md) yerel GTFS
   arşivinde sabit saatli otobüs seferlerini, takvimi ve durak sırasını
-  denetler. `mersin.py` uygulamanın il sınırını kullanır ve durakların
+  denetler. `check_feed_days` birden çok hizmet gününü hat ve yön
+  bazında karşılaştırır. `mersin.py` uygulamanın il sınırını kullanır ve durakların
   güzergâh üzerinde doğru yönde eşleşmesini sınar. Araç veri yüklemez.
   Python 3.11+ ve Shapely ile `python3 -m unittest discover -s tools/transit` çalıştır.
 - `tools/map/pin_basemap_style.py`: dış stil iskeletini sabitler, renk
