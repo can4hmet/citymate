@@ -44,6 +44,9 @@ abstract final class AppGradients {
     colors: _stops,
   );
 
+  // Brand shading is shared by both themes, independent of the page palette.
+  static const Color _buttonShade = Color(0xFF030711);
+
   /// Same diagonal sweep behind white action labels. Shade the two
   /// brighter stops once so the text clears 4.5:1 even over the grain,
   /// without painting a second overlay on each button.
@@ -51,8 +54,8 @@ abstract final class AppGradients {
     begin: diagonal.begin,
     end: diagonal.end,
     colors: [
-      Color.lerp(AppColors.gradientTop, AppColors.darkVoid, .35)!,
-      Color.lerp(AppColors.gradientMid, AppColors.darkVoid, .21)!,
+      Color.lerp(AppColors.gradientTop, _buttonShade, .35)!,
+      Color.lerp(AppColors.gradientMid, _buttonShade, .21)!,
       AppColors.gradientBottom,
     ],
   );

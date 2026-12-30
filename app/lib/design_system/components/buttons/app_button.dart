@@ -149,7 +149,7 @@ class AppButton extends StatelessWidget {
   Color _foregroundColor(BuildContext context) => switch (variant) {
     AppButtonVariant.primary => context.colors.onBrand,
     AppButtonVariant.secondary => context.colors.textPrimary,
-    AppButtonVariant.text => context.colors.brand,
+    AppButtonVariant.text => context.colors.accent,
   };
 }
 

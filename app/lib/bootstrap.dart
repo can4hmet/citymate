@@ -6,6 +6,7 @@ import 'package:citymate/core/auth/secure_session_storage.dart';
 import 'package:citymate/core/auth/session_persistence.dart';
 import 'package:citymate/core/config/env_config.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/application/second_factor_provider.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
@@ -127,14 +128,8 @@ Future<void> bootstrap() async {
   );
 }
 
-/// The screen a build with no Supabase configuration shows instead of
-/// dying.
-///
-/// Deliberately built from nothing but `flutter/widgets` — no theme, no
-/// provider scope, no design system — because the whole point is that it
-/// renders when the app's own start-up has not run. It is a developer
-/// screen: a release build is produced by a script that passes the
-/// defines, so nobody who is not building this app can reach it.
+/// The developer screen for builds missing their Supabase configuration.
+/// Static palette tokens work before the app theme and services are ready.
 class _MisconfiguredApp extends StatelessWidget {
   const _MisconfiguredApp();
 
@@ -145,7 +140,7 @@ class _MisconfiguredApp extends StatelessWidget {
     return const Directionality(
       textDirection: TextDirection.ltr,
       child: ColoredBox(
-        color: Color(0xFF09111D),
+        color: AppColors.darkBackground,
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(32),
@@ -154,7 +149,7 @@ class _MisconfiguredApp extends StatelessWidget {
               '${EnvConfig.missingConfigurationMessage}',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFFF2F5FB),
+                color: AppColors.darkTextPrimary,
                 fontSize: 15,
                 height: 1.6,
               ),

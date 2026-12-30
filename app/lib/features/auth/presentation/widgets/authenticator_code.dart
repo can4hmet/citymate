@@ -1,6 +1,5 @@
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/controls/verification_code_field.dart';
-import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/domain/second_factor.dart';
@@ -87,7 +86,6 @@ class _AuthenticatorCodeState extends State<AuthenticatorCode> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final error = _input.text.isEmpty ? widget.error : null;
     return Column(
       spacing: AppSpacing.space2,
@@ -104,7 +102,7 @@ class _AuthenticatorCodeState extends State<AuthenticatorCode> {
             busy: widget.busy,
             autofocus: widget.autofocus,
             obscure: true,
-            accent: dark ? AppColors.gradientTop : context.colors.brand,
+            accent: context.colors.accent,
             hasError: error != null,
             onChanged: () => setState(() {}),
           ),

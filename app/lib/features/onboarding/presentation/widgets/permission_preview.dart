@@ -266,7 +266,7 @@ class LocationPreview extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(AppIcons.location, size: 16, color: colors.brand),
+                    Icon(AppIcons.location, size: 16, color: colors.accent),
                     const SizedBox(width: AppSpacing.space1),
                     Expanded(
                       child: Text(

@@ -99,7 +99,7 @@ class _ChallengeState extends ConsumerState<_Challenge> {
       title: 'İki adımlı doğrulama',
       onBack: _cancel,
       children: [
-        Icon(AppIcons.shield, size: 56, color: context.colors.brand),
+        Icon(AppIcons.shield, size: 56, color: context.colors.accent),
         if (_devices.isEmpty) ...[
           if (_error case final message?) ...[
             AuthenticatorError(message),

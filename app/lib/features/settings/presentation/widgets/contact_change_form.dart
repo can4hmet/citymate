@@ -55,7 +55,7 @@ class ContactChangeForm extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? AppColors.gradientTop : colors.brand;
+    final accent = colors.accent;
     return Scaffold(
       backgroundColor: dark ? colors.background : colors.surface,
       body: Stack(

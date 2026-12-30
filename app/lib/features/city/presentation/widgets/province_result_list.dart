@@ -135,7 +135,7 @@ class _ResultRowState extends State<ResultRow> {
                     colour: colors.textPrimary,
                   ),
                 ),
-                Icon(AppIcons.proceed, size: 18, color: colors.brand),
+                Icon(AppIcons.proceed, size: 18, color: colors.accent),
               ],
             ),
           ),

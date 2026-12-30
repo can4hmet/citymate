@@ -406,7 +406,7 @@ class _PlanRow extends StatelessWidget {
             children: [
               Icon(
                 selected ? AppIcons.fieldValid : AppIcons.ruleUnmet,
-                color: selected ? colors.brand : colors.textSecondary,
+                color: selected ? colors.accent : colors.textSecondary,
                 size: 22,
               ),
               const SizedBox(width: AppSpacing.space1 + AppSpacing.half),

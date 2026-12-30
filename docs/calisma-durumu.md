@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Daha aydınlık koyu tema
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/f79812a51da921eb1135850a14452b6ef7880256) · [Sekiz ekranın önceki ve yeni görünümü](kanit/2026-12-30/koyu-tema/README.md) · [Palet](urun-gereksinimleri.md#renk-paleti--koyu-tema-açık-temanın-tersi)
+
+**Teslim** — Koyu tema mavi-gri bir sayfa zemini, ayrı kart ve form yüzeyleri, daha açık metinler ve bağlantılar kullanıyor. Giriş ve Ayarlar aynı yumuşak mavi ışığı paylaşıyor. Profilin mavi çerçevesi, ana düğmeler ve kategori renkleri korundu. Şehir seçimi ve varsayılan koyu harita da aydınlatıldı. Açık temanın sekiz karşılaştırma görüntüsü, önceki sürümden alınan görüntülerle bayt düzeyinde aynı.
+
+**Denetim** — Son uygulama ağacı `dc2226155a34d6946d711f8b8210531146e87acc`. 134 hedefli test ve son inceleme sonrasında 22 ilk açılış testi geçti. İlk tam koşu sırasında güncellenen plan işareti testi eski renkle 2,47:1 ölçtü. Düzeltilmiş işaret 6,17:1. Son uygulamada Flutter analizi ve biçim temiz. Güncel kodla baştan çalıştırılan tam pakette 768/768 Flutter testi geçti. Örnek profil yerel Supabase’den okundu, ardından test hesabı silindi.
+
+**Sınırlar** — Görseller Flutter test yüzeyinden alındı. Fiziksel telefondaki parlaklık ve gerçek MapLibre sokak görüntüsü ayrıca doğrulanacak. APK derlenmedi. Geri dönüşte bu tema değişikliğini geri al. Veritabanı değişikliği yok.
+
+**Sıradaki iş** — [Engellenenler](teknik-plan.md#engellenenler-için-ilk-gerçek-hedef). Gerçek hastane kaydının kaynak ve lisans kontrolü için gereken alan adlarına ağ izni verilmedi. Yalnızca yerel testlerde geçici kayıt kullan. Yayım verisi ekleme.
+
 ## 30 Aralık 2026 · Ayar verileri ve son test
 
 [Doğrulanan uygulama sürümü](https://github.com/can4hmet/citymate/commit/90d950ce9380605bfa1ef9acf6c7b4636f50589f) · [Hangi veri nerede saklanıyor?](ayar-verileri.md) · [Ayarlar sırası](teknik-plan.md#ayarlardaki-yakında-seçenekleri)

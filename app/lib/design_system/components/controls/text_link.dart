@@ -44,7 +44,9 @@ class _TextLinkState extends State<TextLink> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final enabled = widget.onPressed != null;
-    final color = enabled ? (widget.tone ?? colors.brand) : colors.textTertiary;
+    final color = enabled
+        ? (widget.tone ?? colors.accent)
+        : colors.textTertiary;
 
     return Semantics(
       button: true,

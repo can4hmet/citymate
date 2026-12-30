@@ -39,7 +39,7 @@ class AppGlassButton extends StatelessWidget {
     final foreground = !enabled
         ? colors.textTertiary
         : selected
-        ? colors.brand
+        ? colors.accent
         : colors.textPrimary;
 
     return Semantics(

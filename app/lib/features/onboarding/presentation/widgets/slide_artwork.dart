@@ -1682,7 +1682,7 @@ class _SuggestionChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(AppIcons.assistant, size: 13, color: colors.brand),
+                Icon(AppIcons.assistant, size: 13, color: colors.accent),
                 const SizedBox(width: AppSpacing.half + 2),
                 Flexible(
                   child: Text(

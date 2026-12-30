@@ -670,15 +670,20 @@ Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme
 
 | Rol | Hex |
 |---|---|
-| Zemin — şehir dışı boş alan | `#030711` |
-| Sayfa zemini | `#09111D` |
-| Kart / yüzey | `#131C2A` |
-| Sessiz dolgu | `#1F2937` |
-| İnce çizgi | `#28313E` |
-| Kenarlık | `#384250` |
-| Üçüncül metin | `#6B7584` |
-| İkincil metin | `#99A2B0` |
+| Zemin — şehir dışı boş alan | `#101C30` |
+| Sayfa zemini | `#18263B` |
+| Kart / yüzey | `#253851` |
+| Sessiz dolgu | `#314762` |
+| İnce çizgi | `#3B506B` |
+| Kenarlık | `#7F9BB9` |
+| Üçüncül metin | `#ABBDD6` |
+| İkincil metin | `#C2D1E6` |
 | Ana metin | `#F2F5FB` |
+
+[30 Aralık 2026 koyu tema karşılaştırması](kanit/2026-12-30/koyu-tema/README.md)
+uyarınca koyu yüzeylerde bağlantılar, odak ve seçili simgeler için
+`#88C7FF` kullanılır. Açık temanın renkleri ve iki temadaki ana düğme
+gradyanı korunur.
 
 ### Marka Gradyanı — her iki temada aynı
 
@@ -688,15 +693,15 @@ Tüm değerler algısal olarak tekdüze bir uzayda (OKLCH) hesaplanır; türetme
 | Orta | `#1C7DEE` | L 0.60 C 0.190 H 256 |
 | Alt (koyu lacivert-mavi) | `#2043CD` | L 0.46 C 0.215 H 266 |
 
-Düz bir renk gerektiğinde (odak halkası, küçük ikon) `#0074E8` kullanılır — aynı H 256 hattında, beyaz metnin üzerinde her zaman ≥4.5:1 kalan en açık ton. Marka gradyanı ekranda **tek** olmalıdır; ikincisi eklendiği anda hiçbiri vurgu olmaktan çıkar.
+Düz dolgulu birincil eylemlerde `#0074E8` üzerinde beyaz metin kullanılır. Koyu zeminde metin veya simge olarak kullanılan mavi vurgu `#88C7FF` olur. Marka gradyanı ekranda tek bir ana eyleme dikkat çeker.
 
 ### İşlevsel Renkler — her birinin tek bir görevi var
 
 | Rol | Açık tema | Koyu tema |
 |---|---|---|
 | Premium işareti (kilit) | `#97750D` | `#D6B35A` |
-| Hata | `#AF3C3A` | `#E97871` |
-| Başarı | `#397949` | `#78B685` |
+| Hata | `#AF3C3A` | `#FFAAA4` |
+| Başarı | `#397949` | `#80D9A6` |
 
 Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
@@ -714,7 +719,7 @@ Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 | Tema | Kara | Su | Anayol | Erişim |
 |---|---|---|---|---|
 | Varsayılan — açık | `#ECF0F7` | `#B8D5EF` | `#FFFFFF` | Herkes |
-| Varsayılan — koyu | `#0D1015` | `#1A2029` | `#414B5A` | Herkes |
+| Varsayılan — koyu | `#202F44` | `#244B68` | `#637F9E` | Herkes |
 | Mürekkep Mavisi | `#0A1426` | `#13406B` | `#3B66A8` | Premium |
 | Neon Mor | `#120B22` | `#2E1C5E` | `#6A4ACF` | Premium |
 | Petrol Yeşili | `#0A1511` | `#0F4038` | `#2F6A55` | Premium |

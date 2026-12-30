@@ -469,7 +469,7 @@ class SearchPill extends StatelessWidget {
               child: Icon(
                 AppIcons.search,
                 size: 20,
-                color: focused ? colors.brand : colors.textTertiary,
+                color: focused ? colors.accent : colors.textTertiary,
               ),
             ),
             const SizedBox(width: AppSpacing.space1 + 4),
@@ -482,7 +482,7 @@ class SearchPill extends StatelessWidget {
                 style: AppTextStyles.bodyLarge.copyWith(
                   color: colors.textPrimary,
                 ),
-                cursorColor: colors.brand,
+                cursorColor: colors.accent,
                 cursorRadius: const Radius.circular(2),
                 decoration: InputDecoration(
                   isDense: true,

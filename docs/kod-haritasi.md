@@ -109,6 +109,12 @@ başlığı, grup ve satırları içerir. `SettingsCategoryIcon` kategori simges
 listeyle sayfa başlığı arasında paylaşır. `settings_info.dart` bilgi panellerini açar. Tema
 `theme_choice.dart` üzerinden değiştirilir. İletişim izni oturuma bağlı
 `MarketingConsentRow` ile Bildirimler sayfasındadır.
+Koyu temada zemin ve kartlar `design_system/tokens/app_colors.dart` içinden,
+bağlantı ve simgeler `AppColorScheme.accent` üzerinden boyanır. Marka
+dolgusu `brand` olarak kalır. Giriş ve Ayarlar `AuthBackdrop` ışığını,
+şehir seçimi `ProvinceCanvasPalette` renklerini kullanır.
+[Önceki ve yeni görünümler](kanit/2026-12-30/koyu-tema/README.md).
+
 [Ayarların saklandığı yerler](ayar-verileri.md) ·
 [Gruplu liste ve doğrulama](kanit/2026-12-29/ayarlar/README.md) ·
 [İç sayfaların açık ve koyu teması](kanit/2026-12-30/ayarlar-gorunum/README.md) ·

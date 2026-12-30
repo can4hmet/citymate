@@ -74,7 +74,7 @@ class AccountSettings extends ConsumerWidget {
               onPressed: edit,
               style: TextButton.styleFrom(
                 foregroundColor: dark
-                    ? AppColors.gradientTop
+                    ? AppColors.darkAccent
                     : AppColors.gradientBottom,
                 textStyle: AppTextStyles.bodySmall.weighted(FontWeight.w700),
               ),

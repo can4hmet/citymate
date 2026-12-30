@@ -54,7 +54,7 @@ class ThemePreviewCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppRadii.card),
                 border: Border.all(
-                  color: selected ? colors.brand : colors.border,
+                  color: selected ? colors.accent : colors.border,
                   width: selected ? 2 : 1,
                 ),
               ),
@@ -80,7 +80,7 @@ class ThemePreviewCard extends StatelessWidget {
                 Icon(
                   selected ? AppIcons.fieldValid : AppIcons.ruleUnmet,
                   size: 16,
-                  color: selected ? colors.brand : colors.textTertiary,
+                  color: selected ? colors.accent : colors.textTertiary,
                 ),
                 const SizedBox(width: AppSpacing.half),
                 Flexible(

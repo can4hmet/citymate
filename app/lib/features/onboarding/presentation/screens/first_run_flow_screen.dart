@@ -785,7 +785,7 @@ class _PermissionPage extends StatelessWidget {
                         Icon(
                           AppIcons.fieldValid,
                           size: 16,
-                          color: colors.brand,
+                          color: colors.accent,
                         ),
                         const SizedBox(width: AppSpacing.space1),
                         Expanded(
@@ -909,7 +909,7 @@ class _AccountBenefits extends StatelessWidget {
                         color: colors.brand.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(AppRadii.small),
                       ),
-                      child: Icon(icon, size: 17, color: colors.brand),
+                      child: Icon(icon, size: 17, color: colors.accent),
                     ),
                     const SizedBox(width: AppSpacing.space1 + 4),
                     Expanded(

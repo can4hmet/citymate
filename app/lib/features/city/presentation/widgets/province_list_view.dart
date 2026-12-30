@@ -279,7 +279,7 @@ class _ProvinceRowState extends State<_ProvinceRow> {
                     ),
                   ),
                 ),
-                Icon(AppIcons.forward, size: 18, color: colors.brand),
+                Icon(AppIcons.forward, size: 18, color: colors.accent),
               ],
             ),
           ),

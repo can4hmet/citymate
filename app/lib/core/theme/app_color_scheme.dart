@@ -31,6 +31,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     required this.textPrimary,
     required this.textSecondary,
     required this.textTertiary,
+    required this.accent,
     required this.brand,
     required this.onBrand,
     required this.premiumGold,
@@ -50,6 +51,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     textPrimary: AppColors.lightTextPrimary,
     textSecondary: AppColors.lightTextSecondary,
     textTertiary: AppColors.lightTextTertiary,
+    accent: AppColors.brand,
     brand: AppColors.brand,
     onBrand: AppColors.onBrand,
     premiumGold: AppColors.premiumGoldLight,
@@ -69,6 +71,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     textPrimary: AppColors.darkTextPrimary,
     textSecondary: AppColors.darkTextSecondary,
     textTertiary: AppColors.darkTextTertiary,
+    accent: AppColors.darkAccent,
     brand: AppColors.brand,
     onBrand: AppColors.onBrand,
     premiumGold: AppColors.premiumGoldDark,
@@ -96,6 +99,10 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
 
   /// De-emphasised data: units, counts, captions, tick labels.
   final Color textTertiary;
+
+  /// Foreground blue for links, action glyphs and keyboard focus.
+  /// Use [brand] for a filled control with white text.
+  final Color accent;
 
   /// Flat brand fallback. Same value in both themes — see the class doc.
   final Color brand;
@@ -125,6 +132,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     Color? textPrimary,
     Color? textSecondary,
     Color? textTertiary,
+    Color? accent,
     Color? brand,
     Color? onBrand,
     Color? premiumGold,
@@ -143,6 +151,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
       textPrimary: textPrimary ?? this.textPrimary,
       textSecondary: textSecondary ?? this.textSecondary,
       textTertiary: textTertiary ?? this.textTertiary,
+      accent: accent ?? this.accent,
       brand: brand ?? this.brand,
       onBrand: onBrand ?? this.onBrand,
       premiumGold: premiumGold ?? this.premiumGold,
@@ -166,6 +175,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textTertiary: Color.lerp(textTertiary, other.textTertiary, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
       brand: Color.lerp(brand, other.brand, t)!,
       onBrand: Color.lerp(onBrand, other.onBrand, t)!,
       premiumGold: Color.lerp(premiumGold, other.premiumGold, t)!,

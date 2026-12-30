@@ -333,7 +333,7 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
                 // Not a CircularProgressIndicator: §1.2 rules out the
                 // spinning ring, and shrinking it to 16px does not make it a
                 // different thing.
-                OrbitDots(color: colors.brand, width: 34, height: 14),
+                OrbitDots(color: colors.accent, width: 34, height: 14),
                 const SizedBox(width: AppSpacing.space1),
                 Text(
                   'Kod doğrulanıyor…',

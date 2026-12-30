@@ -16,9 +16,9 @@ import 'package:flutter/painting.dart';
 ///   hairlines all flip. The brand gradient is the one constant: the same
 ///   [gradientTop] → [gradientMid] → [gradientBottom] sweep sits behind
 ///   every primary button, header and splash frame in both themes, exactly
-///   like the mark itself does. [brand]/[onBrand] are the flat fallback for
-///   contexts a three-stop gradient cannot reach (a focus ring, a small
-///   icon tint) — the same colour in both themes for the same reason.
+///   like the mark itself does. [brand] and [onBrand] remain the flat
+///   button pair. [darkAccent] brightens foreground links and action
+///   icons against blue-grey surfaces.
 /// * **Everything that is not the brand stays quiet.** Backgrounds,
 ///   surfaces, hairlines and text are still one desaturated hue at
 ///   different lightnesses, and still fully invert between themes. The
@@ -35,12 +35,9 @@ import 'package:flutter/painting.dart';
 ///   [errorLight]/[errorDark] a failure, [successLight]/[successDark] a
 ///   confirmation.
 ///
-/// Values are computed in OKLCH, which is perceptually uniform, so
-/// lightness steps look evenly spaced rather than merely being evenly
-/// numbered, and every pairing below is measured against its background at
-/// the bottom of this file. See `tools/palette/oklch.py` for the
-/// derivation and `tools/icons/process_logo.py` for how the same gradient
-/// stops were read back out of the mark itself.
+/// See `tools/palette/oklch.py` for the original palette derivation and
+/// `tools/icons/process_logo.py` for the gradient sampled from the mark.
+/// Tests under `test/design_system/tokens` check contrast on the actual surfaces.
 abstract final class AppColors {
   const AppColors._();
 
@@ -55,16 +52,19 @@ abstract final class AppColors {
   static const Color lightTextSecondary = Color(0xFF586679); // 5.29:1
   static const Color lightTextPrimary = Color(0xFF122136); // 14.66:1
 
-  // ── Dark — the inverse: deep ground, pale ink ───────────────────────────
-  static const Color darkVoid = Color(0xFF030711);
-  static const Color darkBackground = Color(0xFF09111D); // L 0.175
-  static const Color darkSurface = Color(0xFF131C2A);
-  static const Color darkSurfaceMuted = Color(0xFF1F2937);
-  static const Color darkHairline = Color(0xFF28313E);
-  static const Color darkBorder = Color(0xFF384250);
-  static const Color darkTextTertiary = Color(0xFF6B7584); // 4.06:1
-  static const Color darkTextSecondary = Color(0xFF99A2B0); // 7.34:1
-  static const Color darkTextPrimary = Color(0xFFF2F5FB); // 17.33:1
+  // ── Dark — blue-grey surfaces, pale ink ────────────────────────────────
+  static const Color darkVoid = Color(0xFF101C30);
+  static const Color darkBackground = Color(0xFF18263B);
+  static const Color darkSurface = Color(0xFF253851);
+  static const Color darkSurfaceMuted = Color(0xFF314762);
+  static const Color darkHairline = Color(0xFF3B506B);
+  static const Color darkBorder = Color(0xFF7F9BB9);
+  static const Color darkTextTertiary = Color(0xFFABBDD6);
+  static const Color darkTextSecondary = Color(0xFFC2D1E6);
+  static const Color darkTextPrimary = Color(0xFFF2F5FB);
+
+  /// Text and control icons on dark surfaces. Brand fills stay theme-independent.
+  static const Color darkAccent = Color(0xFF88C7FF);
 
   // Settings index icon wells, shared across themes. Keep their colours
   // independent of places on the map.
@@ -94,13 +94,13 @@ abstract final class AppColors {
   static const Color onBrand = Color(0xFFFFFFFF);
 
   // ── Functional — one job each, never decorative ───────────────────────
-  static const Color premiumGoldDark = Color(0xFFD6B35A); // 9.42:1 on dark
+  static const Color premiumGoldDark = Color(0xFFD6B35A); // 7.58:1 on dark
   static const Color premiumGoldLight = Color(0xFF97750D); // 3.91:1 on light
 
   static const Color errorLight = Color(0xFFAF3C3A); // 5.39:1 on light
-  static const Color errorDark = Color(0xFFE97871); // 6.66:1 on dark
+  static const Color errorDark = Color(0xFFFFAAA4); // 8.37:1 on dark
   static const Color successLight = Color(0xFF397949); // 4.75:1 on light
-  static const Color successDark = Color(0xFF78B685); // 7.96:1 on dark
+  static const Color successDark = Color(0xFF80D9A6); // 8.99:1 on dark
 
   // ── Category pins — map data only, never interface chrome ─────────────
   // Hues re-spaced around the wider brand gradient (H 246→266 is now live
@@ -152,9 +152,9 @@ abstract final class AppColors {
   static const Color mapDefaultLightWater = Color(0xFFB8D5EF);
   static const Color mapDefaultLightMainRoad = Color(0xFFFFFFFF);
 
-  static const Color mapDefaultDarkLand = Color(0xFF0D1015);
-  static const Color mapDefaultDarkWater = Color(0xFF1A2029);
-  static const Color mapDefaultDarkMainRoad = Color(0xFF414B5A);
+  static const Color mapDefaultDarkLand = Color(0xFF202F44);
+  static const Color mapDefaultDarkWater = Color(0xFF244B68);
+  static const Color mapDefaultDarkMainRoad = Color(0xFF637F9E);
 
   static const Color mapInkBlueLand = Color(0xFF0A1426);
   static const Color mapInkBlueWater = Color(0xFF13406B);

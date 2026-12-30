@@ -322,7 +322,7 @@ class _NeonFieldState extends State<NeonField> with TickerProviderStateMixin {
                       inputFormatters: widget.inputFormatters,
                       onChanged: widget.onChanged,
                       onSubmitted: widget.onSubmitted,
-                      cursorColor: colors.brand,
+                      cursorColor: colors.accent,
                       cursorRadius: const Radius.circular(1),
                       style: AppTextStyles.bodyLarge
                           .weighted(FontWeight.w600)
@@ -409,7 +409,7 @@ class _LabelLine extends StatelessWidget {
     final color = hasError
         ? colors.error
         : focused
-        ? colors.brand
+        ? colors.accent
         : colors.textSecondary;
 
     // **Both halves are Flexible, and the label is not Expanded.** Expanded
@@ -461,7 +461,7 @@ class _LeadingIcon extends StatelessWidget {
         final resting = enabled ? colors.textTertiary : colors.hairline;
         final color = hasError
             ? colors.error
-            : Color.lerp(resting, colors.brand, focus.value)!;
+            : Color.lerp(resting, colors.accent, focus.value)!;
         return Icon(icon, size: 19, color: color);
       },
     );

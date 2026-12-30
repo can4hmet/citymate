@@ -141,7 +141,7 @@ class _LockPanel extends StatelessWidget {
                   spacing: AppSpacing.space2,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(AppIcons.appLock, size: 64, color: colors.brand),
+                    Icon(AppIcons.appLock, size: 64, color: colors.accent),
                     Semantics(
                       header: true,
                       child: Text(

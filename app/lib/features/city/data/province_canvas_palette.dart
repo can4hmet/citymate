@@ -75,7 +75,7 @@ class ProvinceCanvasPalette {
   /// the brand, the categories and the transit lines is not decoration, and
   /// a picker lit in four unrelated hues would be a wallpaper.
   factory ProvinceCanvasPalette.dark() => const ProvinceCanvasPalette(
-    ground: Color(0xFF040912),
+    ground: Color(0xFF101C30),
     pools: [
       AuroraPool(
         colour: Color(0xFF1C7DEE),
@@ -110,9 +110,9 @@ class ProvinceCanvasPalette {
         opacity: 0.24,
       ),
     ],
-    land: Color(0xFF39455A),
-    landEdge: Color(0xFF7B8AA1),
-    shadow: Color(0xFF010409),
+    land: Color(0xFF465D79),
+    landEdge: Color(0xFF92AAC5),
+    shadow: Color(0xFF091321),
     selectionTop: Color(0xFF54ACF4),
     selectionBottom: Color(0xFF2043CD),
     selectedEdge: Color(0xFFF3F6FB),

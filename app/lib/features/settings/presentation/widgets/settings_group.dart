@@ -109,10 +109,10 @@ class SettingsHeaderButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(icon, size: 21),
       style: IconButton.styleFrom(
-        foregroundColor: transparent
+        foregroundColor: Theme.of(context).brightness == Brightness.dark
+            ? context.colors.accent
+            : transparent
             ? context.colors.textPrimary
-            : Theme.of(context).brightness == Brightness.dark
-            ? AppColors.gradientTop
             : AppColors.gradientBottom,
         backgroundColor: transparent
             ? Colors.transparent
@@ -172,7 +172,7 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? AppColors.gradientTop : AppColors.gradientBottom;
+    final accent = dark ? colors.accent : AppColors.gradientBottom;
     final corners = BorderRadius.circular(settingsRadius);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,9 +193,7 @@ class SettingsGroup extends StatelessWidget {
                     width: 15,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: dark
-                          ? AppColors.gradientTop
-                          : AppColors.gradientMid,
+                      color: dark ? accent : AppColors.gradientMid,
                       borderRadius: BorderRadius.circular(AppRadii.pill),
                     ),
                   ),
@@ -233,7 +231,7 @@ class SettingsGroup extends StatelessWidget {
               borderRadius: corners,
               side: BorderSide(
                 color: dark
-                    ? AppColors.gradientTop.withValues(alpha: .16)
+                    ? colors.hairline
                     : AppColors.onBrand.withValues(alpha: .8),
               ),
             ),
@@ -247,7 +245,9 @@ class SettingsGroup extends StatelessWidget {
                       thickness: .8,
                       indent: index ? 58 : AppSpacing.space2,
                       endIndent: index ? 0 : AppSpacing.space2,
-                      color: colors.hairline.withValues(alpha: .72),
+                      color: dark
+                          ? colors.hairline
+                          : colors.hairline.withValues(alpha: .72),
                     ),
                   children[i],
                 ],
@@ -370,7 +370,7 @@ class SettingsRow extends StatelessWidget {
                   Icon(
                     checked ? AppIcons.fieldValid : AppIcons.forward,
                     size: checked ? 20 : 17,
-                    color: checked ? colors.brand : colors.textTertiary,
+                    color: checked ? colors.accent : colors.textTertiary,
                   ),
                 ],
               ],

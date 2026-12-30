@@ -139,7 +139,7 @@ class _PulseButtonState extends State<PulseButton>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = widget.tone ?? colors.brand;
+    final accent = widget.tone ?? colors.accent;
 
     return Semantics(
       button: true,

@@ -5,6 +5,7 @@ import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/buttons/app_button.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -446,6 +447,34 @@ void main() {
     expect(image.image, const AssetImage('assets/city/premium_coast.webp'));
     expect(image.fit, BoxFit.contain);
     expect(tester.getSize(artwork), const Size(168, 144));
+  });
+
+  testWidgets('selected plan stays visible against the tinted dark card', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(body: PremiumOffer()),
+      ),
+    );
+    final selected = tester.widget<Icon>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Icon &&
+            widget.icon == AppIcons.fieldValid &&
+            widget.size == 22,
+      ),
+    );
+    final card = Color.alphaBlend(
+      AppColors.brand.withValues(alpha: .08),
+      AppColors.darkSurface,
+    );
+    expect(
+      (selected.color!.computeLuminance() + .05) /
+          (card.computeLuminance() + .05),
+      greaterThanOrEqualTo(3),
+    );
   });
 
   testWidgets('light offer captions clear 4.5:1 over the tinted field', (
