@@ -51,7 +51,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. [Sokak ve Uydu](kanit/2026-12-30/uydu/README.md) yerelde doğrulandı. [Yazı boyutu](kanit/2026-12-30/yazi-boyutu/README.md) etkin. Bu kategoride bekleyen satır kalmadı. |
 | 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Belediye yanıtı bekleniyor. [Mesafe birimi ve ölçek](kanit/2026-12-30/mesafe-birimi/README.md) etkin. |
 | 7 | Veri ve depolama | [Önbelleği temizleme](kanit/2026-12-30/onbellek/README.md) Flutter testlerini geçti. Çevrimdışı şehirler bekliyor. |
-| 8 | Erişilebilirlik | Yüksek kontrast |
+| 8 | Erişilebilirlik | [Yüksek kontrast](kanit/2026-12-30/yuksek-kontrast/README.md) iki temada etkin. Bu kategoride bekleyen satır kalmadı. |
 | 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
 
 ### Engellenenler için ilk gerçek hedef
@@ -167,10 +167,29 @@ Ardından bağlantıyı aç ve geçici verilerin yeniden geldiğini kontrol et.
 harita yüzeyinde Mersin adı görünmedi ve Tarsus etiketi il sınırında
 kesildi. İlk cihaz turunda Android ve iOS ile karşılaştır.
 
-**Sıradaki bağımsız iş** — Erişilebilirlik → Yüksek kontrast.
-İki temada sistem ayarıyla ilişkiyi ve cihazda kalıcı tercihi belirle.
-Metin, simge, odak ve seçim durumlarını ölç. Büyük yazı ve azaltılmış
-hareketle birlikte dene.
+### Erişilebilirlik
+
+[Yüksek kontrast](kanit/2026-12-30/yuksek-kontrast/README.md) cihazda
+saklanır. Telefon yüksek kontrast bildirirse bu tercih önceliklidir.
+Flutter 3.38.4 ile Android'de elle seçim kullanılabilir. iOS'ta sistem
+ayarını ve uygulama tercihini birlikte dene. Fiziksel cihazda TalkBack
+ve VoiceOver ile anahtarı, odak sırasını ve açık formda yazının korunmasını
+doğrula. Harita ve kategori renklerini ayrı değerlendir.
+
+### Yardım ve destek
+
+**Sıradaki bağımsız iş** — Hata veya sorun bildir.
+[Mevcut Destek talebi satırı](../app/lib/features/settings/presentation/screens/preference_pages.dart)
+e-posta adresini kopyalar. Depodaki 17 Supabase göçünde bu işlem için
+bir destek tablosu bulunmadı. Üründeki [destek talepleri](urun-gereksinimleri.md#destek-talepleri)
+ile ortak bir kayıt modeli tasarla. Gönderim sonucunu kullanıcıya açıkça
+göster. Sunucuda doğrulamayı, kalıcı kaydı ve erişim sınırlarını
+yerel veritabanında sına. Bağlantı kesilirse girilen metni koru.
+Tekrar denemede aynı bildirimi iki defa oluşturma. Oturum bilgilerini,
+konumu veya kişisel verileri kendiliğinden rapora ekleme.
+
+Ardından Uygulamayı değerlendir için mağaza erişimini ve yayımlanmış
+uygulama kimliklerini kontrol et.
 
 ## İş sırası
 

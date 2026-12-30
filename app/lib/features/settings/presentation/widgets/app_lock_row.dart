@@ -27,8 +27,6 @@ class AppLockRow extends ConsumerWidget {
           contentPadding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.space2,
           ),
-          activeTrackColor: colors.brand,
-          activeThumbColor: colors.onBrand,
           title: Text(
             'Uygulama kilidi',
             style: AppTextStyles.body

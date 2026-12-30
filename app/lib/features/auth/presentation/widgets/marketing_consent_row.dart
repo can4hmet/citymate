@@ -177,11 +177,15 @@ class _MarketingConsentRowState extends ConsumerState<MarketingConsentRow> {
                   // locking it would strand anyone who changed their mind
                   // twice on a slow connection.
                   onChanged: enabled ? _set : null,
-                  activeThumbColor: colors.onBrand,
-                  activeTrackColor: colors.brand,
-                  inactiveThumbColor: colors.surface,
-                  inactiveTrackColor: colors.surfaceMuted,
-                  trackOutlineColor: WidgetStatePropertyAll(colors.border),
+                  inactiveThumbColor: colors.highContrast
+                      ? null
+                      : colors.surface,
+                  inactiveTrackColor: colors.highContrast
+                      ? null
+                      : colors.surfaceMuted,
+                  trackOutlineColor: colors.highContrast
+                      ? null
+                      : WidgetStatePropertyAll(colors.border),
                 ),
               ),
           ],

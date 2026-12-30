@@ -284,8 +284,6 @@ class _ChannelsPageState extends ConsumerState<_ChannelsPage> {
                     settings.saving || !settings.available(topic, channel)
                     ? null
                     : (value) => _change(channel, enabled: value),
-                activeTrackColor: colors.brand,
-                activeThumbColor: colors.onBrand,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.space2,
                 ),

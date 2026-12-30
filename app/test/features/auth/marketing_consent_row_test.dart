@@ -25,14 +25,19 @@ class _DelayedConsent extends FakeAuthRepository {
 }
 
 void main() {
-  Future<_DelayedConsent> showRow(WidgetTester tester) async {
+  Future<_DelayedConsent> showRow(
+    WidgetTester tester, {
+    bool highContrast = false,
+  }) async {
     final auth = _DelayedConsent();
     addTearDown(auth.dispose);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authRepositoryProvider.overrideWithValue(auth)],
         child: MaterialApp(
-          theme: AppTheme.light(),
+          theme: highContrast
+              ? AppTheme.dark(highContrast: true)
+              : AppTheme.light(),
           home: const Scaffold(body: MarketingConsentRow()),
         ),
       ),
@@ -45,6 +50,31 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pump();
   }
+
+  testWidgets('marketing switch follows the high contrast theme', (
+    tester,
+  ) async {
+    await showRow(tester, highContrast: true);
+    final finder = find.byType(Switch);
+    final control = tester.widget<Switch>(finder);
+    final theme = SwitchTheme.of(tester.element(finder));
+    expect(control.activeThumbColor, isNull);
+    expect(control.activeTrackColor, isNull);
+    expect(control.inactiveThumbColor, isNull);
+    expect(control.inactiveTrackColor, isNull);
+    expect(control.trackOutlineColor, isNull);
+    for (final states in [
+      <WidgetState>{},
+      {WidgetState.selected},
+    ]) {
+      final thumb = theme.thumbColor!.resolve(states)!.computeLuminance() + .05;
+      final track = theme.trackColor!.resolve(states)!.computeLuminance() + .05;
+      expect(
+        thumb > track ? thumb / track : track / thumb,
+        greaterThanOrEqualTo(3),
+      );
+    }
+  });
 
   testWidgets('an earlier failure cannot undo a newer choice', (tester) async {
     final auth = await showRow(tester);

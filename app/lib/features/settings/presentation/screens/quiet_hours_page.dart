@@ -216,8 +216,6 @@ class _QuietHoursPageState extends ConsumerState<_QuietHoursPage> {
             onChanged: busy
                 ? null
                 : (value) => _edit(hours.copyWith(enabled: value)),
-            activeTrackColor: colors.brand,
-            activeThumbColor: colors.onBrand,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.space2,
             ),

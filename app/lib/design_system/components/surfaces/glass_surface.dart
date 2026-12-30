@@ -73,7 +73,7 @@ class GlassSurface extends StatelessWidget {
 
     final colors = context.colors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final opaque = MediaQuery.highContrastOf(context);
+    final opaque = colors.highContrast || MediaQuery.highContrastOf(context);
 
     // **Not white.** Filling the pane with the surface colour at high
     // alpha made it a white card that happened to have a blur behind it —
@@ -105,7 +105,9 @@ class GlassSurface extends StatelessWidget {
         color: opaque ? base : null,
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: isDark
+          color: opaque
+              ? colors.border
+              : isDark
               ? Colors.white.withValues(alpha: 0.16)
               : Colors.white.withValues(alpha: 0.62),
         ),
@@ -148,16 +150,10 @@ class GlassSurface extends StatelessWidget {
       ),
     );
 
-    if (opaque) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: pane,
-      );
-    }
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(borderRadius),
       child: BackdropFilter(
+        enabled: !opaque,
         filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
         child: pane,
       ),

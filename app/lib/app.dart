@@ -1,6 +1,7 @@
 import 'package:citymate/core/auth/app_lock_gate.dart';
 import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/theme/app_theme.dart';
+import 'package:citymate/core/theme/contrast_controller.dart';
 import 'package:citymate/core/theme/text_size_controller.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:flutter/material.dart';
@@ -17,14 +18,19 @@ class CityMateApp extends ConsumerWidget {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
     final textSize = ref.watch(textSizeProvider);
+    final contrast = ref.watch(contrastModeProvider);
+    // Preserve the platform signal so Settings can distinguish an OS
+    // request from a manual choice when the preference changes live.
+    final enhanced =
+        MediaQuery.highContrastOf(context) || contrast == ContrastMode.enhanced;
 
     return MaterialApp.router(
       title: 'CityMate',
       scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: AppTheme.light(highContrast: enhanced),
+      darkTheme: AppTheme.dark(highContrast: enhanced),
       routerConfig: router,
       locale: const Locale('tr', 'TR'),
       supportedLocales: const [Locale('tr', 'TR')],

@@ -58,8 +58,6 @@ class LocationPreferencesPage extends ConsumerWidget {
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.space2,
                 ),
-                activeTrackColor: colors.brand,
-                activeThumbColor: colors.onBrand,
                 title: Text(
                   'Haritada konumumu göster',
                   style: AppTextStyles.body

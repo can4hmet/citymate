@@ -430,6 +430,16 @@ Yeni kod yazan veya inceleyen herkes (ajan ya da insan) önce buraya bakar.
 
 **Erişilebilirlik**
 
+- [Yüksek kontrast](kanit/2026-12-30/yuksek-kontrast/README.md) için
+  `features/settings/presentation/widgets/high_contrast_row.dart` cihaz
+  tercihini `core/theme/contrast_controller.dart` üzerinden kaydeder.
+  `app.dart` bu tercihle `MediaQuery.highContrastOf` sinyalini birleştirir.
+  Telefonun sinyali korunur. Etkin renkler için `context.colors` ve
+  `context.colors.highContrast` kullan. Ortak anahtar renkleri `AppTheme` içinde.
+- Kontrast değişince açık formun kaybolmaması için cam yüzeylerde
+  `BackdropFilter.enabled` değişir. Açık diyalog, girilmiş metin ve seçili
+  temayı [geçiş testi](../app/test/core/theme/contrast_activation_test.dart)
+  iki temada da denetler.
 - `FittedBox(fit: BoxFit.scaleDown)` bir metni sığdırmak için küçültürken
   işletim sisteminin yazı boyutu ayarını da iptal eder: kullanıcı yazıyı
   büyütür, metin büyümez. Taşma için `Flexible` + `TextOverflow.ellipsis`

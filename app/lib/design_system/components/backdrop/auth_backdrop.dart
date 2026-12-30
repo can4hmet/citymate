@@ -10,6 +10,12 @@ class AuthBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.colors.highContrast) {
+      return DecoratedBox(
+        decoration: BoxDecoration(color: context.colors.background),
+        child: child,
+      );
+    }
     final dark = Theme.of(context).brightness == Brightness.dark;
     final base = dark ? context.colors.background : context.colors.voidColor;
     final glow = AppColors.gradientMid.withValues(alpha: dark ? .22 : .16);

@@ -29,6 +29,8 @@ class SettingsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // At large sizes use the empty action slot before wrapping the title.
+    final largeTitle = MediaQuery.textScalerOf(context).scale(18) > 24;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.space2,
@@ -46,16 +48,15 @@ class SettingsHeader extends StatelessWidget {
             child: title == null
                 ? const SizedBox.shrink()
                 : Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.space1,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: largeTitle ? 0 : AppSpacing.space1,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (emblem != null &&
                             MediaQuery.sizeOf(context).width >= 360 &&
-                            MediaQuery.textScalerOf(context).scale(18) <=
-                                24) ...[
+                            !largeTitle) ...[
                           ExcludeSemantics(child: emblem),
                           const SizedBox(width: AppSpacing.space1),
                         ],
@@ -80,7 +81,8 @@ class SettingsHeader extends StatelessWidget {
                     ),
                   ),
           ),
-          action ?? const SizedBox.square(dimension: 44),
+          if (action != null || !largeTitle)
+            action ?? const SizedBox.square(dimension: 44),
         ],
       ),
     );
@@ -172,7 +174,9 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = dark ? colors.accent : AppColors.gradientBottom;
+    final accent = dark || colors.highContrast
+        ? colors.accent
+        : AppColors.gradientBottom;
     final corners = BorderRadius.circular(settingsRadius);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,7 +197,9 @@ class SettingsGroup extends StatelessWidget {
                     width: 15,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: dark ? accent : AppColors.gradientMid,
+                      color: dark || colors.highContrast
+                          ? accent
+                          : AppColors.gradientMid,
                       borderRadius: BorderRadius.circular(AppRadii.pill),
                     ),
                   ),
@@ -230,7 +236,9 @@ class SettingsGroup extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: corners,
               side: BorderSide(
-                color: dark
+                color: colors.highContrast
+                    ? colors.border
+                    : dark
                     ? colors.hairline
                     : AppColors.onBrand.withValues(alpha: .8),
               ),
@@ -242,10 +250,10 @@ class SettingsGroup extends StatelessWidget {
                   if (i > 0)
                     Divider(
                       height: 1,
-                      thickness: .8,
+                      thickness: colors.highContrast ? 1 : .8,
                       indent: index ? 58 : AppSpacing.space2,
                       endIndent: index ? 0 : AppSpacing.space2,
-                      color: dark
+                      color: dark || colors.highContrast
                           ? colors.hairline
                           : colors.hairline.withValues(alpha: .72),
                     ),

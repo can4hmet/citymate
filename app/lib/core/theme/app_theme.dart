@@ -14,11 +14,21 @@ import 'package:flutter/material.dart';
 /// is special-cased per brightness, because the palette already encodes the
 /// inversion: `brand`/`onBrand` flip, and everything else follows.
 abstract final class AppTheme {
-  static ThemeData light() => _build(AppColorScheme.light(), Brightness.light);
+  static ThemeData light({bool highContrast = false}) =>
+      _build(AppColorScheme.light(), Brightness.light, highContrast);
 
-  static ThemeData dark() => _build(AppColorScheme.dark(), Brightness.dark);
+  static ThemeData dark({bool highContrast = false}) =>
+      _build(AppColorScheme.dark(), Brightness.dark, highContrast);
 
-  static ThemeData _build(AppColorScheme colors, Brightness brightness) {
+  static ThemeData _build(
+    AppColorScheme baseColors,
+    Brightness brightness,
+    bool highContrast,
+  ) {
+    final colors = highContrast ? baseColors.enhanced(brightness) : baseColors;
+    final outline = highContrast
+        ? colors.border
+        : colors.border.withValues(alpha: 0.6);
     final typography = AppTypography.standard();
     final isDark = brightness == Brightness.dark;
 
@@ -28,6 +38,7 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: colors.background,
       colorScheme: ColorScheme.fromSeed(
         seedColor: colors.brand,
+        contrastLevel: highContrast ? 1 : 0,
         brightness: brightness,
         surface: colors.surface,
         onSurface: colors.textPrimary,
@@ -58,6 +69,25 @@ abstract final class AppTheme {
         color: colors.hairline,
         thickness: 1,
         space: 1,
+      ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          if (states.contains(WidgetState.selected)) {
+            return highContrast ? colors.accent : colors.brand;
+          }
+          return highContrast ? colors.surface : null;
+        }),
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return null;
+          if (states.contains(WidgetState.selected)) {
+            return highContrast ? colors.surface : colors.onBrand;
+          }
+          return highContrast ? colors.textSecondary : null;
+        }),
+        trackOutlineColor: highContrast
+            ? WidgetStatePropertyAll(colors.border)
+            : null,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: colors.surfaceMuted,
@@ -137,7 +167,9 @@ abstract final class AppTheme {
         // different design — which is exactly how it looked on device. A
         // low-alpha fill lets the field recede into the same material as
         // the card while the hairline keeps its edge findable.
-        fillColor: isDark
+        fillColor: highContrast
+            ? colors.surfaceMuted
+            : isDark
             ? Colors.white.withValues(alpha: 0.06)
             : Colors.white.withValues(alpha: 0.55),
         contentPadding: const EdgeInsets.symmetric(
@@ -146,17 +178,20 @@ abstract final class AppTheme {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.6)),
+          borderSide: BorderSide(color: outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.6)),
+          borderSide: BorderSide(color: outline),
         ),
         // Focus is shown by a ring in the text colour, not a colour change:
         // there is no accent hue to change to.
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.control),
-          borderSide: BorderSide(color: colors.textPrimary, width: 1.5),
+          borderSide: BorderSide(
+            color: colors.textPrimary,
+            width: highContrast ? 2.5 : 1.5,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.control),

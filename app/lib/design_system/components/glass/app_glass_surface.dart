@@ -54,8 +54,9 @@ class AppGlassSurface extends StatelessWidget {
     // A dark panel needs to stay dark to keep text legible over a bright
     // map; a light one needs the opposite. Opacity is high enough that the
     // panel reads as a surface, low enough that the map still shows.
+    final blur = frosted && !colors.highContrast;
     final tint = colors.surfaceMuted.withValues(
-      alpha: frosted ? (isDark ? 0.72 : 0.78) : 1,
+      alpha: blur ? (isDark ? 0.72 : 0.78) : 1,
     );
 
     final content = DecoratedBox(
@@ -65,7 +66,9 @@ class AppGlassSurface extends StatelessWidget {
         border: Border.all(
           // The lit edge that makes glass read as glass rather than as a
           // translucent rectangle.
-          color: colors.textPrimary.withValues(alpha: isDark ? 0.10 : 0.06),
+          color: colors.highContrast
+              ? colors.border
+              : colors.textPrimary.withValues(alpha: isDark ? 0.10 : 0.06),
         ),
       ),
       child: Padding(padding: padding, child: child),
@@ -79,6 +82,8 @@ class AppGlassSurface extends StatelessWidget {
       child: ClipRRect(
         borderRadius: radius,
         child: BackdropFilter(
+          // Keep fields and scroll positions mounted during a system change.
+          enabled: blur,
           filter: ImageFilter.blur(sigmaX: _sigma, sigmaY: _sigma),
           child: content,
         ),

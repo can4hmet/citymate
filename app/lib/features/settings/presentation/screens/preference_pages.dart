@@ -16,6 +16,7 @@ import 'package:citymate/features/settings/presentation/screens/premium_section.
 import 'package:citymate/features/settings/presentation/screens/restore_purchases_section.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
+import 'package:citymate/features/settings/presentation/widgets/high_contrast_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/map_cache_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
@@ -74,7 +75,7 @@ enum Preference {
     'Erişilebilirlik',
     AppIcons.standing,
     AppColors.settingsBlue,
-    'hareketi azalt animasyon yüksek kontrast okunabilirlik',
+    'hareketi azalt animasyon yüksek kontrast okunabilirlik belirgin kenarlık',
   ),
   support(
     'Yardım ve destek',
@@ -243,15 +244,7 @@ class PreferencePage extends ConsumerWidget {
               value: context.reducedMotion ? 'Açık' : 'Kapalı',
               subtitle: 'Cihazın erişilebilirlik ayarlarını izler.',
             ),
-          ],
-        ),
-        const SettingsGroup(
-          title: 'Yakında',
-          children: [
-            SettingsInfo(
-              'Yüksek kontrast',
-              'Yüksek kontrast desteğiyle metinler ve arka plan arasındaki renk farkını artırabileceksin.',
-            ),
+            const HighContrastRow(),
           ],
         ),
       ],

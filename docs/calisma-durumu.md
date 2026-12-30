@@ -1,5 +1,33 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 UTC · Yüksek kontrast
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/a73ee5e497b9cda60d87f1d81cf0137634747a34) · [12 ekran görüntüsü ve ölçümler](kanit/2026-12-30/yuksek-kontrast/README.md) · [Cihaz tercihleri](ayar-verileri.md#telefona-özgü-ayarlar)
+
+**Kullanım** — Ayarlar → Erişilebilirlik → Yüksek kontrast. Küçük gri yazının
+açık temadaki ana zemine karşı kontrastı, anahtar kapalıyken bile 3,30:1'den
+5,13:1'e yükseldi. Yüksek kontrastta ölçülen metin ve durum renklerinin
+üç temel zemindeki en düşük oranı açık temada 7,45:1, koyu temada 8,89:1.
+Harita ve kategori renkleri değişmedi.
+
+**Tercih** — Telefonun yüksek kontrast sinyali önceliklidir. Sinyal
+kalkınca bu cihazda kaydedilen seçime dönülür. Flutter 3.38.4 Android'de
+bu bilgiyi iletmediği için elle seçim de var. Supabase değişmedi.
+
+**Doğrulama** — Flutter 3.38.4, uygulama ağacı `8193083d7a11f5cf8ff6ad7c85ae80268f0e4af4`.
+Bağımlılık kilidi, biçim ve analiz temiz. 914/914 test geçti.
+Kayıt hatası, yeniden deneme, çift dokunma, yeniden açma ve sistem
+ayarının değişmesi sınandı. Geçiş sırasında açık formun metnini kaybetmesi
+ve 320 × 640 ekranda %216 yazıyla başlığın bölünmesi giderildi.
+Sistem sinyali Flutter testinde benzetildi. Fiziksel Android ve iOS'ta
+ekran okuyucularla deneme bekliyor. APK derlenmedi.
+
+**Sıradaki iş** — Üç kategoride dört “Yakında” satırı var.
+[Yardım ve destek → Hata veya sorun bildir](teknik-plan.md#yardım-ve-destek)
+ile devam et. Sonraki satır Uygulamayı değerlendir. Toplu taşıma katmanı
+için belediye yanıtı, çevrimdışı şehirler için kaynak izinleri ve indirme
+boyutunun doğrulanması bekleniyor.
+
 ## 30 Aralık 2026 UTC · Harita önbelleği ve ağ erişimi
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/f28edd95c13344868baff7bacc214f365814489c) · [8 ekran görüntüsü](kanit/2026-12-30/onbellek/README.md) · [Ağ listesi](ag-erisimi.md) · [Canlı harita denemesi](kanit/2026-12-30/canli-harita/README.md)

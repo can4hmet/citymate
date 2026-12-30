@@ -39,6 +39,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     required this.success,
     required this.categories,
     required this.transit,
+    this.highContrast = false,
   });
 
   factory AppColorScheme.light() => const AppColorScheme(
@@ -80,6 +81,46 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     categories: AppCategoryColors.dark(),
     transit: AppTransitColors.dark(),
   );
+
+  /// Effective contrast, including a device-local opt-in on platforms
+  /// where Flutter cannot report the system setting.
+  final bool highContrast;
+
+  AppColorScheme enhanced(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return copyWith(
+      highContrast: true,
+      background: dark
+          ? AppColors.contrastDarkBackground
+          : AppColors.contrastLightBackground,
+      surface: dark ? AppColors.contrastDarkSurface : AppColors.lightSurface,
+      surfaceMuted: dark
+          ? AppColors.contrastDarkMuted
+          : AppColors.contrastLightMuted,
+      hairline: dark
+          ? AppColors.contrastDarkHairline
+          : AppColors.contrastLightHairline,
+      border: dark
+          ? AppColors.contrastDarkBorder
+          : AppColors.contrastLightBorder,
+      textPrimary: dark ? AppColors.onBrand : AppColors.contrastLightPrimary,
+      textSecondary: dark
+          ? AppColors.contrastDarkSecondary
+          : AppColors.contrastLightSecondary,
+      textTertiary: dark
+          ? AppColors.contrastDarkTertiary
+          : AppColors.contrastLightTertiary,
+      accent: dark ? AppColors.contrastDarkAccent : AppColors.contrastBlue,
+      brand: AppColors.contrastBlue,
+      premiumGold: dark
+          ? AppColors.contrastDarkGold
+          : AppColors.contrastLightGold,
+      error: dark ? AppColors.contrastDarkError : AppColors.contrastLightError,
+      success: dark
+          ? AppColors.contrastDarkSuccess
+          : AppColors.contrastLightSuccess,
+    );
+  }
 
   /// Outside the city boundary — deliberately not a dimmed map but empty.
   final Color voidColor;
@@ -123,6 +164,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
 
   @override
   AppColorScheme copyWith({
+    bool? highContrast,
     Color? voidColor,
     Color? background,
     Color? surface,
@@ -142,6 +184,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     AppTransitColors? transit,
   }) {
     return AppColorScheme(
+      highContrast: highContrast ?? this.highContrast,
       voidColor: voidColor ?? this.voidColor,
       background: background ?? this.background,
       surface: surface ?? this.surface,
@@ -166,6 +209,7 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
   AppColorScheme lerp(ThemeExtension<AppColorScheme>? other, double t) {
     if (other is! AppColorScheme) return this;
     return AppColorScheme(
+      highContrast: t < .5 ? highContrast : other.highContrast,
       voidColor: Color.lerp(voidColor, other.voidColor, t)!,
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,

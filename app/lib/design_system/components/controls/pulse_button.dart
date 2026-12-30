@@ -118,6 +118,7 @@ class _PulseButtonState extends State<PulseButton>
     if (!_isEnabled) return;
     unawaited(_press.forward());
     if (widget.variant == PulseButtonVariant.primary &&
+        !context.colors.highContrast &&
         !context.reducedMotion) {
       unawaited(_sweep.forward(from: 0));
     }
@@ -169,8 +170,11 @@ class _PulseButtonState extends State<PulseButton>
                     held: held,
                     sweep: _sweep.value,
                     accent: accent,
-                    surface: colors.surfaceMuted,
+                    surface: widget.variant == PulseButtonVariant.quiet
+                        ? colors.surface
+                        : colors.surfaceMuted,
                     border: colors.border,
+                    contrastBrand: colors.highContrast ? colors.brand : null,
                     isDark: isDark,
                     radius: _radius,
                   ),
@@ -215,7 +219,7 @@ class _PulseButtonState extends State<PulseButton>
     final colors = context.colors;
     if (!_isEnabled) return colors.textTertiary;
     return switch (widget.variant) {
-      PulseButtonVariant.primary => AppColors.onBrand,
+      PulseButtonVariant.primary => colors.onBrand,
       PulseButtonVariant.secondary => colors.textPrimary,
       PulseButtonVariant.quiet => accent,
     };
@@ -284,6 +288,7 @@ class _ButtonSurfacePainter extends CustomPainter {
     required this.accent,
     required this.surface,
     required this.border,
+    required this.contrastBrand,
     required this.isDark,
     required this.radius,
   });
@@ -295,6 +300,7 @@ class _ButtonSurfacePainter extends CustomPainter {
   final Color accent;
   final Color surface;
   final Color border;
+  final Color? contrastBrand;
   final bool isDark;
   final double radius;
 
@@ -302,6 +308,23 @@ class _ButtonSurfacePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+
+    // An opaque background keeps label contrast stable over photos and
+    // during presses. The outline separates a deep blue action from dark UI.
+    if (contrastBrand case final brand?) {
+      final primary = variant == PulseButtonVariant.primary && enabled;
+      canvas.drawRRect(rrect, Paint()..color = primary ? brand : surface);
+      if (variant != PulseButtonVariant.quiet) {
+        canvas.drawRRect(
+          rrect.deflate(1),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = enabled ? accent : border,
+        );
+      }
+      return;
+    }
 
     switch (variant) {
       case PulseButtonVariant.primary:
@@ -443,5 +466,6 @@ class _ButtonSurfacePainter extends CustomPainter {
       oldDelegate.accent != accent ||
       oldDelegate.surface != surface ||
       oldDelegate.border != border ||
+      oldDelegate.contrastBrand != contrastBrand ||
       oldDelegate.isDark != isDark;
 }

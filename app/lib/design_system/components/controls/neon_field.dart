@@ -278,6 +278,7 @@ class _NeonFieldState extends State<NeonField> with TickerProviderStateMixin {
                   enabled: widget.enabled,
                   hasError: error != null,
                   isComplete: _isComplete,
+                  contrastFocus: colors.highContrast ? colors.accent : null,
                   fill: colors.surfaceMuted,
                   border: colors.border,
                   errorColor: colors.error,
@@ -629,6 +630,7 @@ class _Message extends StatelessWidget {
 /// Fill, border, focus rule and glow, in one pass.
 class _FieldSurfacePainter extends CustomPainter {
   const _FieldSurfacePainter({
+    required this.contrastFocus,
     required this.focus,
     required this.enabled,
     required this.hasError,
@@ -641,6 +643,7 @@ class _FieldSurfacePainter extends CustomPainter {
     required this.radius,
   });
 
+  final Color? contrastFocus;
   final double focus;
   final bool enabled;
   final bool hasError;
@@ -656,6 +659,27 @@ class _FieldSurfacePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+
+    // Keep the full outline visible even over a translucent sign-in card.
+    if (contrastFocus case final accent?) {
+      final width = 1.5 + focus;
+      canvas
+        ..drawRRect(rrect, Paint()..color = fill)
+        ..drawRRect(
+          rrect.deflate(width / 2),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = width
+            ..color = hasError
+                ? errorColor
+                : focus > 0
+                ? accent
+                : isComplete
+                ? successColor
+                : border,
+        );
+      return;
+    }
 
     // The wash. Ported from LeonKohli's `ui-input-highlight`: the whole box
     // brightens on focus, not just its edge.
@@ -726,6 +750,7 @@ class _FieldSurfacePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FieldSurfacePainter oldDelegate) =>
+      oldDelegate.contrastFocus != contrastFocus ||
       oldDelegate.focus != focus ||
       oldDelegate.enabled != enabled ||
       oldDelegate.hasError != hasError ||

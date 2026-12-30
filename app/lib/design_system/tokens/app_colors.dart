@@ -48,8 +48,12 @@ abstract final class AppColors {
   static const Color lightSurfaceMuted = Color(0xFFE0E8F4); // pale fills
   static const Color lightHairline = Color(0xFFD8DEE7);
   static const Color lightBorder = Color(0xFFC7CEDA);
-  static const Color lightTextTertiary = Color(0xFF7C8797); // 3.30:1
-  static const Color lightTextSecondary = Color(0xFF586679); // 5.29:1
+  static const Color lightTextTertiary = Color(
+    0xFF5A687C,
+  ); // 4.59:1 on surfaceMuted
+  static const Color lightTextSecondary = Color(
+    0xFF4D5B70,
+  ); // 5.59:1 on surfaceMuted
   static const Color lightTextPrimary = Color(0xFF122136); // 14.66:1
 
   // ── Dark — blue-grey surfaces, pale ink ────────────────────────────────
@@ -65,6 +69,31 @@ abstract final class AppColors {
 
   /// Text and control icons on dark surfaces. Brand fills stay theme-independent.
   static const Color darkAccent = Color(0xFF88C7FF);
+
+  // Higher contrast keeps the same blue hues and independent map colours.
+  // The least favourable surface is the muted one in each theme.
+  static const Color contrastBlue = Color(0xFF0043AB);
+  static const Color contrastLightBackground = Color(0xFFF7FAFF);
+  static const Color contrastLightMuted = Color(0xFFEFF3F9);
+  static const Color contrastLightHairline = Color(0xFF68788F);
+  static const Color contrastLightBorder = Color(0xFF455D7B);
+  static const Color contrastLightPrimary = Color(0xFF060E1A);
+  static const Color contrastLightSecondary = Color(0xFF23324A);
+  static const Color contrastLightTertiary = Color(0xFF37445B);
+  static const Color contrastLightError = Color(0xFF811F20);
+  static const Color contrastLightSuccess = Color(0xFF064129);
+  static const Color contrastLightGold = Color(0xFF674906);
+  static const Color contrastDarkBackground = Color(0xFF0A1526);
+  static const Color contrastDarkSurface = Color(0xFF122138);
+  static const Color contrastDarkMuted = Color(0xFF1A2D48);
+  static const Color contrastDarkHairline = Color(0xFF7D8FAE);
+  static const Color contrastDarkBorder = Color(0xFFA3BCD9);
+  static const Color contrastDarkSecondary = Color(0xFFE4EEFF);
+  static const Color contrastDarkTertiary = Color(0xFFCADDF7);
+  static const Color contrastDarkAccent = Color(0xFFA3D8FF);
+  static const Color contrastDarkError = Color(0xFFFFBFBF);
+  static const Color contrastDarkSuccess = Color(0xFF7FFABD);
+  static const Color contrastDarkGold = Color(0xFFFFE292);
 
   // Settings index icon wells, shared across themes. Keep their colours
   // independent of places on the map.
