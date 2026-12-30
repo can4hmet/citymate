@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Oturum açık cihazlar
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/24f1e516e9f2cb6602fc006ae7d8864ddb28de4e) · [Sekiz Flutter görüntüsü](kanit/2026-12-30/oturumlar/README.md) · [Sunucu kurulumu](supabase-kurulum.md#3c-oturum-açık-cihazlar)
+
+**Teslim** — Hesabım’daki son bekleyen satır açıldı. Liste, Supabase Auth oturumlarını kullanıcı ve güncel oturum kontrolüyle sayfalar. Başlangıç ve varsa yenilenme saati yerel saatle gösterilir. Platform yalnız Android veya iOS olarak bildirilmişse görünür. Onaylı çıkış diğer tüm oturumları birlikte kapatır. Uygulama başarıyı sunucudan tekrar kontrol eder. Oturumlar için cihazda ikinci bir liste saklanmaz.
+
+**Denetim** — Test edilen uygulama ağacı `4d2ad7dd0e013f946f0084304e6ed5e3c21a093c`. Dart biçimi ve statik analiz temiz. Tam Flutter paketinde 711/711 test geçti. Yerel sunucu ve bağımsız inceleme iki hesap ve üç oturumla hesap ayrımını, ikinci oturumun yenilenememesini ve mevcut oturumun korunmasını doğruladı. Flutter’dan iki temada da liste, çıkış, yenileme ve geri dönüş yerel Auth ile sınandı. Test hesapları temizlendi.
+
+**Yayım** — Göç yalnız yerel Supabase’e uygulandı. Hedef projede göç ve iki gerçek cihazda test bekliyor. Mevcut erişim belirteçleri süre sonuna kadar geçerli olabilir. Dal `dev/cloud-readiness`. Kullanıcı istemeden APK derleme.
+
+**Sıradaki iş** — 20 bekleyen satırdan 19’u kaldı. [Sırayı koru](teknik-plan.md#ayarlardaki-yakında-seçenekleri). İlk iş Gizlilik ve güvenlik → İki adımlı doğrulama ve şifre sıfırlamadan bağımsız kurtarma. Hesaba bağlı işlemleri sunucuda denetle. Etiketi ancak işlem uçtan uca çalıştığında kaldır.
+
 ## 30 Aralık 2026 · Ayarlar profil kartında kayan ışık
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/cec9ef44e193a787c6a0c9f1d81635c691ec21e3) · [İki hareketli önizleme ve tam sayfa görüntüleri](kanit/2026-12-30/ayarlar-profil-karti/README.md)

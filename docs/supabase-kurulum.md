@@ -240,6 +240,22 @@ misafir durumuna düşüyor ve korumalı bir ekrandaysa giriş ekranına
 yönlendiriliyor. Süreyi seçmek bir ürün kararı — çok kısası, uygulamayı
 haftada bir açan birine her seferinde şifre sordurur.
 
+## 3c. Oturum açık cihazlar
+
+[Oturum listesini ekleyen göçü](../supabase/migrations/20261230131500_list_own_sessions.sql)
+önceki göçlerden sonra uygula. Yeni bir cihaz tablosu veya mobil uygulama
+için yönetici anahtarı gerekmiyor. Oturumları Supabase Auth tutuyor.
+`list_own_sessions` yalnız isteği yapan hesabın etkin uygulama oturumlarını
+döndürür. Kaydın güncel oturumla eşleşmesi ve zorunlu onaylar denetlenir.
+Uygulama 20 kayıttan sonra yeni sayfa ister. Platform, cihaz beyanıdır.
+IP adresi, oturum kimliği ve ham tarayıcı bilgisi istemciye verilmez.
+
+Yayım öncesinde iki test cihazıyla giriş yap. Diğer oturumlardan çıkış
+sonrasında sadece mevcut oturumun listelendiğini ve diğer cihazın oturumu
+yenileyemediğini doğrula. Auth bu işlemde mevcut erişim belirteçlerini
+hemen geçersiz kılmaz. Hedef projedeki erişim süresini ayrıca kontrol et.
+Liste kaydı iptal edilmiş bir oturumdan okunamaz.
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):

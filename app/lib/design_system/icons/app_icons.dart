@@ -134,6 +134,7 @@ abstract final class AppIcons {
   static const IconData rate = LucideIcons.star;
   static const IconData deleteAccount = LucideIcons.trash2;
   static const IconData devices = LucideIcons.smartphone;
+  static const IconData refresh = LucideIcons.refreshCw;
   static const IconData edit = LucideIcons.pencil;
   static const IconData appLock = LucideIcons.fingerprint;
   static const IconData report = LucideIcons.flag;

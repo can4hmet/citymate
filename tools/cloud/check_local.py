@@ -24,9 +24,12 @@ def require(ok, message):
         raise RuntimeError(message)
 
 
-def request(path, data=None, token=None, *, mail=False, method=None, reject=None, auth_error=None):
+def request(path, data=None, token=None, *, mail=False, method=None, reject=None, auth_error=None,
+            user_agent=None):
     # HTTPConnection never follows redirects. Do not open links from email.
     headers = {"Content-Type": "application/json"}
+    if user_agent:
+        headers["User-Agent"] = user_agent
     if not mail:
         headers["apikey"] = key
     if token:
@@ -157,6 +160,32 @@ def check_registration(owner, other):
     require(request(ACCEPT, {**args, "p_expected_user_id": other[0]}, other[1]) == "accepted",
             "Second acceptance failed")
     check_rows(*other)
+
+
+def check_device_sessions(owner, other, login):
+    """Only this account's sessions are listed. Auth keeps this session on sign-out."""
+    path = "/rest/v1/rpc/list_own_sessions"
+    token = owner[1]
+    request(path, {}, reject="42501")
+    request(path, {"p_offset": -1}, token, reject="22023")
+    first = request(path, {}, token)
+    require(len(first) == 1 and first[0]["is_current"], "Missing current session")
+    require(set(first[0]) == {"is_current", "started_at", "refreshed_at", "platform"}
+            and first[0]["platform"] is None, "Unexpected session metadata")
+    second = request("/auth/v1/token?grant_type=password", login,
+                     user_agent="CityMate/Android")
+    rows = request(path, {}, token)
+    require(len(rows) == 2 and rows[0]["is_current"] and not rows[1]["is_current"]
+            and rows[1]["platform"] == "android", "Incorrect device list")
+    require(request(path, {"p_offset": 1}, token) == rows[1:], "Session page mismatch")
+    require(request(path, {}, second["access_token"])[0]["platform"] == "android",
+            "Current device must be relative to the requesting session")
+    require(len(request(path, {}, other[1])) == 1, "Another account's sessions were mixed in")
+    request("/auth/v1/logout?scope=others", {}, token)
+    require(request(path, {}, token) == first, "Sign-out did not keep the current session")
+    require(len(request(path, {}, other[1])) == 1, "Sign-out affected another account")
+    request("/auth/v1/token?grant_type=refresh_token",
+            {"refresh_token": second["refresh_token"]}, auth_error="refresh_token_not_found")
 
 
 def check_avatars(owner, other):
@@ -408,6 +437,7 @@ if __name__ == "__main__":
         require(counts() == (2, 2, 2, 2), "Signup fabricated consent")
         check_registration(*accounts)
         require(counts() == (2, 2, 2, 9), "Unexpected totals after registration")
+        check_device_sessions(*accounts, login)
         check_profiles(*accounts, login)
         check_email_change(accounts[0], login, new_first=False)
         check_email_change(accounts[1], other_login, new_first=True)
@@ -418,6 +448,6 @@ if __name__ == "__main__":
             request("/rest/v1/rpc/delete_own_account", {}, token)
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
     print("Local OK: current-password validation, recovery, 2 profile registrations, Mailpit confirmations, login, explicit consent, "
-          "concurrent submissions, profile name and photo edits, re-login, permissions, "
+          "concurrent submissions, device sessions and remote sign-out, profile name and photo edits, re-login, permissions, "
           "two email OTPs in both orders, wrong inbox and replay rejected, history, row isolation, "
           "deletion (0/0/0/0).")

@@ -6,8 +6,10 @@ import 'package:citymate/core/config/env_config.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
+import 'package:citymate/features/settings/data/device_sessions_repository.dart';
 import 'package:citymate/features/settings/data/linked_accounts_repository.dart';
 import 'package:citymate/features/settings/data/phone_change_repository.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +44,13 @@ Future<void> bootstrap() async {
   await Supabase.initialize(
     url: EnvConfig.supabaseUrl,
     publishableKey: EnvConfig.supabasePublishableKey,
+    // Coarse display label only. No device identifier, OS version or model.
+    headers: {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+        'User-Agent': 'CityMate/Android',
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+        'User-Agent': 'CityMate/iOS',
+    },
     // §1.8: the refresh token belongs in the Keystore/Keychain, not in the
     // SharedPreferences file supabase_flutter uses by default.
     authOptions: FlutterAuthClientOptions(
@@ -79,6 +88,12 @@ Future<void> bootstrap() async {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(authRepository),
+        deviceSessionsRepositoryProvider.overrideWith(
+          (ref) => SupabaseDeviceSessionsRepository(
+            Supabase.instance.client,
+            () => ref.read(authControllerProvider),
+          ),
+        ),
         linkedAccountsRepositoryProvider.overrideWith(
           (ref) => SupabaseLinkedAccountsRepository(
             Supabase.instance.client,

@@ -9,6 +9,7 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/presentation/widgets/delete_account_button.dart';
 import 'package:citymate/features/settings/application/email_change_controller.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
+import 'package:citymate/features/settings/presentation/screens/device_sessions.dart';
 import 'package:citymate/features/settings/presentation/screens/linked_accounts.dart';
 import 'package:citymate/features/settings/presentation/widgets/email_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/password_editor.dart';
@@ -150,11 +151,7 @@ class AccountSettings extends ConsumerWidget {
           children: [
             PasswordChangeRow(),
             LinkedAccountsRow(),
-            SettingsInfo(
-              'Oturum açık cihazlar',
-              'Cihaz yönetimi kullanıma açıldığında oturumlarını görebilecek ve başka cihazlardan çıkış yapabileceksin.',
-              value: 'Yakında',
-            ),
+            DeviceSessionsRow(),
           ],
         ),
         if (user != null)

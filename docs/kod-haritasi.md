@@ -168,6 +168,13 @@ yöntemlere bakar. Bağlamadan sonra ekrana dönüşte liste yenilenir.
 [Flutter görüntüleri](kanit/2026-12-30/bagli-hesaplar/README.md) ·
 [Sağlayıcı ayarları](supabase-kurulum.md#2c-bağlı-hesaplar)
 
+Oturum listesi `presentation/screens/device_sessions.dart` içinde.
+`data/device_sessions_repository.dart` güncel oturumu ve hesap değişimini
+denetler. Liste `list_own_sessions` üzerinden gelir. Diğer oturumlar
+`SignOutScope.others` ile kapatılır ve işlem sonrası liste yeniden okunur.
+[Flutter görüntüleri](kanit/2026-12-30/oturumlar/README.md) ·
+[Sunucu ayarları](supabase-kurulum.md#3c-oturum-açık-cihazlar)
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera
