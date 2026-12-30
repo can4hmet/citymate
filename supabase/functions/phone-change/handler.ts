@@ -49,6 +49,10 @@ export function phoneChange(config: Config, send: typeof fetch = fetch) {
       const payload = bearer.split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
       const claims = JSON.parse(atob(payload));
       if (claims.sub !== user.id || !uuid.test(claims.session_id)) fail("denied");
+      // The user response and the bearer above belong to the same request.
+      // The private RPC also checks assurance on the live session.
+      if (user.factors?.some((factor: { status: string }) => factor.status === "verified")
+          && claims.aal !== "aal2") fail("denied");
       const headers = {
         apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json",
       };

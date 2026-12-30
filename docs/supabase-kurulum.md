@@ -256,6 +256,44 @@ yenileyemediğini doğrula. Auth bu işlemde mevcut erişim belirteçlerini
 hemen geçersiz kılmaz. Hedef projedeki erişim süresini ayrıca kontrol et.
 Liste kaydı iptal edilmiş bir oturumdan okunamaz.
 
+## 3d. İki adımlı doğrulama
+
+Yayım sırası önemlidir. Önce hedef projenin bir test kopyasında geçişi
+doğrula. İkinci kodu desteklemeyen eski sürümler, etkinleştirilmiş bir
+hesaba giriş yapamayacağı için uygulama güncellemesini planla.
+
+1. [Oturum göçünün](../supabase/migrations/20261230131500_list_own_sessions.sql)
+   ardından [ikinci faktör göçünü](../supabase/migrations/20261230132500_second_factor.sql)
+   uygula. Göç profil ve onay tablolarının erişim kurallarını, onay işlemlerini,
+   hesap silmeyi, oturum listelemeyi ve telefon değişikliğini korur.
+2. Güncel `phone-change` işlevini ve ikinci adımı destekleyen uygulamayı
+   yayıma hazırla. Yönetici anahtarını telefona ekleme.
+3. Supabase Authentication ayarlarında TOTP kaydı ve doğrulamayı birlikte aç.
+   Kullanıcı başına en az iki doğrulayıcıya izin ver. Yeni kayıtları kapatman
+   gerekirse mevcut hesapların doğrulamasını açık tut.
+4. İki bağımsız doğrulama uygulamasıyla kayıt yap. Ana cihaza erişmeden
+   yedekle giriş, kayıp cihazı kaldırma, son cihazı kaldırma uyarısı,
+   yeni giriş, uygulamayı yeniden açma ve şifre sıfırlamayı sına.
+
+İkinci adım için Supabase Auth faktörleri esas alınır. Doğrulanmış faktör
+varsa hem imzalı erişim belirtecinin hem de güncel oturumun `aal2` düzeyinde
+olması gerekir. Etkin oturumu olmayan hesaplar ve henüz ikinci adımı
+geçmemiş kullanıcılar korumalı uygulama verilerini okuyamaz. Profil ve onay
+tabloları için yeni kısıtlayıcı kurallar mevcut sahiplik denetimlerine eklenir.
+
+Yedek için ikinci bir cihazda ayrı bir kurulum gerekir. Birincinin karekodunu
+kopyalamak bağımsız bir yedek oluşturmaz. İki doğrulayıcısına da erişemeyen
+kullanıcıya yalnızca e-posta veya şifre ile ikinci adımı geçme imkânı verilmez.
+
+Yerel denetim için `bash tools/cloud/start-local.sh` çalıştır. Önceden açık
+olan yerel Auth hizmeti TOTP ayarını almamışsa yalnızca `/workspace/cm-local`
+içinde `supabase stop` ile hizmeti durdurup aynı betikle tekrar başlat.
+Test ortamında `pyotp==2.9.0` kurulu olmalı. Boş yerel yığında,
+`/workspace/cm-local` içinden `python3 ../citymate/tools/cloud/check_second_factor.py`
+çalıştır. Betik iki bağımsız doğrulayıcıyı kaydeder, yanlış kodu, veri erişim
+sınırlarını, yedek cihazla girişi ve kaldırmayı sınar. Karekod veya kodları
+günlüklere ekleme.
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):
@@ -289,6 +327,8 @@ Hiçbiri uygulama kodunda değişiklik gerektirmez.
 | Tüm cihazlardan çıkış | ✅ | ✅ | **Çalışıyor** |
 | Hesabı silme | ✅ | ✅ | **Çalışıyor** — profil ve rıza defteri birlikte siliniyor |
 | Hesabım → Şifre değiştir | ✅ | ⏳ mevcut şifre zorunluluğu | Hatalı şifreyle değişiklik reddedilmeli |
+| Hesabım → Oturum açık cihazlar | ✅ | ⏳ [göç](#3c-oturum-açık-cihazlar) | İki ayrı cihaz ve diğer oturumlardan çıkış |
+| İki adımlı doğrulama | ✅ | ⏳ [göç, Auth ve işlev](#3d-iki-adımlı-doğrulama) | Ana ve yedek doğrulayıcı, yeni giriş ve kurtarma |
 | Hesabım → Telefon | ✅ | ⏳ [işlev ve sağlayıcı](../supabase/README.md#telefon-ekleme-ve-değiştirme) | İlk eklemede bir, değişiklikte iki SMS |
 | Telefon + SMS kodu | ✅ | ❌ sağlayıcı | Sağlayıcı bağlanınca |
 | Google | ✅ | ✅ | **Çalışıyor** — aynı e-postalı hesaba bağlanıyor |

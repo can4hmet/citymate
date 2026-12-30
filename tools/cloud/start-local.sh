@@ -12,11 +12,16 @@ cd /workspace/cm-local
 [[ "$PWD" == "$(pwd -P)" && ! -e supabase/.temp/project-ref && ! -e supabase/.env ]]
 if [[ ! -e supabase ]]; then
   supabase init
-  # CLI 3.6.0 uses JSONC. Only enable email confirmation, not SMS.
+  # CLI 3.6.0 uses JSONC. No external SMS credentials are needed.
   sed -i '/^    "email": {/,/^    },/s/"enable_confirmations": false/"enable_confirmations": true/; s/"email_sent": 2,/"email_sent": 20,/' supabase/config.jsonc
 fi
 grep -q '"project_id": "cm-local"' supabase/config.jsonc
 sed -n '/^    "email": {/,/^    },/p' supabase/config.jsonc | grep -q '"enable_confirmations": true'
+# Enable authenticator apps only in this disposable stack, without SMS.
+sed -i '/^      "totp": {/,/^      },/s/\("enroll_enabled"\|"verify_enabled"\): false/\1: true/' supabase/config.jsonc
+totp_config="$(sed -n '/^      "totp": {/,/^      },/p' supabase/config.jsonc)"
+grep -q '"enroll_enabled": true' <<<"$totp_config"
+grep -q '"verify_enabled": true' <<<"$totp_config"
 # Supabase Auth ignores current_password on a normal update by default.
 # Only change the disabled template in our disposable project.
 sed -i '/^    "email": {/,/^    },/s@// "require_current_password": true,@"require_current_password": true,@' supabase/config.jsonc

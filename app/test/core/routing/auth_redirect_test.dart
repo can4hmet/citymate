@@ -33,6 +33,67 @@ String? _redirect({
 );
 
 void main() {
+  group('second factor gate', () {
+    const pending = AuthState.authenticated(_user, requiresSecondFactor: true);
+    test('precedes consent, settings and password recovery', () {
+      for (final location in [
+        AppRoutes.home,
+        AppRoutes.settings,
+        AppRoutes.registration,
+        AppRoutes.newPassword,
+      ]) {
+        expect(
+          _redirect(state: pending, location: location),
+          AppRoutes.secondFactor,
+        );
+      }
+      const recovery = AuthState.authenticated(
+        _user,
+        requiresPasswordReset: true,
+        requiresSecondFactor: true,
+      );
+      expect(
+        _redirect(state: recovery, location: AppRoutes.newPassword),
+        AppRoutes.secondFactor,
+      );
+      expect(
+        _redirect(state: recovery, location: AppRoutes.secondFactor),
+        isNull,
+      );
+      expect(
+        _redirect(
+          state: const AuthState.authenticated(
+            _user,
+            requiresPasswordReset: true,
+          ),
+          location: AppRoutes.secondFactor,
+        ),
+        AppRoutes.newPassword,
+      );
+    });
+    test('preserves only a safe destination through MFA', () {
+      final destination = AppRoutes.authPath(
+        AppRoutes.secondFactor,
+        returnTo: AppRoutes.settings,
+      );
+      expect(
+        _redirect(
+          state: pending,
+          location: AppRoutes.signInPathReturningTo(AppRoutes.settings),
+        ),
+        destination,
+      );
+      expect(
+        _redirect(state: _approved, location: destination),
+        AppRoutes.settings,
+      );
+      expect(
+        _redirect(state: const AuthState.guest(), location: destination),
+        AppRoutes.signInPathReturningTo(AppRoutes.settings),
+      );
+      expect(safeReturnTarget(AppRoutes.secondFactor), AppRoutes.home);
+    });
+  });
   group('while the stored session is still being read', () {
     test('holds everyone on the splash screen', () {
       expect(

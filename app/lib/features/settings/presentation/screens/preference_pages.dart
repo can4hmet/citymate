@@ -8,6 +8,7 @@ import 'package:citymate/features/auth/presentation/widgets/marketing_consent_ro
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
+import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
@@ -97,6 +98,10 @@ class PreferencePage extends ConsumerWidget {
     emblem: SettingsCategoryIcon(icon: section.icon, tint: section.tint),
     children: switch (section) {
       Preference.privacy => [
+        const SettingsGroup(
+          title: 'Hesap güvenliği',
+          children: [SecondFactorRow()],
+        ),
         SettingsGroup(
           title: 'Kişisel veriler',
           footnote:
@@ -110,10 +115,6 @@ class PreferencePage extends ConsumerWidget {
         const SettingsGroup(
           title: 'Yakında',
           children: [
-            SettingsInfo(
-              'İki adımlı doğrulama',
-              'Hesap kurtarma desteğiyle birlikte girişte şifrenin yanında ikinci bir doğrulama adımı ekleyebileceksin.',
-            ),
             SettingsInfo(
               'Uygulama kilidi',
               'Cihaz kilidi desteği eklendiğinde CityMate’i biyometrik doğrulama veya PIN ile açabileceksin.',

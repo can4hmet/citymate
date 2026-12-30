@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:citymate/core/auth/session_persistence.dart';
 import 'package:citymate/core/config/env_config.dart';
@@ -13,9 +14,12 @@ import 'package:citymate/features/auth/domain/display_name.dart';
 import 'package:citymate/features/auth/domain/email_change.dart';
 import 'package:citymate/features/auth/domain/password_policy.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
+import 'package:citymate/features/auth/domain/second_factor.dart';
 import 'package:citymate/features/auth/domain/sign_up_outcome.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+part 'supabase_second_factor.dart';
 
 /// The real identity provider.
 ///
@@ -56,6 +60,10 @@ class SupabaseAuthRepository implements AuthRepository {
   final void Function()? _onLinkFailure;
   late final StreamSubscription<Uri>? _links;
   Completer<void>? _sessionChange;
+  Future<void>? _factorWrite;
+
+  SecondFactorRepository secondFactors(AuthState Function() current) =>
+      _SupabaseSecondFactors(this, current);
   Future<void> _consentWrites = Future<void>.value();
   final _controller = StreamController<AuthState>.broadcast();
   late final StreamSubscription<sb.AuthState> _subscription;
@@ -104,15 +112,18 @@ class SupabaseAuthRepository implements AuthRepository {
     } else if (change.event != sb.AuthChangeEvent.initialSession) {
       unawaited(_sessions?.save(session));
     }
+    final pending = _requiresChallenge(session);
     final refreshing =
         (change.event == sb.AuthChangeEvent.tokenRefreshed ||
-            change.event == sb.AuthChangeEvent.userUpdated) &&
+            change.event == sb.AuthChangeEvent.userUpdated ||
+            change.event == sb.AuthChangeEvent.mfaChallengeVerified) &&
         _state.user?.id == session.user.id &&
         _state.requiresPasswordReset == recovering;
     final next = AuthState.authenticated(
       _toAppUser(session.user),
       sessionKey: refreshing ? _state.sessionKey : Object(),
       requiresPasswordReset: recovering,
+      requiresSecondFactor: pending,
     );
     // Keep a routine credential refresh from tearing down the current
     // screen or interrupting consent submission. A new sign-in still checks.
@@ -120,6 +131,23 @@ class SupabaseAuthRepository implements AuthRepository {
       return;
     }
     _emit(next);
+  }
+
+  // This is a routing hint only. RLS and RPCs independently check the live
+  // session, signed assurance level and verified factors on every request.
+  bool _requiresChallenge(sb.Session session) {
+    if (!(session.user.factors?.any(
+          (f) => f.status == sb.FactorStatus.verified,
+        ) ??
+        false)) {
+      return false;
+    }
+    try {
+      return _client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel !=
+          sb.AuthenticatorAssuranceLevels.aal2;
+    } on Object {
+      return true;
+    }
   }
 
   AppUser _toAppUser(sb.User user) {
@@ -277,7 +305,9 @@ class SupabaseAuthRepository implements AuthRepository {
   // The callback supplies one PKCE code, never a session or its purpose.
   // GoTrue derives recovery vs. OAuth from the locally stored verifier.
   Future<void> _handleLink(Uri uri) async {
-    if (_sessionChange != null || _state.requiresPasswordReset) {
+    if (_sessionChange != null ||
+        _state.requiresSecondFactor ||
+        _state.requiresPasswordReset) {
       return;
     }
     final callback = Uri.parse(_oauthRedirect);
@@ -411,7 +441,9 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> updatePassword(String newPassword) => _changeSession(() async {
     final before = _client.auth.currentSession;
-    if (before == null) throw const AuthFailure.invalidCredentials();
+    if (before == null || _state.requiresSecondFactor) {
+      throw const AuthFailure.invalidCredentials();
+    }
     await _client.auth.updateUser(sb.UserAttributes(password: newPassword));
     final session = _client.auth.currentSession;
     if (session == null || session.user.id != before.user.id) {
@@ -464,15 +496,20 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> signOut({bool allDevices = false}) => _guard(
-    () => _client.auth.signOut(
+  Future<void> signOut({bool allDevices = false}) => _guard(() async {
+    // MFA verification installs its session in GoTrue. A concurrent logout
+    // must be the last operation, never the one overwritten by that response.
+    final pending = _factorWrite;
+    if (pending != null) {
+      final owner = _state.sessionKey;
+      await pending;
+      if (!identical(owner, _state.sessionKey)) return;
+    }
+    await _client.auth.signOut(
       scope: allDevices ? sb.SignOutScope.global : sb.SignOutScope.local,
-    ),
-  );
+    );
+  });
 
-  // An OTP or immediate sign-up session is the first point at which we
-  // can bind the action on the form to a verified account. A new session
-  // obtained by a link, Google or recovery never inherits a form decision.
   Future<void> _recordFormDecision(
     sb.Session? session,
     ConsentDecisions? decision, {
@@ -499,7 +536,8 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   void _checkSession(String userId) {
-    if (_client.auth.currentUser?.id != userId ||
+    if (_state.requiresSecondFactor ||
+        _client.auth.currentUser?.id != userId ||
         _state.requiresPasswordReset) {
       throw const AuthFailure.invalidCredentials();
     }

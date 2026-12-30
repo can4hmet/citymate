@@ -12,6 +12,7 @@ import 'package:citymate/features/auth/presentation/screens/forgot_password_scre
 import 'package:citymate/features/auth/presentation/screens/new_password_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/phone_sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/required_consent_screen.dart';
+import 'package:citymate/features/auth/presentation/screens/second_factor_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_in_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/sign_up_screen.dart';
 import 'package:citymate/features/auth/presentation/screens/splash_screen.dart';
@@ -118,7 +119,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               // exposing the city or account behind it before the redirect.
               final blocked = ref.watch(
                 authControllerProvider.select(
-                  (s) => s.requiresPasswordReset || s.needsRegistration,
+                  (s) =>
+                      s.requiresSecondFactor ||
+                      s.requiresPasswordReset ||
+                      s.needsRegistration,
                 ),
               );
               return SplashScreen(behind: blocked ? null : behind);
@@ -239,6 +243,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           key: state.pageKey,
           reducedMotion: context.reducedMotion,
           child: const RequiredConsentScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.secondFactor,
+        pageBuilder: (context, state) => buildAppTransitionPage(
+          key: state.pageKey,
+          reducedMotion: context.reducedMotion,
+          child: const SecondFactorScreen(),
         ),
       ),
       GoRoute(

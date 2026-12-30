@@ -34,6 +34,22 @@ String? resolveAuthRedirect({
     return path == AppRoutes.splash ? null : AppRoutes.splash;
   }
 
+  // Never let a deep link or a password reset skip the second factor.
+  if (state.requiresSecondFactor) {
+    if (path == AppRoutes.secondFactor) return null;
+    final source =
+        visibleLocation != null && _authScreens.contains(visibleLocation.path)
+        ? visibleLocation.toString()
+        : location;
+    final target = _returnTarget(source, () => AppRoutes.home);
+    return AppRoutes.authPath(
+      AppRoutes.secondFactor,
+      returnTo: target == AppRoutes.home || target == AppRoutes.newPassword
+          ? null
+          : target,
+    );
+  }
+
   // A recovery link or code may arrive on any route, including one with
   // a pending return target. Only changing the password or signing out
   // releases the recovery session.
@@ -105,6 +121,12 @@ String? resolveAuthRedirect({
       path == AppRoutes.home) {
     return home();
   }
+  if (path == AppRoutes.secondFactor) {
+    final target = _returnTarget(location, () => AppRoutes.home);
+    return target == AppRoutes.home
+        ? AppRoutes.signIn
+        : AppRoutes.signInPathReturningTo(target);
+  }
   if (path == AppRoutes.registration) return AppRoutes.signIn;
   if (AppRoutes.guarded.contains(path)) {
     return AppRoutes.signInPathReturningTo(location);
@@ -113,6 +135,7 @@ String? resolveAuthRedirect({
 }
 
 const Set<String> _authScreens = {
+  AppRoutes.secondFactor,
   AppRoutes.signIn,
   AppRoutes.signUp,
   AppRoutes.forgotPassword,

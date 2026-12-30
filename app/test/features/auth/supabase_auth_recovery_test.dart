@@ -13,7 +13,26 @@ class _Client extends Fake implements sb.SupabaseClient {
   final _Auth auth = _Auth();
 }
 
+class _Mfa extends Fake implements sb.GoTrueMFAApi {
+  bool verified = false;
+
+  @override
+  sb.AuthMFAGetAuthenticatorAssuranceLevelResponse
+  getAuthenticatorAssuranceLevel() =>
+      sb.AuthMFAGetAuthenticatorAssuranceLevelResponse(
+        currentLevel: verified
+            ? sb.AuthenticatorAssuranceLevels.aal2
+            : sb.AuthenticatorAssuranceLevels.aal1,
+        nextLevel: sb.AuthenticatorAssuranceLevels.aal2,
+        currentAuthenticationMethods: const [],
+      );
+}
+
 class _Auth extends Fake implements sb.GoTrueClient {
+  @override
+  final _Mfa mfa = _Mfa();
+  bool paired = false;
+
   final events = StreamController<sb.AuthState>.broadcast(sync: true);
   String? callback;
   bool rejectUpdate = false;
@@ -47,6 +66,17 @@ class _Auth extends Fake implements sb.GoTrueClient {
             tokenType: 'bearer',
             user: sb.User(
               id: id,
+              factors: [
+                if (paired)
+                  sb.Factor(
+                    id: 'otp',
+                    friendlyName: 'CityMate',
+                    factorType: sb.FactorType.totp,
+                    status: sb.FactorStatus.verified,
+                    createdAt: DateTime.utc(2026),
+                    updatedAt: DateTime.utc(2026),
+                  ),
+              ],
               appMetadata: const {},
               userMetadata: const {},
               aud: 'authenticated',
@@ -104,6 +134,46 @@ void main() {
     await auth.events.close();
     await links.close();
   });
+
+  test('verified factors gate sign-in, cached sessions and refresh', () {
+    auth.paired = true;
+    for (final event in [
+      sb.AuthChangeEvent.initialSession,
+      sb.AuthChangeEvent.signedIn,
+      sb.AuthChangeEvent.tokenRefreshed,
+      sb.AuthChangeEvent.userUpdated,
+    ]) {
+      auth.emit(event);
+      expect(repository.currentState.requiresSecondFactor, isTrue);
+    }
+    final key = repository.currentState.sessionKey;
+    auth.mfa.verified = true;
+    auth.emit(sb.AuthChangeEvent.mfaChallengeVerified);
+    expect(repository.currentState.requiresSecondFactor, isFalse);
+    expect(repository.currentState.sessionKey, same(key));
+  });
+
+  test(
+    'recovery remains transient until second factor then password reset',
+    () async {
+      auth
+        ..paired = true
+        ..emit(sb.AuthChangeEvent.passwordRecovery);
+      expect(repository.currentState.requiresSecondFactor, isTrue);
+      await expectLater(
+        repository.updatePassword('Example123!'),
+        throwsA(isA<AuthFailure>()),
+      );
+      auth.mfa.verified = true;
+      auth.emit(sb.AuthChangeEvent.mfaChallengeVerified);
+      expect(repository.currentState.requiresSecondFactor, isFalse);
+      expect(repository.currentState.requiresPasswordReset, isTrue);
+      expect(await sessions.hasAccessToken(), isFalse);
+      await repository.updatePassword('Example123!');
+      expect(repository.currentState.requiresPasswordReset, isFalse);
+      expect(await sessions.hasAccessToken(), isTrue);
+    },
+  );
 
   test('the reset email returns to the registered mobile callback', () async {
     await repository.sendPasswordReset('test@example.com');

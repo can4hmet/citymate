@@ -175,6 +175,15 @@ denetler. Liste `list_own_sessions` üzerinden gelir. Diğer oturumlar
 [Flutter görüntüleri](kanit/2026-12-30/oturumlar/README.md) ·
 [Sunucu ayarları](supabase-kurulum.md#3c-oturum-açık-cihazlar)
 
+`presentation/screens/second_factor_settings.dart` birincil ve yedek TOTP
+kurulumunu gösterir. Giriş rotası `features/auth/presentation/screens/second_factor_screen.dart`
+ile açılır. `features/auth/data/supabase_second_factor.dart` Supabase Auth
+faktörlerini yönetir. `requiresSecondFactor` yönlendirmesi parola kurtarma
+ve onay akışlarından önce çalışır. Telefon, e-posta ve TOTP kodları aynı
+`design_system/components/controls/verification_code_field.dart` alanını kullanır.
+[Flutter görüntüleri](kanit/2026-12-30/iki-adim/README.md) ·
+[Sunucu ve kurtarma denetimi](supabase-kurulum.md#3d-iki-adımlı-doğrulama)
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera

@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · İki adımlı doğrulama ve yedek cihaz
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/f278a2d0cde86d41355929a3fbee88fb4fbcffcf) · [Sekiz Flutter görüntüsü](kanit/2026-12-30/iki-adim/README.md) · [Yayım ve sunucu denetimi](supabase-kurulum.md#3d-iki-adımlı-doğrulama)
+
+**Teslim** — Gizlilik ve güvenlik → İki adımlı doğrulama. TOTP kaydı ve doğrulaması Supabase Auth üzerinden yapılır. İkinci doğrulayıcı ayrı bir anahtarla kurulur. Yeni giriş, kayıtlı oturum ve şifre sıfırlamada ikinci adım önceliklidir. Kayıp cihazın yerine önceden doğrulanmış yedekle girilebilir. Profil ve onay verileri, hesap silme, telefon değişikliği ve oturum listesi sunucuda da korunur. İkinci doğrulayıcı isteğe bağlıdır. Yedeksiz cihaz kaybında kod olmadan hesap açılmaz.
+
+**Denetim** — İlk uygulama ağacında (`529106a41576e64e0111222c5d66feab27cc8631`) tam Flutter paketinde 726/726 test geçti. Bağımsız incelemede doğrulayıcı kaldırma onayı açıkken listenin değişebildiği görüldü. Son ağaçta (`99893662934f5e380a48de331ef9699956427757`) kayıtlar farklıysa yeni onay gerekir. 54/54 hedefli test, Dart biçimi, Flutter analizi ve telefon işlevinin TypeScript denetimi geçti. Yerel Auth ve Flutter ile ana ve yedek doğrulayıcı kurulumu, yeniden giriş, yedek kullanımı, eski listeyle kaldırmanın reddi ve devre dışı bırakma sınandı. Sunucu denetimi bağımsız çalıştırıldı. Test hesapları temizlendi.
+
+**Yayım** — Yalnız yerel Supabase değişti. Hedef projede göç, telefon işlevi ve TOTP ayarları gerekiyor. Gerçek cihazda karekod taraması ve platforma özgü girişler ayrıca doğrulanacak. Gizli kurulum verileri veya kodlar galeriye konmadı. Dal `dev/cloud-readiness`. Kullanıcı istemeden APK derleme.
+
+**Sıradaki iş** — [Ayarlar sırasına](teknik-plan.md#ayarlardaki-yakında-seçenekleri) göre Uygulama kilidi. Cihazın biyometrisini veya sistem PIN/parolasını kullan, parola oluşturma ya da sunucuya gönderme. Başlangıçta ve arka planda tüm rotaları koru. Bekleyen 18 satır var.
+
 ## 30 Aralık 2026 · Oturum açık cihazlar
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/24f1e516e9f2cb6602fc006ae7d8864ddb28de4e) · [Sekiz Flutter görüntüsü](kanit/2026-12-30/oturumlar/README.md) · [Sunucu kurulumu](supabase-kurulum.md#3c-oturum-açık-cihazlar)

@@ -52,6 +52,7 @@ abstract final class AppRoutes {
   /// guarded says the true thing instead: it needs an account, and a guest
   /// who types the URL is sent to sign-in.
   static const String newPassword = '/sifre-yenile';
+  static const String secondFactor = '/ikinci-adim';
 
   /// Public settings index (§4). Account and category pages are pushed on
   /// its Navigator. Guests can access device preferences and legal documents.

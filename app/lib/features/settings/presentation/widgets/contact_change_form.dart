@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/components/controls/orbit_dots.dart';
+import 'package:citymate/design_system/components/controls/verification_code_field.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_gradients.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 enum ContactStep { entry, current, next }
@@ -257,44 +257,21 @@ class ContactChangeForm extends StatelessWidget {
     );
   }
 
-  // Align the real glyphs and native caret to the six underlines. Measure
-  // a single tabular digit, never the code, at the user's text scale.
-  TextStyle _digits(BuildContext context, double width) {
-    final slot = (width - 4) / 6; // leave space for the caret
-    final style = AppTextStyles.body
-        .weighted(FontWeight.w700)
-        .copyWith(
-          fontSize: 30,
-          height: 1.5,
-          color: context.colors.textPrimary,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
-    final glyph = TextPainter(
-      text: TextSpan(text: '0', style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final size = glyph.width;
-    glyph.dispose();
-    final scale = math.min<double>(1, (slot - 6) / size);
-    return style.copyWith(
-      fontSize: 30 * scale,
-      letterSpacing: slot - size * scale,
-    );
-  }
-
   Widget _field(BuildContext context, Color accent, double width) {
     final colors = context.colors;
-    // Native hit testing counts trailing letter spacing as part of a
-    // glyph. Snap taps to the visible slot, leaving long-press selection,
-    // paste and hardware keyboard navigation to the real TextField.
-    int? caret;
+    if (_verify) {
+      return VerificationCodeField(
+        key: ValueKey(step),
+        input: input,
+        width: width,
+        busy: busy,
+        accent: accent,
+        hasError: error != null,
+        onChanged: onChanged,
+      );
+    }
     final field = Semantics(
-      label: _verify
-          ? 'Altı haneli doğrulama kodu'
-          : phone
-          ? 'Cep telefonu numarası'
-          : 'Yeni e-posta adresi',
+      label: phone ? 'Cep telefonu numarası' : 'Yeni e-posta adresi',
       child: TextField(
         key: ValueKey(step),
         controller: input,
@@ -303,97 +280,41 @@ class ContactChangeForm extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: false,
         enableIMEPersonalizedLearning: false,
-        keyboardType: _verify
-            ? TextInputType.number
-            : phone
-            ? TextInputType.phone
-            : TextInputType.emailAddress,
-        autofillHints: _verify ? const [AutofillHints.oneTimeCode] : null,
+        keyboardType: phone ? TextInputType.phone : TextInputType.emailAddress,
         textInputAction: TextInputAction.done,
         scrollPadding: const EdgeInsets.only(bottom: 120),
-        inputFormatters: _verify
-            ? [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(6),
-              ]
-            : null,
         decoration: null,
         textDirection: TextDirection.ltr,
         cursorColor: accent,
-        style: _verify
-            ? _digits(context, width)
-            : AppTextStyles.bodyLarge
-                  .weighted(FontWeight.w600)
-                  .copyWith(color: colors.textPrimary, letterSpacing: -.4),
-        onTap: !_verify || busy
-            ? null
-            : () {
-                if (caret case final offset?) {
-                  input.selection = TextSelection.collapsed(
-                    offset: math.min(offset, input.text.length),
-                  );
-                }
-              },
+        style: AppTextStyles.bodyLarge
+            .weighted(FontWeight.w600)
+            .copyWith(color: colors.textPrimary, letterSpacing: -.4),
         onChanged: (_) => onChanged(),
-        onSubmitted: _verify ? null : (_) => submit?.call(),
+        onSubmitted: (_) => submit?.call(),
       ),
     );
-    if (!_verify) {
-      return Container(
-        constraints: const BoxConstraints(minHeight: 62),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: accent, width: 1.5),
-          boxShadow: [
-            BoxShadow(color: accent.withValues(alpha: .09), spreadRadius: 4),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(
-              phone ? AppIcons.phone : AppIcons.atSign,
-              size: 21,
-              color: accent,
-            ),
-            const SizedBox(width: 11),
-            Expanded(child: field),
-          ],
-        ),
-      );
-    }
-    return Stack(
-      alignment: Alignment.bottomCenter,
-      children: [
-        Listener(
-          onPointerDown: (event) {
-            caret = (event.localPosition.dx * 6 / (width - 4)).round();
-          },
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 54),
-            alignment: Alignment.center,
-            child: field,
+    return Container(
+      constraints: const BoxConstraints(minHeight: 62),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: accent, width: 1.5),
+        boxShadow: [
+          BoxShadow(color: accent.withValues(alpha: .09), spreadRadius: 4),
+        ],
+      ),
+      child: Row(
+        children: [
+          Icon(
+            phone ? AppIcons.phone : AppIcons.atSign,
+            size: 21,
+            color: accent,
           ),
-        ),
-        IgnorePointer(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 7),
-            child: Row(
-              spacing: 12,
-              children: [
-                for (var i = 0; i < 6; i++)
-                  Expanded(
-                    child: Container(
-                      height: 2,
-                      color: error == null ? accent : colors.error,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+          const SizedBox(width: 11),
+          Expanded(child: field),
+        ],
+      ),
     );
   }
 

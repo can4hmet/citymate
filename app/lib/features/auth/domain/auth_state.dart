@@ -23,6 +23,7 @@ sealed class AuthState {
   const factory AuthState.authenticated(
     AppUser user, {
     Object? sessionKey,
+    bool requiresSecondFactor,
     bool requiresPasswordReset,
     RegistrationStatus registration,
   }) = AuthAuthenticated;
@@ -38,6 +39,8 @@ sealed class AuthState {
   Object get sessionKey => this;
 
   bool get isAuthenticated => this is AuthAuthenticated;
+
+  bool get requiresSecondFactor => false;
 
   /// A recovery session can only set a password or sign out.
   bool get requiresPasswordReset => false;
@@ -63,6 +66,7 @@ final class AuthAuthenticated extends AuthState {
     this.authenticatedUser, {
     Object? sessionKey,
     this.requiresPasswordReset = false,
+    this.requiresSecondFactor = false,
     this.registration = RegistrationStatus.checking,
   }) : _sessionKey = sessionKey;
 
@@ -77,6 +81,9 @@ final class AuthAuthenticated extends AuthState {
   final bool requiresPasswordReset;
 
   @override
+  final bool requiresSecondFactor;
+
+  @override
   AppUser get user => authenticatedUser;
 
   @override
@@ -85,9 +92,14 @@ final class AuthAuthenticated extends AuthState {
       other is AuthAuthenticated &&
           other.authenticatedUser == authenticatedUser &&
           other.requiresPasswordReset == requiresPasswordReset &&
+          other.requiresSecondFactor == requiresSecondFactor &&
           other.registration == registration;
 
   @override
-  int get hashCode =>
-      Object.hash(authenticatedUser, requiresPasswordReset, registration);
+  int get hashCode => Object.hash(
+    authenticatedUser,
+    requiresPasswordReset,
+    requiresSecondFactor,
+    registration,
+  );
 }

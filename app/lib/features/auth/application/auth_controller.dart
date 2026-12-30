@@ -33,6 +33,12 @@ final authControllerProvider = NotifierProvider<AuthController, AuthState>(
 );
 
 class AuthController extends Notifier<AuthState> {
+  // A fresh login invalidates any open confirmation, even for identical
+  // user fields and identical registration and MFA state.
+  @override
+  bool updateShouldNotify(AuthState previous, AuthState next) =>
+      previous != next || !identical(previous.sessionKey, next.sessionKey);
+
   @override
   AuthState build() {
     final repository = ref.watch(authRepositoryProvider);
@@ -41,6 +47,8 @@ class AuthController extends Notifier<AuthState> {
       final active = state;
       // Only an in-place refresh may carry an already accepted decision.
       if (next is AuthAuthenticated &&
+          !next.requiresSecondFactor &&
+          !active.requiresSecondFactor &&
           !next.requiresPasswordReset &&
           active.isAuthenticated &&
           !active.requiresPasswordReset &&
@@ -55,7 +63,9 @@ class AuthController extends Notifier<AuthState> {
         return;
       }
       state = next;
-      if (next.needsRegistration && !next.requiresPasswordReset) {
+      if (next.needsRegistration &&
+          !next.requiresPasswordReset &&
+          !next.requiresSecondFactor) {
         unawaited(checkRegistration());
       }
     });
@@ -77,6 +87,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> _resolveRegistration(ConsentDecisions? decision) async {
     final current = state;
     if (current is! AuthAuthenticated ||
+        current.requiresSecondFactor ||
         current.requiresPasswordReset ||
         !current.needsRegistration ||
         current.registration == RegistrationStatus.saving) {
