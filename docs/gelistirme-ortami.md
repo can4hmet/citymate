@@ -2,6 +2,8 @@
 
 ## Codex ile devam etme
 
+[Bulut ağ ayarları için kopyalanabilir alan adları](ag-erisimi.md)
+
 Çalışma klasörü `C:\Users\can\Desktop\citymate`; Flutter projesi `app/`
 altındadır. Codex ve VS Code'da depo kökünü açın.
 

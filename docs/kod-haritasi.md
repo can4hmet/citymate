@@ -115,6 +115,12 @@ dolgusu `brand` olarak kalır. Giriş ve Ayarlar `AuthBackdrop` ışığını,
 şehir seçimi `ProvinceCanvasPalette` renklerini kullanır.
 [Önceki ve yeni görünümler](kanit/2026-12-30/koyu-tema/README.md).
 
+[MapCacheRow](../app/lib/features/settings/presentation/widgets/map_cache_row.dart)
+depolama sayfasındaki yerel MapLibre temizliğini yönetir. Onay sonrası
+`clearAmbientCache` çağrılır. Sayfadan çıkıp geri dönüldüğünde aynı
+işlemin durumu izlenir. Sonuç gelene kadar yeni işlem başlatılamaz.
+[Akış ve testler](kanit/2026-12-30/onbellek/README.md)
+
 [Ayarların saklandığı yerler](ayar-verileri.md) ·
 [Gruplu liste ve doğrulama](kanit/2026-12-29/ayarlar/README.md) ·
 [İç sayfaların açık ve koyu teması](kanit/2026-12-30/ayarlar-gorunum/README.md) ·

@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 UTC · Harita önbelleği ve ağ erişimi
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/f28edd95c13344868baff7bacc214f365814489c) · [8 ekran görüntüsü](kanit/2026-12-30/onbellek/README.md) · [Ağ listesi](ag-erisimi.md) · [Canlı harita denemesi](kanit/2026-12-30/canli-harita/README.md)
+
+**Kullanım** — Ayarlar → Veri ve depolama → Önbelleği temizle. Misafir ve oturum açmış kullanıcı aynı yerel işlemi onay panelinden başlatabilir. Yalnızca geçici harita kayıtları silinir. Uygulamayla gelen dosyalar, indirilen bölgeler, oturum ve tercihler korunur. İşlem sırasında sayfadan çıkılabilir. Platform yanıtı beklenirken ikinci işlem açılmaz. Hata sonrası aynı satırdan yeniden denenebilir. Supabase değişmedi.
+
+**Kanıt** — Flutter 3.38.4 ile uygulama ağacı `7a0fac3e30d416e2ccd28746edfa4e3fa07129f5`. Bağımlılık kilidi, biçim ve analiz temiz. 898/898 test geçti. Arama, iptal, geri, çift dokunma, ekranı yeniden açma, gecikme ve hata yanıtları sınandı. İlk iletişim kutusu büyük metinde kelimeleri böldüğü için kaydırılabilen alt panele geçildi. İki tema ve 320 × 640 ekranda %216 yazı kontrol edildi. İncelemede engel kalmadı. Android 13.5.0 ve iOS 6.28.0 kaynaklarındaki MapLibre sorguları geçici SQLite veritabanlarında bağlı ve paylaşılan kayıtları korudu. Telefonda, TalkBack ve VoiceOver ile kontrol bekliyor. APK derlenmedi.
+
+**Ağ** — İki OpenFreeMap adresi ve önceki yedi izin bu oturumda etkin. Koşullar ve TileJSON yanıtları HTTP 200 verdi. CityMate’in kullandığı 11 katmanın tamamı, sunucunun sunduğu 16 katman içinde yer alıyor. Linux MapLibre Native ile canlı kaynaklar ve Mersin'in uydu görüntüsü çizildi. İlk kadrajda Mersin adı görünmedi, Tarsus etiketi kesildi. Bu görsel sorun açık. Çevrimdışı şehirler için 3.000 karo ve 50 MB sınırları, uygulama kimliğini taşıyan User-Agent ve aktarım koşulları [kaynak kaydına](veri-kaynaklari.md#mersin-çevrimdışı-harita-kapsamı) eklendi. Gerçek paket boyutu ve belediye izni bekleniyor.
+
+**Sıradaki iş** — Dört kategoride beş “Yakında” satırı kaldı. [Erişilebilirlik → Yüksek kontrast](teknik-plan.md#veri-ve-depolama) sıradaki bağımsız geliştirme.
+
 ## 30 Aralık 2026 · Mersin çevrimdışı harita kapsamı
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/b91d9937a9dc5de799fede05e40033562b403029) · [Kapsam ve ölçüm](cevrimdisi-harita.md) · [Kaynaklar](veri-kaynaklari.md#mersin-çevrimdışı-harita-kapsamı)

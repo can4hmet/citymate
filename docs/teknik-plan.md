@@ -50,7 +50,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 4 | Abonelik ve ödeme | [CityMate Premium erişimi](kanit/2026-12-30/premium/README.md) yerel hesaplarda doğrulandı. [Satın alımları geri yükleme](kanit/2026-12-30/geri-yukleme/README.md) yerelde test edildi. Gerçek mağaza yapılandırması ve cihaz doğrulaması bekliyor. |
 | 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. [Sokak ve Uydu](kanit/2026-12-30/uydu/README.md) yerelde doğrulandı. [Yazı boyutu](kanit/2026-12-30/yazi-boyutu/README.md) etkin. Bu kategoride bekleyen satır kalmadı. |
 | 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Belediye yanıtı bekleniyor. [Mesafe birimi ve ölçek](kanit/2026-12-30/mesafe-birimi/README.md) etkin. |
-| 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
+| 7 | Veri ve depolama | [Önbelleği temizleme](kanit/2026-12-30/onbellek/README.md) Flutter testlerini geçti. Çevrimdışı şehirler bekliyor. |
 | 8 | Erişilebilirlik | Yüksek kontrast |
 | 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
 
@@ -156,11 +156,21 @@ indirmesi dikdörtgen kullandığından 871 karo ve 103 ek kaynak bekleniyor.
   Android ve iOS üzerinde bağlantı kesintisini, yeniden açmayı, yakınlaştırma
   sınırlarını, duraklatmayı, sürdürmeyi, güncellemeyi ve silmeyi doğrula.
 
-**Sıradaki bağımsız iş** — Veri ve depolama → Önbelleği temizle.
-MapLibre GL 0.27.0'ın geçici harita önbelleği için sunduğu
-`clearAmbientCache` çağrısını doğrula. İndirilen bölgeleri, oturumu ve
-tercihleri koru. İşlemin kapsamını kullanıcıya açıkça göster.
-Başarı, hata, iptal ve çift dokunmayı sına.
+[Önbelleği temizle](kanit/2026-12-30/onbellek/README.md) işlemi tamamlandı.
+MapLibre GL 0.27.0 yalnızca geçici kayıtları temizliyor. Fiziksel Android
+ve iOS kontrolünde önce bir bölge indir, başka bir bölgeyi çevrimiçi gez,
+önbelleği temizle ve uçak modunda indirilen bölgenin açıldığını doğrula.
+Ardından bağlantıyı aç ve geçici verilerin yeniden geldiğini kontrol et.
+[Bulut ağ listesini](ag-erisimi.md) mobil cihaz izinlerinden ayrı değerlendir.
+
+[Canlı ağ denemesinde](kanit/2026-12-30/canli-harita/README.md) Linux
+harita yüzeyinde Mersin adı görünmedi ve Tarsus etiketi il sınırında
+kesildi. İlk cihaz turunda Android ve iOS ile karşılaştır.
+
+**Sıradaki bağımsız iş** — Erişilebilirlik → Yüksek kontrast.
+İki temada sistem ayarıyla ilişkiyi ve cihazda kalıcı tercihi belirle.
+Metin, simge, odak ve seçim durumlarını ölç. Büyük yazı ve azaltılmış
+hareketle birlikte dene.
 
 ## İş sırası
 

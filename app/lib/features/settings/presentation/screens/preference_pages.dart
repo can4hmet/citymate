@@ -16,6 +16,7 @@ import 'package:citymate/features/settings/presentation/screens/premium_section.
 import 'package:citymate/features/settings/presentation/screens/restore_purchases_section.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
+import 'package:citymate/features/settings/presentation/widgets/map_cache_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
@@ -61,7 +62,7 @@ enum Preference {
     'Veri ve depolama',
     AppIcons.disk,
     AppColors.settingsSlate,
-    'çevrimdışı şehir paketleri önbellek indir bellek',
+    'çevrimdışı şehir paketleri indir harita önbellek önbelleği önbelleğini temizle geçici dosyaları sil alan aç',
   ),
   language(
     'Dil ve bölge',
@@ -201,6 +202,7 @@ class PreferencePage extends ConsumerWidget {
         ),
       ],
       Preference.storage => const [
+        SettingsGroup(children: [MapCacheRow()]),
         SettingsGroup(
           children: [
             SettingsInfo(
@@ -209,7 +211,7 @@ class PreferencePage extends ConsumerWidget {
             ),
             SettingsInfo(
               'Harita verileri',
-              'İl sınırları uygulamayla birlikte gelir. Çevrimiçi haritayı kullanırken internet bağlantısı gerekebilir.',
+              'İl sınırları ve uydu görüntüleri uygulamayla birlikte gelir. Sokaklar ve yer adları internetten yüklenir. Önbelleği temizlediğinde bu bilgiler haritayı açtıkça yeniden indirilir.',
             ),
           ],
         ),
@@ -219,10 +221,6 @@ class PreferencePage extends ConsumerWidget {
             SettingsInfo(
               'Çevrimdışı şehirler',
               'Şehir paketleri kullanıma açıldığında indirmelerini ve kapladıkları alanı burada görebileceksin.',
-            ),
-            SettingsInfo(
-              'Önbelleği temizle',
-              'İndirilen içeriklerin yönetimi açıldığında geçici dosyaları buradan silebileceksin.',
             ),
           ],
         ),

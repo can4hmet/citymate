@@ -130,7 +130,19 @@ karoların bulunduğu ve bunların kaç bayt tuttuğu yerel arşivle doğrulanma
 Uygulamada bulunan sınır ve uydu dosyaları tekrar indirme boyutuna eklenmez.
 Belediyenin toplu taşıma verisi bu çalışmanın dışında tutuldu.
 
-Bu incelemede dışarıdan karo indirilmedi. Genel hizmette harita gösterebilmek
+**Kullanıcı tarafından başlatılan indirme** — OpenFreeMap'in 19 Aralık 2026
+tarihli [koşullarına](https://github.com/hyperknot/openfreemap/blob/main/website/content/policies/tos.md#offline-downloads)
+göre her indirme en fazla 3.000 karo ve 50 MB olabilir. Uygulamayı tanıtan
+benzersiz bir User-Agent ile en fazla dört eşzamanlı istek veya varsayılan
+ayarlarıyla MapLibre Native indirmesi gerekir. Büyük alanlar ayrı ayrı
+kullanıcı tarafından başlatılabilir. Mersin'de 871 karo sayı sınırının
+altında. Gerçek boyut ve istemci başlığı henüz doğrulanmadı. İndirmeyi açmadan
+önce [canlı koşulları](https://openfreemap.org/tos/) yeniden kontrol et.
+Sunucuda ortak arşiv üretip dağıtmayı bu istisnanın dışında değerlendir.
+
+İlk yerel paket incelemesinde dışarıdan karo indirilmedi. Ağ erişimi açıldıktan
+sonra [tek harita görünümünün çizimi](kanit/2026-12-30/canli-harita/README.md)
+canlı kaynaklarla denendi. Genel hizmette harita gösterebilmek
 toplu indirme veya yeniden dağıtım izni sağlamaz. [MapLibre bölge kopyası](cevrimdisi-harita.md)
 dağıtılmadan önce kaynağın sürümünü, ticari saklama ve dağıtım
 koşullarını kaydet. OpenStreetMap kaynaklı vektör verisini CityMate işletme

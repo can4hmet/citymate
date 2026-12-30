@@ -13,6 +13,7 @@ import 'package:citymate/features/settings/presentation/screens/preference_pages
 import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -389,6 +390,49 @@ void main() {
     await t.pumpAndSettle();
     expect(TickerMode.of(ring), isTrue);
   });
+
+  testWidgets(
+    'storage search opens the real cache action and keeps device preferences',
+    (t) async {
+      final prefs = await open(t);
+      await prefs.setString('map_view', 'satellite');
+      await prefs.setString('distance_unit', 'mi');
+      const channel = MethodChannel('plugins.flutter.io/maplibre_gl');
+      final messenger = t.binding.defaultBinaryMessenger;
+      final calls = <String>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      await tap(t, find.byTooltip('Ayarlarda ara'));
+      await t.enterText(find.byType(TextField), 'onbellegi temizle');
+      await t.pumpAndSettle();
+      expect(find.text('Veri ve depolama'), findsOneWidget);
+      await tap(t, find.text('Veri ve depolama'));
+      final action = find.text('Önbelleği temizle');
+      final pending = find.text('YAKINDA');
+      expect(t.getTopLeft(action).dy, lessThan(t.getTopLeft(pending).dy));
+      expect(
+        t.getTopLeft(find.text('Çevrimdışı şehirler')).dy,
+        greaterThan(t.getTopLeft(pending).dy),
+      );
+      await tap(t, action);
+      expect(calls, isEmpty);
+      await tap(t, find.text('Temizle'));
+      expect(calls, ['clearAmbientCache']);
+      expect(find.text('Harita önbelleği temizlendi.'), findsOneWidget);
+      await prefs.reload();
+      expect(prefs.getString('map_view'), 'satellite');
+      expect(prefs.getString('distance_unit'), 'mi');
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await tap(t, find.byTooltip('Aramayı temizle'));
+      expect(find.text('Hesabım'), findsOneWidget);
+      expect(find.text('Giriş yap'), findsNothing);
+    },
+  );
 
   testWidgets('search handles Turkish, no matches, account and clearing', (
     t,

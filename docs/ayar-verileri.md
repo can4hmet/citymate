@@ -70,6 +70,7 @@ kopyaları silmez. Dosya şifrelenmemiş JSON biçimindedir.
 | [Yazı boyutu](../app/lib/core/theme/text_size_controller.dart) | Bu cihazın SharedPreferences kaydında `text_size` anahtarı `system`, `large` veya `larger` değerini taşır. Eksik veya tanınmayan değerde Sistem kullanılır. [Ek büyütme](kanit/2026-12-30/yazi-boyutu/README.md) telefonun kendi ayarını değiştirmez. |
 | [Varsayılan harita görünümü](../app/lib/features/map/application/map_view_mode.dart) | Bu cihazın SharedPreferences kaydında `map_view` değeri `street` veya `satellite` olur. Kayıt yoksa Sokak açılır. [Haritadaki geçici seçim ve hata halinde dönüş](kanit/2026-12-30/uydu/README.md) bu değeri değiştirmez. |
 | [Mesafe birimi](../app/lib/features/map/application/distance_unit.dart) | Bu cihazda SharedPreferences içindeki `distance_unit` değeri `km` veya `mi` olur. Eksik veya geçersiz değerde kilometre kullanılır. [Harita ölçeği](kanit/2026-12-30/mesafe-birimi/README.md) yalnızca kameranın enlemini ve yakınlaştırmasını kullanır. Konum izni ve hesap gerekmez. |
+| [Önbelleği temizle](kanit/2026-12-30/onbellek/README.md) | Bu cihazda yalnızca MapLibre'ın bir çevrimdışı bölgeye bağlı olmayan geçici harita kayıtları silinir. İndirilen bölgeler, uygulamayla gelen il sınırları ve uydu görüntüleri, oturum ve tercihler korunur. Sunucuya kayıt yazılmaz. |
 | Konum ve bildirim izinleri, hareketi azaltma | Telefonun işletim sistemi yönetir. Haritada gösterim tercihi cihaz iznini değiştirmez. Konum geçmişi tutulmaz. |
 
 ## Yerel veritabanında ne kontrol edildi?
