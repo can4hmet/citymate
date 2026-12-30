@@ -271,6 +271,11 @@ anlamsal renkleriyle boyar. `presentation/widgets/city_map_view.dart`,
 `MapSurfaceSpec` ve değiştirilebilir yüzey builder'ı üzerinden MapLibre'yi bağlar.
 Testler native yüzey yerine fake yüzey verir.
 
+İl seçimi `ProvinceCanvasPalette.of` ile, şehir haritası `MapTheme.defaultFor`
+ile etkin uygulama parlaklığını izler. `ThemeChoice` içindeki Açık, Koyu ve
+Sistem ayarları cihazda tutulur. Harita için ayrı bir tercih veya üyelik
+sorgusu yoktur. [İki görünüm ve kontroller](kanit/2026-12-30/harita-renkleri/README.md).
+
 Üretimde `CityScreen` bu yüzey altyapısını doğrudan kullanır. İlk kamera ilin
 tam sınırını sığdırır. Kamera sınırı, ters maske ve kontur şehir odağını sağlar.
 Dış alan opak maskeyle kapatılır; bu, motorun yalnız şehir içi tile indirdiği

@@ -208,40 +208,18 @@ void main() {
       );
       expect(lightnessOf(lightCasing), lessThan(lightnessOf(lightLand)));
 
-      for (final theme in [
-        MapTheme.defaultDark,
-        MapTheme.inkBlue,
-        MapTheme.neonPurple,
-        MapTheme.petrolGreen,
-      ]) {
-        final style = styleFor(theme);
-        expect(
-          paintOf(style, 'highway_motorway_casing', 'line-color'),
-          paintOf(style, 'highway_motorway_inner', 'line-color'),
-          reason: '${theme.name} draws a casing it does not need',
-        );
-      }
+      final dark = styleFor(MapTheme.defaultDark);
+      expect(
+        paintOf(dark, 'highway_motorway_casing', 'line-color'),
+        paintOf(dark, 'highway_motorway_inner', 'line-color'),
+      );
     });
   });
 
-  group('theme selection', () {
-    test('follows the app between light and dark', () {
-      expect(MapTheme.defaultFor(Brightness.light), MapTheme.defaultLight);
-      expect(MapTheme.defaultFor(Brightness.dark), MapTheme.defaultDark);
-    });
-
-    test('offers the two default faces free and the identities paid', () {
-      expect(MapTheme.defaultLight.isPremium, isFalse);
-      expect(MapTheme.defaultDark.isPremium, isFalse);
-      expect(
-        MapTheme.values.where((t) => t.isPremium).map((t) => t.name),
-        containsAll(<String>['inkBlue', 'neonPurple', 'petrolGreen']),
-      );
-    });
-
-    test('gives the two default faces one name, since they are one choice', () {
-      expect(MapTheme.defaultLight.label, MapTheme.defaultDark.label);
-    });
+  test('only the two palettes matching app brightness are available', () {
+    expect(MapTheme.values, [MapTheme.defaultLight, MapTheme.defaultDark]);
+    expect(MapTheme.defaultFor(Brightness.light), MapTheme.defaultLight);
+    expect(MapTheme.defaultFor(Brightness.dark), MapTheme.defaultDark);
   });
 
   group('buildMapStyle', () {

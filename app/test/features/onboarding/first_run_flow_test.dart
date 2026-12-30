@@ -383,6 +383,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Nöbetçi eczane uyarısı'), findsOneWidget);
     expect(find.text('Akıllı filtreler'), findsOneWidget);
+    expect(find.textContaining('harita temaları'), findsNothing);
     final restore = find.text('Satın alımları geri yükle');
     await tester.ensureVisible(restore);
     await tester.pumpAndSettle();

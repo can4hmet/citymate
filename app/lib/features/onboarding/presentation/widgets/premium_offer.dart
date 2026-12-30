@@ -259,7 +259,6 @@ class _PremiumComparisonState extends State<PremiumComparison> {
                 'Pusula asistanı',
                 'Çevrimdışı şehir paketi',
                 'Reklamsız kullanım',
-                'Tüm harita temaları',
                 'Sınırsız favori ve koleksiyon',
                 'Akıllı filtreler',
                 'Fiyat ve menü takibi',

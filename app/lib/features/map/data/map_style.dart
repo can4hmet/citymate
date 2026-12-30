@@ -35,72 +35,29 @@ import 'package:flutter/painting.dart';
 /// is measured, and the casing appears only when the gap is too small to do
 /// the job by itself.
 enum MapTheme {
-  /// The default, light face. Chosen when the app is in its light theme —
-  /// the map follows the app rather than asking the user to answer the same
-  /// question twice (§10).
   defaultLight(
-    label: 'Varsayılan',
-    isPremium: false,
     land: AppColors.mapDefaultLightLand,
     water: AppColors.mapDefaultLightWater,
     mainRoad: AppColors.mapDefaultLightMainRoad,
   ),
-
-  /// The default, dark face.
   defaultDark(
-    label: 'Varsayılan',
-    isPremium: false,
     land: AppColors.mapDefaultDarkLand,
     water: AppColors.mapDefaultDarkWater,
     mainRoad: AppColors.mapDefaultDarkMainRoad,
-  ),
-
-  /// The three below are identities rather than light/dark preferences, so
-  /// they do not invert with the app's theme — someone who picked Neon Mor
-  /// asked for neon purple, not for a purple that turns pale in daylight.
-  inkBlue(
-    label: 'Mürekkep Mavisi',
-    isPremium: true,
-    land: AppColors.mapInkBlueLand,
-    water: AppColors.mapInkBlueWater,
-    mainRoad: AppColors.mapInkBlueMainRoad,
-  ),
-  neonPurple(
-    label: 'Neon Mor',
-    isPremium: true,
-    land: AppColors.mapNeonPurpleLand,
-    water: AppColors.mapNeonPurpleWater,
-    mainRoad: AppColors.mapNeonPurpleMainRoad,
-  ),
-  petrolGreen(
-    label: 'Petrol Yeşili',
-    isPremium: true,
-    land: AppColors.mapPetrolGreenLand,
-    water: AppColors.mapPetrolGreenWater,
-    mainRoad: AppColors.mapPetrolGreenMainRoad,
   )
   ;
 
   const MapTheme({
-    required this.label,
-    required this.isPremium,
     required this.land,
     required this.water,
     required this.mainRoad,
   });
 
-  /// What this theme is called in the app's own language.
-  final String label;
-
-  /// Whether choosing it requires a subscription (§8).
-  final bool isPremium;
-
   final Color land;
   final Color water;
   final Color mainRoad;
 
-  /// The free theme matching an app brightness. Only the default theme has
-  /// two faces; the premium ones are returned as themselves by [palette].
+  /// Street maps always follow the current app brightness.
   static MapTheme defaultFor(Brightness brightness) =>
       brightness == Brightness.dark ? defaultDark : defaultLight;
 
@@ -141,7 +98,7 @@ class MapPalette {
   /// line — a park, a wood, a block of housing.
   ///
   /// These cannot ride the ground-to-road axis. That axis is 0.24 wide in
-  /// the dark themes and 0.05 in the light one, so the same fraction of it
+  /// the dark theme and 0.05 in the light one, so the same fraction of it
   /// is a clear step in one and invisible in the other — measured on a
   /// device, which is where the light map turned out to be a wash of
   /// near-whites. An area tint is an absolute step instead, and it moves in
@@ -202,8 +159,7 @@ class MapPalette {
   /// Street and place names. Type is not part of the ground-to-road ramp:
   /// on a light map both ends of that ramp are near white and any label
   /// derived from them would be unreadable. Labels take the app's own text
-  /// colour for whichever side of the line this ground falls on, which also
-  /// gives the premium dark themes correct type for free.
+  /// colour for the brightness of the ground.
   Color get label => _groundIsDark
       ? AppColors.darkTextSecondary
       : AppColors.lightTextSecondary;
@@ -216,7 +172,7 @@ class MapPalette {
 
   /// Below this much HSL lightness between ground and road, a road cannot
   /// separate itself and needs a drawn edge. Measured against the shipped
-  /// themes: the default light map sits at 0.05, every dark one above 0.20.
+  /// themes, the light map sits at 0.05 and the dark map above 0.20.
   static const double _casingThreshold = 0.12;
 
   /// How far below the ground the casing sits when one is needed. Enough to

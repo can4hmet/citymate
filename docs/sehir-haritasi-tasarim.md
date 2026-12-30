@@ -160,7 +160,7 @@ sınırları için hâlâ ihtiyaç duyabileceğinden üreticiden değil, sadece
 
 1. Her zoom kademesi (z8, z11, z12, z14, z16) tasarlanmış bir durum —
    hiçbiri "tesadüfen öyle çıktı" değil.
-2. Açık/koyu tema × beş harita teması, hepsinde kontrol edilmiş.
+2. İl seçimi ve şehir haritası uygulamayla birlikte açık ve koyu görünüme geçer. Sistem seçiliyken telefondaki tema değişimi de sınanır.
 3. Uzun Türkçe adlarda (Kahramanmaraş, Afyonkarahisar, Şereflikoçhisar)
    her kademede çakışma/taşma yok.
 4. Hiçbir geçiş tek karede "sıçramıyor" — bina belirmesi, anayol devri,

@@ -31,8 +31,7 @@ void main() {
 
   Future<void> pumpMap(
     WidgetTester tester, {
-    Brightness brightness = Brightness.light,
-    MapTheme? theme,
+    ThemeMode mode = ThemeMode.light,
     LatLngBounds? bounds,
     bool reduceMotion = false,
     Size size = const Size(400, 800),
@@ -47,15 +46,12 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
-          themeMode: brightness == Brightness.dark
-              ? ThemeMode.dark
-              : ThemeMode.light,
+          themeMode: mode,
           home: MediaQuery(
             data: MediaQueryData(disableAnimations: reduceMotion),
             child: Scaffold(
               body: CityMapView(
                 initialCamera: mersin,
-                theme: theme,
                 cameraBounds: bounds,
               ),
             ),
@@ -81,23 +77,34 @@ void main() {
   });
 
   testWidgets('opens a dark map under a dark app', (tester) async {
-    await pumpMap(tester, brightness: Brightness.dark);
+    await pumpMap(tester, mode: ThemeMode.dark);
     expect(backgroundOf(fake.last.styleJson), MapTheme.defaultDark.land);
   });
 
-  testWidgets('lets a chosen theme override the app brightness', (
+  testWidgets('the mounted map follows changes to the app brightness', (
     tester,
   ) async {
-    // A premium theme is an identity, not a light/dark preference: picking
-    // Neon Mor in daylight still gets neon purple (§10).
-    await pumpMap(tester, theme: MapTheme.neonPurple);
-    expect(backgroundOf(fake.last.styleJson), MapTheme.neonPurple.land);
+    final platform = tester.binding.platformDispatcher;
+    addTearDown(platform.clearPlatformBrightnessTestValue);
+    platform.platformBrightnessTestValue = Brightness.light;
+    await pumpMap(tester, mode: ThemeMode.system);
+    final state = tester.state(find.byType(CityMapView));
+    expect(backgroundOf(fake.last.styleJson), MapTheme.defaultLight.land);
+
+    for (final brightness in [Brightness.dark, Brightness.light]) {
+      platform.platformBrightnessTestValue = brightness;
+      await tester.pumpAndSettle();
+      final land = MapTheme.defaultFor(brightness).land;
+      expect(tester.state(find.byType(CityMapView)), same(state));
+      expect(backgroundOf(fake.last.styleJson), land);
+      expect(fake.last.loadColour, land);
+    }
   });
 
   testWidgets('paints the ground before the map has anything to show', (
     tester,
   ) async {
-    await pumpMap(tester, brightness: Brightness.dark);
+    await pumpMap(tester, mode: ThemeMode.dark);
     final ground = tester.widget<ColoredBox>(
       find
           .ancestor(

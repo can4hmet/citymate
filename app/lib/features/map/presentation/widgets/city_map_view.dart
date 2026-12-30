@@ -328,7 +328,6 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
 class CityMapView extends ConsumerStatefulWidget {
   const CityMapView({
     required this.initialCamera,
-    this.theme,
     this.cameraBounds,
     this.onReady,
     super.key,
@@ -336,10 +335,6 @@ class CityMapView extends ConsumerStatefulWidget {
 
   /// Where the camera starts.
   final CameraPosition initialCamera;
-
-  /// Which map theme to paint. Defaults to the free theme matching the app's
-  /// brightness, which is what makes a dark app open a dark map (§10).
-  final MapTheme? theme;
 
   /// The box the camera may not leave.
   final LatLngBounds? cameraBounds;
@@ -362,9 +357,7 @@ class _CityMapViewState extends ConsumerState<CityMapView> {
 
   @override
   Widget build(BuildContext context) {
-    final theme =
-        widget.theme ?? MapTheme.defaultFor(Theme.of(context).brightness);
-    final palette = theme.palette;
+    final palette = MapTheme.defaultFor(Theme.of(context).brightness).palette;
     final baseStyle = ref.watch(basemapSkeletonProvider);
     final showLocation =
         (ModalRoute.isCurrentOf(context) ?? true) &&

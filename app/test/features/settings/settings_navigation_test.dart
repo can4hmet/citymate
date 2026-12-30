@@ -134,6 +134,10 @@ void main() {
           expect(find.text(section.value), findsNothing);
           await tap(t, find.text(section.key));
           expect(find.text(section.value), findsOneWidget);
+          if (section.key == Preference.appearance.title) {
+            expect(find.text('Harita teması'), findsNothing);
+            expect(find.text('Varsayılan harita görünümü'), findsOneWidget);
+          }
           final emblem = find.descendant(
             of: find.byType(SettingsHeader),
             matching: find.byType(SettingsCategoryIcon),

@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Açık ve koyu harita renkleri
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/5dafc43b87cb0124a24b92075e425bed172a9b6c) · [Görünüm ve il seçimi](kanit/2026-12-30/harita-renkleri/README.md) · [Ürün kararı](urun-gereksinimleri.md#harita-renkleri)
+
+**Karar** — Kullanıcının son isteğiyle bağımsız harita temaları kapsamdan çıkarıldı. Açık ve koyu harita renkleri aynen korundu. Sistem, uygulamanın telefon görünümünü izlemesini sağlar. Ayarlar → Görünüm içindeki ilgili “Yakında” satırı ve ilk açılıştaki Premium vaadi kaldırıldı. Önceden tanımlanmış üç özel palet ve harita bileşeninin ayrı renk parametresi kaldırıldı. İl seçimi, kategori renkleri ve il maskesi değişmedi.
+
+**Veri** — Uygulama görünümü cihazda `theme_mode` anahtarında tutulur. Özel tema denemesi GitHub’a gönderilmeden kaldırıldı. İzole yerel göç geri alındı. Önceki Premium işlevi, göç geçmişi ve boş test veritabanı doğrulandı. Premium sunucu testi geçti. Bu değişiklik için uzak göç veya işlev dağıtımı gerekmiyor.
+
+**Kontroller** — Uygulama ağacı `afeb7ddbc84ac156bf9765a4027906395eaa4a40`. Flutter 3.38.4 ile paket kilidi, biçim ve analiz temiz. 64 odak testi ve 11 harita stili testi geçti. Tam pakette 855/855 Flutter testi geçti (çıkış 0). Önceki 881 testle fark, çıkarılan üç paletin stil ve maske senaryolarından ve üç seçim testinin tek testte birleştirilmesinden kaynaklanıyor. Standart kod incelemesinde engel bulunmadı.
+
+**Görsel kontrol** — Görünüm ve il seçimi sayfalarının açık ve koyu ekran görüntüleri alındı. Sistem ayarında telefonun teması değiştiğinde Flutter aynı harita yüzeyini ve başlangıç kamerasını korudu. Mersin için her iki stil belgesi de 42 katmanla `@maplibre/maplibre-gl-style-spec` 27.7.0 doğrulamasını geçti. Fiziksel cihazda MapLibre çizimi ve performans ölçülmedi. APK derlenmedi. Geri dönüş için önceki uygulama sürümü yeterli.
+
+**Sıradaki iş** — Beş kategoride dokuz “Yakında” satırı kaldı. [Varsayılan harita görünümü](teknik-plan.md#görünüm) Sokak ve Uydu seçimini kapsıyor. Önce gerçek uydu kaynağının lisansını ve erişimini doğrula. Önceki mağaza kurulumu ve cihaz denemeleri ayrıca bekliyor.
+
 ## 30 Aralık 2026 · Satın alımları geri yükle
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/a93a902d3ee3adbe7de03b57e2832b04d18da3d2) · [Altı ekran ve deneme](kanit/2026-12-30/geri-yukleme/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum ve eksikler](supabase-kurulum.md#3k-satın-alımları-geri-yükleme)

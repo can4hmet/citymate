@@ -137,10 +137,6 @@ class PreferencePage extends ConsumerWidget {
           title: 'Yakında',
           children: [
             SettingsInfo(
-              'Harita teması',
-              'Harita şu an uygulamanın temasını izliyor. Ek harita temaları Premium ile açılacak.',
-            ),
-            SettingsInfo(
               'Varsayılan harita görünümü',
               'Uydu haritası eklendiğinde başlangıç görünümünü buradan seçebileceksin.',
               value: 'Sokak',

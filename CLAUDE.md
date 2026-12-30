@@ -247,7 +247,7 @@ Kullanıcı bir şehir seçer ve uygulama **sadece o şehri** gösterir. Şehir 
 
 Aynı kural bir ölçek yukarıda da işler: il seçimi ekranında **yalnızca Türkiye görünür**, komşu ülkeler çizilmez. Ekranda ülke vardır, zemin vardır, başka bir şey yoktur.
 
-Şehir, zeminin üzerinde tek başına duran bir ada gibi görünür. Zeminin rengi temaya bağlıdır (bkz. [Tasarım Sistemi → Harita Temaları](#10-tasarım-sistemi)); değişmeyen şey, zemin ile karanın birbirine karışmamasıdır. Bu hem görsel imza hem ürün felsefesidir.
+Şehir, zeminin üzerinde tek başına duran bir ada gibi görünür. [Harita renkleri](#harita-renkleri) temayla değişir. Her iki görünümde de kara, çevresindeki zeminden ayırt edilebilmelidir.
 
 ### Rekabet Farkı
 
@@ -259,7 +259,7 @@ Aynı kural bir ölçek yukarıda da işler: il seçimi ekranında **yalnızca T
 | Randevu | Yok | Kısmen | Var (berber, kuaför vb.) |
 | Toplu taşıma | Rota odaklı | Yok | **Hat/durak haritası, kalkış-varış önerisi, işletmeye en yakın durak** |
 | Çevrimdışı kullanım | Sınırlı | Yok | **Var (Premium, tam offline)** |
-| Görsel kimlik | Standart | Değişken | Koyu mod, kategori renkleri, premium temalar |
+| Görsel kimlik | Standart | Değişken | Açık ve koyu görünüm, kategori renkleri |
 
 **Tek cümlelik konumlandırma:** *CityMate, bir şehrin işletme ve ulaşım bilgisini tek bir koyu haritada birleştiren, gitmeden önce karar vermeyi sağlayan; istenirse tamamen internetsiz çalışan bir şehir rehberidir.*
 
@@ -268,7 +268,7 @@ Aynı kural bir ölçek yukarıda da işler: il seçimi ekranında **yalnızca T
 ## 3. Hedef Kitle
 
 ### Yerli Kaşif (Birincil)
-Genç, kendi şehrinde yeni mekânlar ve uygun fiyatlı restoranlar arar. Bir yere gitmeden menüyü ve fiyatı görmek ister. Randevu sistemini berber için kullanır. Premium'a reklamsız kullanım ve özel temalar için yönelir.
+Genç, kendi şehrinde yeni mekânlar ve uygun fiyatlı restoranlar arar. Bir yere gitmeden menüyü ve fiyatı görmek ister. Randevu sistemini berber için kullanır. Premium'a reklamsız kullanım ve çevrimdışı şehir paketleri için yönelir.
 
 ### Yeni Gelen (Birincil)
 Yeni bir şehre taşınmış veya staja gelmiş kişi. Bölgeyi tanımıyor; en yakın eczane, market, hastane nerede ve şehirde toplu taşımanın nasıl işlediğini bilmek ister. Tek şehir odağı ve ulaşım katmanı tam bu kişi için. Premium'a çevrimdışı şehir paketi için yönelir.
@@ -315,7 +315,7 @@ Seçilen şehir gerçek harita üzerinde açılır; yollar, sokaklar ve mahallel
 İşletmeler kategori renkli pinlerle gösterilir; bir pine dokunulduğunda işletmenin kısa kartı açılır. Harita altlığında yabancı işletme etiketleri bulunmaz — haritadaki her nokta CityMate'in kendi verisidir.
 
 ### Harita Görünümü
-Kullanıcı, haritanın üzerinde her zaman erişilebilen bir hızlı geçiş butonuyla **Sokak** (varsayılan koyu tema) ve **Uydu** görünümü arasında geçiş yapabilir. Uydu görünümünde gerçek uydu görüntüsü kullanılır, ama görüntü çıplak değildir — sokak, mahalle ve semt isimleri görüntünün üzerinde etiket olarak yer alır, tıpkı Sokak görünümündeki gibi okunabilir kalır. Renk temaları (Mürekkep Mavisi, Neon Mor vb.) yalnızca Sokak görünümüne uygulanır; şehir sınırı maskesi, kategori pinleri ve toplu taşıma hatları ise iki görünümde de aynen korunur — kullanıcı hangi görünümde olursa olsun aynı bilgiye erişir. Tercih edilen görünüm Ayarlar'da varsayılan olarak kaydedilebilir.
+Kullanıcı haritadaki bir düğmeyle **Sokak** ve **Uydu** görünümleri arasında geçiş yapabilir. Sokak görünümü, uygulamanın açık veya koyu renklerini izler. Uydu görünümünde gerçek uydu görüntüsü kullanılır. Her iki görünümde sokak, mahalle ve semt adları okunabilir kalır. Şehir sınırı maskesi, kategori işaretleri ve toplu taşıma hatları korunur. Kullanıcı varsayılan görünümü Ayarlar’dan seçebilir.
 
 ### Kategori Sistemi ve Filtreleme
 Tüm işletmeler kategorilere ayrılır: eczane, restoran, market, hastane, berber/kuaför, kafe ve diğerleri. Kullanıcı kategori seçtiğinde haritada ve listede yalnızca o kategori görünür — örneğin sadece eczaneleri seçtiğinde harita yalnızca eczaneleri gösterir. Birden fazla kategori aynı anda seçilebilir. Toplu taşıma da açılıp kapatılabilen ayrı bir katmandır. Fiyat aralığı, minimum puan, "şu an açık", "menüsü olan" ve "randevu alınabilen" gibi gelişmiş filtre kombinasyonları Premium'a özeldir.
@@ -363,7 +363,7 @@ Profil bilgilerini düzenleme (ad, avatar, e-posta, telefon), şifre değiştirm
 Randevu hatırlatmaları, işletme duyuruları, yorum yanıtları ve nöbetçi eczane uyarıları ücretsiz sürümde de açık gelir. Fiyat/menü takibi bildirimleri (Premium) ayrıca açılıp kapatılabilir. Pazarlama ve kampanya bildirimleri bunlardan bağımsız, açık rızaya bağlı ayrı bir anahtardır. Her bildirim türü için kanal tercihi (anlık bildirim, e-posta, SMS) ve rahatsız edilmek istenmeyen sessiz saatler ayarlanabilir.
 
 **Görünüm ve Kişiselleştirme**
-Tema (koyu / açık / sistem), harita teması seçimi (Premium temalar dahil), varsayılan harita görünümü (Sokak / Uydu), yazı boyutu ve okunabilirlik ölçeği, uygulama açıldığında haritanın mı liste görünümünün mü karşılanacağı.
+Tema (koyu / açık / sistem), varsayılan harita görünümü (Sokak / Uydu), yazı boyutu ve okunabilirlik ölçeği, uygulama açıldığında haritanın mı liste görünümünün mü karşılanacağı.
 
 **Konum ve Harita**
 Konum izninin durumu ve neden istendiğinin açıklaması, mesafe birimi (km/mil), varsayılan veya son kullanılan şehrin hatırlanması, toplu taşıma katmanının varsayılan açık/kapalı durumu.
@@ -504,7 +504,7 @@ CityMate'in **iki bağımsız gelir tarafı** vardır: son kullanıcıya yöneli
 | **Pusula asistanı** | ❌ | ✅ **Uygulama verisinden cevap veren şehir asistanı** |
 | **Çevrimdışı erişim** | ❌ | ✅ **İndirilebilir şehir paketleri — internetsiz tam kullanım** |
 | **Reklamsız kullanım** | Reklamlı | ✅ **Tamamen reklamsız** |
-| **Harita temaları** | 1 tema (varsayılan koyu) | ✅ **Tüm temalar** |
+| **Harita renkleri** | Açık ve koyu | Açık ve koyu |
 | **Koleksiyon & favori** | 1 liste, 25 favori | ✅ **Sınırsız** |
 | **Akıllı filtreler** | Temel (kategori) | ✅ **Fiyat, puan, "şu an açık", çoklu kombinasyon** |
 | Nöbetçi eczane bildirimi | ✅ Konum bazlı anlık bildirim | ✅ |
@@ -554,16 +554,13 @@ Kullanıcı bir şehri indirir; internet olmadan haritayı gezebilir, işletme p
 **② Reklamsız Kullanım**
 Ücretsiz sürümde reklamlar az ve rahatsız etmeyen noktalarda gösterilir. Premium tüm reklamları kaldırır.
 
-**③ Premium Harita Temaları**
-Varsayılan koyu tema herkese açıktır. Premium; Mürekkep Mavisi, Neon Mor, Petrol Yeşili gibi alternatif harita temalarını ve gelişmiş açık modu açar.
-
-**④ Sınırsız Koleksiyon ve Favori**
+**③ Sınırsız Koleksiyon ve Favori**
 Ücretsizde tek liste ve sınırlı favori hakkı vardır; Premium'da sınırsızdır.
 
-**⑤ Akıllı Filtreler**
+**④ Akıllı Filtreler**
 Fiyat aralığı, minimum puan, "şu an açık", "menüsü olan" ve "randevu alınabilen" filtrelerinin bir arada kullanımı.
 
-**⑥ Fiyat ve Menü Takibi**
+**⑤ Fiyat ve Menü Takibi**
 Favori bir işletmenin menüsü veya fiyatı güncellenince bildirim gider.
 
 > Not: Nöbetçi eczane bildirimi, hayati önem taşıyabilecek bir bilgi olduğu için Premium kısıtı dışında tutulur ve ücretsiz sürümde de tam çalışır; bkz. [Kullanıcı Tarafında Neler Var](#4-kullanıcı-tarafında-neler-var).
@@ -700,9 +697,9 @@ Düz bir renk gerektiğinde (odak halkası, küçük ikon) `#0074E8` kullanılı
 
 Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
-### Harita Temaları
+### Harita renkleri
 
-**Varsayılan tema haritayı uygulamanın temasıyla birlikte çevirir:** açık temada açık harita, koyu temada koyu harita. Ayrı bir "harita teması" ayarı yapmadan bunu istemek zorunda kalmak, kullanıcının zaten verdiği bir kararı ikinci kez sormaktır — ve gece koyu bir uygulamanın ortasında beyaz bir haritanın açılması, §10'un başındaki tersinme kuralının haritada uygulanmaması demektir. Premium temalar bu tersinmenin dışındadır: onlar bir açık/koyu tercihi değil, **seçilmiş bir kimliktir**; "Neon Mor"u seçen kişi neon moru istemiştir.
+**Harita uygulamanın görünümünü izler.** Açık temada açık harita, koyu temada koyu harita kullanılır. Sistem seçiliyken telefonun görünümü belirleyicidir. Her iki görünüm herkese açıktır. Harita için ayrı renk seçimi yapılmaz.
 
 **Bu kural iki harita ekranının ikisinde de geçerlidir** — il seçimi ve şehir haritası. İl seçiminde tema iki şeyi birden çevirir: illerin karası ve onların üzerinde durduğu zemin. Değişmeyen tek şart, **zemin ile karanın birbirine karışmaması**dır: koyu temada koyu zemin üzerinde bir kademe aydınlık kara, açık temada açık zemin üzerinde ondan ayrılan bir kara. Ülke, iki temada da ekranda tek başına duran bir ada olarak okunur.
 
@@ -713,11 +710,8 @@ Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 
 | Tema | Kara | Su | Anayol | Erişim |
 |---|---|---|---|---|
-| Varsayılan — açık | `#ECF0F7` | `#B8D5EF` | `#FFFFFF` | Herkes |
-| Varsayılan — koyu | `#0D1015` | `#1A2029` | `#414B5A` | Herkes |
-| Mürekkep Mavisi | `#0A1426` | `#13406B` | `#3B66A8` | Premium |
-| Neon Mor | `#120B22` | `#2E1C5E` | `#6A4ACF` | Premium |
-| Petrol Yeşili | `#0A1511` | `#0F4038` | `#2F6A55` | Premium |
+| Açık | `#ECF0F7` | `#B8D5EF` | `#FFFFFF` | Herkes |
+| Koyu | `#0D1015` | `#1A2029` | `#414B5A` | Herkes |
 
 Üç değer üç **rol**dür, üç düz dolgu değil:
 
@@ -725,7 +719,7 @@ Bu üçü asla vurgu veya süs amacıyla kullanılmaz.
 - **Anayol**, yolun *yüzeyidir* ve iki temada da karadan daha aydınlıktır: yol ağı şehrin ışığıdır.
 - Geri kalan her katman (ikincil yol, yapı, demiryolu, sınır, etiket ve yolun kontur çizgisi) yalnızca **kara ile anayol arasındaki mesafeden** hesaplanır; stil dosyasında elle yazılmış tek bir renk yoktur. Kontur çizgisi bu yüzden koşulludur: koyu haritada yol zaten zeminden yeterince ayrıldığı için ayrı bir kontur çizilmez, açık haritada yol ile zemin birbirine yakın olduğundan yolun şeklini çizen daha koyu bir çizgi belirir.
 
-> Bu tablo yalnızca **Sokak görünümünün** renk temalarıdır. **Uydu** ayrı ve bağımsız bir görünüm eksenidir, renk teması almaz.
+> Bu renkler **Sokak** görünümünde kullanılır. **Uydu** görünümündeki görüntü özgün renklerini korur.
 
 ### Kategori Renkleri — İşletmeler (Pin)
 
@@ -791,7 +785,7 @@ Emoji kullanılmaz. Kategoriler ve ulaşım türleri için **tutarlı bir ikon s
 ## 11. Gelir Modeli
 
 ### A) Kullanıcı Premium (B2C)
-Aylık ve indirimli yıllık abonelik, 7 gün ücretsiz deneme. Değer: çevrimdışı erişim, reklamsız kullanım, premium harita temaları, sınırsız koleksiyon, akıllı filtreler, özel bildirimler, erken erişim.
+Aylık ve indirimli yıllık abonelik için 7 gün ücretsiz deneme sunulur. Üyeliğe çevrimdışı erişim, reklamsız kullanım, sınırsız koleksiyon, akıllı filtreler, özel bildirimler ve erken erişim dahildir.
 
 ### B) İşletme Premium (B2B)
 Aylık abonelik: dijital menü, randevu sistemi, duyuru gönderimi ve öne çıkan rozet. **Öne Çıkan İşletme:** kategori sonuçlarında üst sıra; reklam olduğu açıkça belirtilir.
@@ -913,7 +907,7 @@ Sırası, [Aşamalı Uygulama](#114-aşamalı-uygulama--tek-seferde-değil) ilke
 İşletme profil ve menü yönetimi, dijital menü, işletme kayıt ve doğrulama akışı (yönetim panelinden onay ile), yorum itirazı mekanizması. Kullanıcı Premium aboneliği, satın alımları geri yükleme ve reklamsız geçiş.
 
 ### Sürüm 3 — Ulaşım ve Çevrimdışı
-Toplu taşıma katmanı: hatlar, duraklar, hat detayı, işletmeye en yakın durak. Çevrimdışı şehir indirme, premium harita temaları, akıllı filtreler, randevu sistemi, favoriler, bildirimler, nöbetçi eczane. Yönetim panelinde destek talepleri ve istatistik görünürlüğü genişler. Yeni illerin açılması.
+Toplu taşıma katmanı hatları, durakları, hat detayını ve işletmeye en yakın durağı gösterir. Çevrimdışı şehir indirme, akıllı filtreler, randevu sistemi, favoriler, bildirimler ve nöbetçi eczane eklenir. Yönetim panelinde destek talepleri ve istatistik görünürlüğü genişler. Yeni iller açılır.
 
 ### Sürüm 4 — Olgunlaşma
 Sınırsız koleksiyonlar, fiyat ve menü takibi bildirimleri, yakınımdaki duraklar, yardım ve destek içeriği, İngilizce dil desteği, büyük şehirlerde parçalı çevrimdışı indirme.
@@ -955,7 +949,7 @@ tanımı ve sınırları için bkz. [Freemium Modeli](#8-freemium-modeli).
 | Düşük donanımlı telefonlarda uygulama kasar | Her önemli ekran gerçek eski cihazda profil modunda test edilir; darboğaz profil aracıyla bulunup doğru teknikle çözülür, özellik kısılarak değil |
 | Kalabalık haritada (çok pin/hat) performans düşer | Ekran dışı öğeler işlenmez, yoğun bölgelerde pinler gruplanır |
 | Tavuk-yumurta: işletme yoksa kullanıcı gelmez | Haritayı açık kaynak veriyle dolu başlat; pilot şehirde işletmeleri tek tek kazan |
-| Premium'un değeri az algılanır | Çevrimdışı + reklamsız + temaları güçlü tek paket olarak sun; 7 gün ücretsiz deneme |
+| Premium'un değeri az algılanır | Çevrimdışı şehir paketleriyle reklamsız kullanımı birlikte sun. 7 gün ücretsiz deneme sağla. |
 | Çevrimdışı paket boyutu büyür | Harita detay seviyesini sınırla, Wi-Fi indirme tercihi sun, büyük şehirlerde parçalı indirme |
 | Çevrimdışı veri eskir | Verinin ne kadar güncel olduğunu göster, internete bağlanınca otomatik tazele |
 | Ulaşım verisi her şehirde aynı kalitede değil | Şehirde hangi ulaşım türü için veri varsa yalnızca o türler gösterilir; verisi olmayan tür panelde hiç görünmez, veri hiç olmayan şehirde katmanın tamamı gizlenir |

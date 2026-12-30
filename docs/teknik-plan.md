@@ -48,7 +48,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) yerel Supabase ve dosya ile doğrulandı. Cihaz testi bekliyor. |
 | 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) hesap ve sunucu kararıyla çalışıyor. Fiziksel telefon kontrolü bekliyor. |
 | 4 | Abonelik ve ödeme | [CityMate Premium erişimi](kanit/2026-12-30/premium/README.md) yerel hesaplarda doğrulandı. [Satın alımları geri yükleme](kanit/2026-12-30/geri-yukleme/README.md) yerelde test edildi. Gerçek mağaza yapılandırması ve cihaz doğrulaması bekliyor. |
-| 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |
+| 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. Sırada varsayılan harita görünümü ve yazı boyutu var. |
 | 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
 | 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
 | 8 | Erişilebilirlik | Yüksek kontrast |
@@ -104,10 +104,16 @@ denemeleri bekliyor. Bu işler bitmeden üretimde etkinleştirme.
 
 ### Görünüm
 
-**Sıradaki ayar** — Harita teması. Mevcut harita ve renk kurallarını kontrol et.
-Açık ve koyu uygulama görünümünü, ücretsiz varsayılanı ve Premium tema
-erişimini ayrı ele al. Seçimin haritaya gerçekten yansımasını, kalıcılığını,
-tema geçişini ve hak süresi dolduğunda varsayılana dönüşü doğrula.
+30 Aralık 2026 tarihli ürün kararıyla il seçimi ve şehir haritası yalnız
+uygulamanın açık ve koyu renklerini izler. Harita için ek renk seçimi,
+hesap tercihi veya Premium ayrıcalığı yok. Beş kategoride dokuz ayar kaldı.
+
+**Sıradaki ayar** — Varsayılan harita görünümü. Sokak ve Uydu arasında geçiş,
+renk seçiminden bağımsızdır. Önce gerçek uydu görüntüsü sağlayıcısının kullanım
+koşullarını, atfını ve erişimini doğrula. [Harita kararlarını](harita-devralma.md)
+ve ürün gereksinimlerini izle. Gerçek görüntü, etiketler, il maskesi, kamera,
+seçimin korunması ve ağ hatasında Sokak görünümüne dönüş doğrulanana kadar
+satırı etkinleştirme.
 
 ## İş sırası
 

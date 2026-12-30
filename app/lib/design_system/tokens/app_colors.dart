@@ -144,10 +144,7 @@ abstract final class AppColors {
   // else — side streets, buildings, rails, borders, the casing line — is
   // derived from the distance between these two. See map_style.dart.
   //
-  // The default theme has both faces because the map follows the app's
-  // theme. The three premium themes are chosen identities rather than a
-  // light/dark preference, so they stay as the one colour they are named
-  // after.
+  // The map follows the app’s light and dark themes.
   static const Color mapDefaultLightLand = Color(0xFFECF0F7);
   static const Color mapDefaultLightWater = Color(0xFFB8D5EF);
   static const Color mapDefaultLightMainRoad = Color(0xFFFFFFFF);
@@ -155,16 +152,4 @@ abstract final class AppColors {
   static const Color mapDefaultDarkLand = Color(0xFF202F44);
   static const Color mapDefaultDarkWater = Color(0xFF244B68);
   static const Color mapDefaultDarkMainRoad = Color(0xFF637F9E);
-
-  static const Color mapInkBlueLand = Color(0xFF0A1426);
-  static const Color mapInkBlueWater = Color(0xFF13406B);
-  static const Color mapInkBlueMainRoad = Color(0xFF3B66A8);
-
-  static const Color mapNeonPurpleLand = Color(0xFF120B22);
-  static const Color mapNeonPurpleWater = Color(0xFF2E1C5E);
-  static const Color mapNeonPurpleMainRoad = Color(0xFF6A4ACF);
-
-  static const Color mapPetrolGreenLand = Color(0xFF0A1511);
-  static const Color mapPetrolGreenWater = Color(0xFF0F4038);
-  static const Color mapPetrolGreenMainRoad = Color(0xFF2F6A55);
 }
