@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Bildirim türleri ve yerel test
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/7fb7bef72d8451c616fcd8f2f1df0a120bde031c) · [APK’da deneme ve yedi ekran](kanit/2026-12-30/bildirimler/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3h-bildirim-türleri)
+
+**Cihaz testi** — Ayarlar → Bildirimler → Test bildirimi gönder. Kullanıcı dokunduğunda izin denetlenir. Android’de Test bildirimleri kanalı, iOS’ta yerel bildirim isteği kullanılır. Giriş, yeni göç veya uzak bildirim sağlayıcısı gerekmez. İzin ya da kanal kapalıysa sistem ayarlarına geçilebilir. İşletim sisteminin isteği kabul etmesi bildirimin görüldüğünü kanıtlamaz.
+
+**Hesap tercihleri** — Randevu, işletme duyurusu, yorum yanıtı, nöbetçi eczane ve Premium fiyat/menü takibi için anlık bildirim, e-posta ve SMS seçimleri sunucuda. Doğrulanmış hedefler ve Premium hakkı hem kaydetme hem gönderim kararı sırasında denetlenir. Pazarlama rızası ve cihaz izni ayrı kalır. Geçerli tercihler hesap kopyasında da yer alır.
+
+**Kontrol** — Flutter yerel Supabase’e bağlandı. Yorum yanıtlarında anlık bildirim kapatılıp e-posta açıldı. Yeni oturumda değerler, sunucunun kararı ve dışa aktarım aynıydı. İkinci hesabın seçimleri değişmedi. Bağımsız incelemede 19 bildirim testi ve yerel SQL denetimi geçti. İki tabloda RLS açık. Test sonunda kullanıcı, oturum, doğrulayıcı, onay, tercih ve Premium hakkı sayıları ayrı ayrı sıfırdı.
+
+**Son kontrol** — Uygulama ağacı `81b735f8ebcc42b909c49901123e1ec96c5b9343` tam pakette 828/828 Flutter testini geçti (çıkış 0). İncelemede sunucudan yanıt alınamadığında kaydın başarısız olduğu varsayımı saptandı. Yeni test bu hatayı üretti. Yalnız bu metin ve testi güncellendikten sonra `40dfc8bc0d34f97711c30d72b8ce607d18c577b4` ağacında bildirim ve ayarlar gezintisi için 27/27 test geçti (çıkış 0). Flutter analizi, biçim ve çevrimdışı bağımlılık kilidi kontrolü temiz. Paket kilidi değişmedi.
+
+**Sınırlar** — Android Kotlin 2.4.0 kaynakları ayrı derlendi. Simge AAPT2 ile denetlendi, bağımsız Kotlin derlemesinde kaynak kimliği için geçici bir tanım kullanıldı. Swift sözdizimi denetlendi. Flutter testinde telefonun yanıtı benzetildi. Gerçek Android ve iPhone bildirimi, iOS derlemesi ve kanal ayarlarına dönüş cihazda doğrulanacak. Canlı Supabase göçü, uzak gönderim, SMS, e-posta ve gerçek mağaza hak doğrulaması yapılmadı. APK derlenmedi. Geri dönüşte önceki uygulama sürümüne dön, sunucudaki seçimleri koru.
+
+**Sıradaki iş** — [Sessiz saatler](teknik-plan.md#bildirimler). Yedi kategoride 13 ayar bekliyor. Saat dilimini, gece yarısını geçen aralıkları ve sunucunun gönderim kararını test et. Kullanıcının elle başlattığı testi ayrı tut.
+
 ## 30 Aralık 2026 · Verilerimi indir
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/c8b6a384e3d4050b79caeeff2c396456b94ddbf9) · [Yedi ekran ve dosya kapsamı](kanit/2026-12-30/verilerimi-indir/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum ve cihaz kontrolü](supabase-kurulum.md#3g-verilerimi-indir)

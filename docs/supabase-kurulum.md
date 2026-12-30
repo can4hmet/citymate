@@ -359,6 +359,22 @@ güncel kayıt onaylarını ve gerekiyorsa ikinci doğrulamayı denetler.
 
 [Dosya biçimi ve ekranlar](kanit/2026-12-30/verilerimi-indir/README.md)
 
+## 3h. Bildirim türleri
+
+[Göç](../supabase/migrations/20261230150600_notification_preferences.sql)
+önceki kayıt onayı ve oturum denetimlerine dayanır. Hesap tercihlerini ve
+güncel JSON dışa aktarımını kullanmadan önce onaylı hedefe uygulanmalı.
+**Test bildirimi gönder** bu göçe veya oturum açmaya bağlı değildir.
+
+- `get_notification_preferences()` oturum sahibinin geçerli tercihlerini, doğrulanmış e-posta ve telefon uygunluğunu, Premium durumunu döndürür. Adres, telefon numarası veya cihaz anahtarı döndürmez.
+- `set_notification_preference(p_topic, p_channel, p_enabled)` bir anahtarı yazar. Randevu, işletme, yorum ve nöbetçi eczane için anlık bildirim varsayılanı açık, diğer kanallar kapalıdır. Fiyat ve menü takibinde bütün kanallar kapalı başlar.
+- `notification_delivery_allowed(p_topic, p_channel)` çağıran hesabın sunucudaki izin kararını tekrar hesaplar. Fiziksel cihaz izni, mağaza doğrulaması, sessiz saatler ve uzaktan iletim ayrı işlemlerdir. Bu işlev tek başına mesaj göndermez.
+- Hesap kapsamı `auth.uid()` ile belirlenir. Özel şemadaki iki tabloda RLS açıktır. Hak tablosunu istemciye açma. Gerçek Premium hakkının mağazadan doğrulanması abonelik aşamasında ele alınacak.
+- Yerel yığın boş ve harici projeye bağlanmamışken `pyotp==2.9.0` kurulu ortamda `/workspace/cm-local` içinden `python3 ../citymate/tools/cloud/check_notification_preferences.py` çalıştır. [Test](../tools/cloud/check_notification_preferences.py) gerçek SMS, e-posta veya uzaktan bildirim göndermez.
+
+Geri dönüşte önceki istemci çalışabilir. Mevcut tercihleri silme. Canlı
+göç ve gönderim sağlayıcısı yapılandırması bu geliştirmeye dahil değildir.
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):

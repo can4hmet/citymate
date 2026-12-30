@@ -2,15 +2,13 @@ import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
-import 'package:citymate/design_system/tokens/app_spacing.dart';
-import 'package:citymate/features/auth/application/auth_controller.dart';
-import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
 import 'package:citymate/features/discovery/presentation/blocked_page.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
 import 'package:citymate/features/settings/presentation/screens/account_export_page.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
 import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
+import 'package:citymate/features/settings/presentation/screens/notification_pages.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -33,7 +31,7 @@ enum Preference {
     'Bildirimler',
     AppIcons.notification,
     AppColors.settingsCoral,
-    'pazarlama duyuru izin kampanya hatırlatma eczane randevu sessiz saatler yorum',
+    'test bildirimi gönder cihaz izin anlık e-posta SMS pazarlama duyuru kampanya hatırlatma eczane randevu sessiz saatler yorum fiyat menü',
   ),
   subscription(
     'Abonelik ve ödeme',
@@ -126,7 +124,7 @@ class PreferencePage extends ConsumerWidget {
           ],
         ),
       ],
-      Preference.notifications => _notifications(context, ref),
+      Preference.notifications => notificationSections(context, ref),
       Preference.subscription => const [
         SettingsGroup(
           footnote: 'Şu an uygulama içinde satın alma yapılmıyor.',
@@ -326,48 +324,6 @@ class PreferencePage extends ConsumerWidget {
     label: document.title,
     onTap: () => context.push(AppRoutes.legalDocumentPath(document.id)),
   );
-
-  List<Widget> _notifications(BuildContext context, WidgetRef ref) {
-    final session = ref.watch(authControllerProvider);
-    return [
-      SettingsGroup(
-        title: 'İletişim tercihleri',
-        children: [
-          if (session.isAuthenticated &&
-              !session.needsRegistration &&
-              !session.requiresPasswordReset)
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.space2,
-                vertical: AppSpacing.half,
-              ),
-              child: MarketingConsentRow(key: ValueKey(session.sessionKey)),
-            )
-          else if (!session.isAuthenticated)
-            SettingsRow(
-              label: 'Giriş yapın',
-              subtitle: 'Kampanya ve duyuru tercihlerini yönet.',
-              onTap: () => openSignIn(context),
-            )
-          else
-            const SettingsRow(label: 'Hesap doğrulaması gerekli'),
-        ],
-      ),
-      const SettingsGroup(
-        title: 'Yakında',
-        children: [
-          SettingsInfo(
-            'Bildirim türleri',
-            'Bildirim altyapısı açıldığında randevu hatırlatmalarını, işletme duyurularını, yorum yanıtlarını ve nöbetçi eczane uyarılarını ayrı ayrı yönetebileceksin.',
-          ),
-          SettingsInfo(
-            'Sessiz saatler',
-            'Bildirimler açıldığında uyarı almak istemediğin saatleri seçebileceksin.',
-          ),
-        ],
-      ),
-    ];
-  }
 
   Widget _contact(BuildContext context, String title, String address) =>
       SettingsRow(

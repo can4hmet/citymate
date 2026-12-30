@@ -12,6 +12,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         accountExport.register(flutterEngine.dartExecutor.binaryMessenger)
+        TestNotification(this).register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "citymate/location")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

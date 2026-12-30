@@ -46,6 +46,27 @@ class _Api implements ExportApi {
     if (fail) throw StateError('offline');
     return {
       'owner_id': owner,
+      if (offset == 0)
+        'notification_preferences': {
+          'premium': false,
+          'can_email': true,
+          'can_sms': false,
+          'topics': {
+            for (final tag in [
+              'appointment',
+              'business',
+              'reply',
+              'pharmacy',
+              'price',
+            ])
+              tag: {
+                'push': tag != 'price',
+                'email': false,
+                'sms': false,
+                'extra': 'exclude',
+              },
+          },
+        },
       'private_token': 'exclude',
       'profile': offset > 0
           ? null
@@ -169,6 +190,12 @@ void main() {
       expect(contents, isNot(contains('exclude')));
       final data = jsonDecode(contents) as _Json;
       expect((data['profile'] as _Json)['display_name'], 'Çiğdem');
+      final preferences = data['notification_preferences'] as _Json;
+      expect((preferences['topics'] as _Json)['reply'], {
+        'push': true,
+        'email': false,
+        'sms': false,
+      });
       expect(data['reviews'], hasLength(21));
       expect(((data['reviews'] as List)[20] as _Json)['body'], 'Yorum 20');
       expect(data['blocks'], isEmpty);

@@ -12,11 +12,12 @@
 
 ## Dosyada neler var?
 
-UTF-8 kodlamalı JSON dosyasında sürüm bilgisi, oluşturma zamanı ve beş bölüm bulunur.
+UTF-8 kodlamalı JSON dosyasında sürüm bilgisi, oluşturma zamanı ve aşağıdaki bölümler bulunur.
 
 | Bölüm | İçerik |
 | --- | --- |
 | `profile` | Görünen ad, hesap türü ve tarihleri, doğrulanmış iletişim bilgileri, bağlı sağlayıcı adları, iki adımlı doğrulama durumu ve konum tercihi. Fotoğraf varsa 168 × 168 piksel PNG, `avatar_png_base64` alanına Base64 olarak yazılır. |
+| `notification_preferences` | [Bildirim türleri güncellemesiyle](../bildirimler/README.md) eklenen geçerli kanal tercihleri, kanal uygunluğu ve Premium durumu. Cihazın yerel izinlerini içermez. |
 | `consents` | Onay türü, karar, belge sürümü, tarih ve açık kabul bilgisi |
 | `sessions` | Bu cihaz olup olmadığı, başlangıç, yenileme ve biliniyorsa platform |
 | `reviews` | Hesap sahibinin yorum metni, kullandığı yazar adı, yorum ve yer kimlikleri, varsa yayın tarihi |

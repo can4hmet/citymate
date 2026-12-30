@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/settings/data/notification_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -44,8 +45,19 @@ class SupabaseExportApi implements ExportApi {
   }
 
   @override
-  Future<Map<String, dynamic>> page(AuthState session, int offset) =>
-      _read(session, 'export_own_data', {'p_offset': offset});
+  Future<Map<String, dynamic>> page(AuthState session, int offset) async {
+    final page = await _read<_Json>(session, 'export_own_data', {
+      'p_offset': offset,
+    });
+    if (offset == 0) {
+      page['notification_preferences'] = await _read<_Json>(
+        session,
+        'get_notification_preferences',
+        const {},
+      );
+    }
+    return page;
+  }
 
   @override
   Future<bool> verify(AuthState session) async =>
@@ -186,6 +198,7 @@ class _Document {
     for (final key in _fields.keys) key: <_Json>[],
   };
   late final _Json _profile;
+  late final NoticeSettings _notifications;
   late final _Json _totals;
   ProfileAvatar? _photo;
 
@@ -209,6 +222,9 @@ class _Document {
     final totals = page['totals'] as _Json;
     if (offset == 0) {
       _totals = totals;
+      _notifications = NoticeSettings.fromJson(
+        page['notification_preferences'] as _Json,
+      );
       final profile = page['profile'] as _Json;
       _profile = _select(
         profile,
@@ -252,6 +268,7 @@ class _Document {
         'format_version': 1,
         'exported_at': DateTime.now().toUtc().toIso8601String(),
         'profile': _profile,
+        'notification_preferences': _notifications.toJson(),
         ..._rows,
       }),
     );

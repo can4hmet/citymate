@@ -205,6 +205,13 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 üzerinden MapLibre noktasını açar. [Ekranlar](kanit/2026-12-30/konum/README.md)
 · [Veritabanı ve testler](supabase-kurulum.md#3e-konum-tercihleri)
 
+### Bildirim türleri ve cihaz testi
+
+- `presentation/screens/preference_pages.dart` ve `notification_pages.dart` test düğmesini, kanal özetlerini ve ayrıntı sayfalarını açar. Pazarlama rızası `MarketingConsentRow` içinde kalır.
+- `data/notification_device.dart` izin için `permission_handler`, yerel test için `citymate/notifications` kanalını kullanır. Android’de `TestNotification.kt` ve `ic_stat_citymate.xml`, iOS’ta `Runner/AppDelegate.swift` sistem bildirimini oluşturur. Bu yol Supabase’e bağlı değildir.
+- `data/notification_repository.dart` ve `application/notification_controller.dart` hesaba bağlı sunucu değerlerini okur. Her işlem yalnız ilgili tür ve kanalı günceller. `data/account_export.dart` geçerli tercihleri JSON’a ekler.
+- [Telefonda deneme](kanit/2026-12-30/bildirimler/README.md) · [Veritabanı ve yetkiler](supabase-kurulum.md#3h-bildirim-türleri)
+
 ### Hesap verilerinin indirilmesi
 
 - `presentation/screens/account_export_page.dart` Gizlilik ve güvenlik içinden açılır. Oturuma ait ekran değiştiğinde eski işlemin durumu temizlenir.

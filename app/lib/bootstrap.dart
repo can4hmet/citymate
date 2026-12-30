@@ -15,6 +15,7 @@ import 'package:citymate/features/settings/data/account_export.dart';
 import 'package:citymate/features/settings/data/device_sessions_repository.dart';
 import 'package:citymate/features/settings/data/linked_accounts_repository.dart';
 import 'package:citymate/features/settings/data/location_repository.dart';
+import 'package:citymate/features/settings/data/notification_repository.dart';
 import 'package:citymate/features/settings/data/phone_change_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -138,6 +139,12 @@ Future<void> bootstrap() async {
           (ref) => SupabaseLinkedAccountsRepository(
             Supabase.instance.client,
             EnvConfig.supabaseUrl,
+            () => ref.read(authControllerProvider),
+          ),
+        ),
+        notificationRepositoryProvider.overrideWith(
+          (ref) => SupabaseNotificationRepository(
+            Supabase.instance.client,
             () => ref.read(authControllerProvider),
           ),
         ),

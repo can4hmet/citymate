@@ -1,8 +1,10 @@
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  private let testNotification = TestNotification()
   private let accountExport = AccountExportPicker()
 
   override func application(
@@ -12,6 +14,7 @@ import UIKit
     GeneratedPluginRegistrant.register(with: self)
     if let controller = window?.rootViewController as? FlutterViewController {
       accountExport.register(with: controller)
+      testNotification.register(with: controller)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -121,6 +124,64 @@ private final class AccountExportPicker: NSObject, UIDocumentPickerDelegate {
       DispatchQueue.main.async {
         reply(saved)
       }
+    }
+  }
+}
+
+
+// Keep the notification delegate alive even when the settings route closes.
+private final class TestNotification: NSObject, UNUserNotificationCenterDelegate {
+  private let identifier = "citymate_test"
+
+  func register(with controller: FlutterViewController) {
+    UNUserNotificationCenter.current().delegate = self
+    let channel = FlutterMethodChannel(
+      name: "citymate/notifications", binaryMessenger: controller.binaryMessenger)
+    channel.setMethodCallHandler { call, reply in
+      guard call.method == "sendTest" else {
+        reply(FlutterMethodNotImplemented)
+        return
+      }
+      self.post(reply)
+    }
+  }
+
+  private func post(_ reply: @escaping FlutterResult) {
+    let center = UNUserNotificationCenter.current()
+    center.getNotificationSettings { settings in
+      guard settings.authorizationStatus == .authorized ||
+        settings.authorizationStatus == .provisional else {
+        DispatchQueue.main.async { reply("blocked") }
+        return
+      }
+      let quiet = settings.authorizationStatus == .provisional || settings.alertSetting != .enabled
+      let content = UNMutableNotificationContent()
+      content.title = "Test bildirimi"
+      content.body = "CityMate bildirimlerini bu cihazda görebiliyorsun."
+      content.sound = .default
+      let request = UNNotificationRequest(
+        identifier: self.identifier, content: content, trigger: nil)
+      center.add(request) { error in
+        DispatchQueue.main.async {
+          reply(error == nil ? (quiet ? "quiet" : "accepted") : "failed")
+        }
+      }
+    }
+  }
+
+  func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    willPresent notification: UNNotification,
+    withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+  ) {
+    guard notification.request.identifier == identifier else {
+      completionHandler([])
+      return
+    }
+    if #available(iOS 14.0, *) {
+      completionHandler([.banner, .list, .sound])
+    } else {
+      completionHandler([.alert, .sound])
     }
   }
 }

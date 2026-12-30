@@ -18,11 +18,23 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 | Haritada konumumu göster | PostgreSQL `citymate_private.map_preferences`. Hesap kimliği ve tek bir açık/kapalı değeri var. Kayıt yoksa kapalıdır. | [Yeni oturumda okuma ve kapatma](kanit/2026-12-30/konum/README.md) |
 | Engellenenler | PostgreSQL `citymate_private.account_blocks`. İşletme veya yazar engeli oturum kapandığında korunur. Hedef yazar, yayımlanmış yorumdan belirlenir. | [Yeni oturum ve engeli kaldırma](kanit/2026-12-30/engellenenler/README.md) · [Sunucu denetimi](../tools/cloud/check_blocks.py) |
 
+## Bildirim izinleri ve türleri
+
+| Karar | Nerede tutulur? |
+| --- | --- |
+| Test bildirimi | Kullanıcı düğmeye dokununca işletim sistemine tek bir yerel istek gider. Ağ, giriş veya yeni veritabanı göçü gerekmez. Sunucuya test kaydı veya cihaz anahtarı yazılmaz. |
+| Bildirim izni ve test kanalının sesi | Telefon yönetir. Hesaptaki anlık bildirim tercihi cihaz iznini değiştirmez. |
+| Tür ve kanal tercihi | `citymate_private.notification_preferences` her hesap, tür ve kanal için ayrı değer tutar. Varsayılanlar kayda gerek duymadan sunucuda hesaplanır. |
+| Fiyat ve menü takibi | Sunucu `citymate_private.premium_entitlements` üzerinden başlamış, bitmemiş ve iptal edilmemiş hak arar. Uygulama kendisine hak tanımlayamaz. |
+| Kampanya ve duyurular | Pazarlama izni ayrı bir açık rıza kaydıdır. Yerel deneme ve hizmet bildirimleri bu kararı değiştirmez. |
+
+[Deneme adımları](kanit/2026-12-30/bildirimler/README.md) · [Sunucu testi](../tools/cloud/check_notification_preferences.py)
+
 ## Hesabın bir kopyasını indirme
 
 [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) sunucudaki
 profil, iletişim ve hesap tercihlerini, onay geçmişini, açık oturumların
-sınırlı özetini, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
+sınırlı özetini, bildirim türleri için geçerli kanal seçimlerini, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
 Dosya seçtiğin konuma kaydedilir. Sunucuda kalıcı bir arşiv veya
 indirme bağlantısı üretilmez. Seçtiğin konum bulutla eşitleniyorsa dosyaya o
 sağlayıcının kuralları uygulanır. Hesabını silmen daha önce indirdiğin
