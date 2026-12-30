@@ -46,7 +46,7 @@ flowchart TD
 gerçek `SupabaseAuthRepository` nesnesini provider'a bağlar. Eksik bağlantıda
 üretim sessizce fake backend'e dönmez. `app.dart` tema ve router'ı birleştirir.
 
-Oturum FlutterSecureStorage'da; tema, onboarding ve seçili şehir SharedPreferences'ta.
+Oturum FlutterSecureStorage'da; tema, onboarding, harita görünümü ve seçili şehir SharedPreferences'ta.
 İstemci publishable/anon anahtarı bir sır veya yetkilendirme sınırı değildir;
 kişisel verinin sınırı sunucudaki RLS ve grant kurallarıdır.
 
@@ -273,7 +273,7 @@ Testler native yüzey yerine fake yüzey verir.
 
 İl seçimi `ProvinceCanvasPalette.of` ile, şehir haritası `MapTheme.defaultFor`
 ile etkin uygulama parlaklığını izler. `ThemeChoice` içindeki Açık, Koyu ve
-Sistem ayarları cihazda tutulur. Harita için ayrı bir tercih veya üyelik
+Sistem ayarları cihazda tutulur. Harita için ayrı bir renk tercihi veya üyelik
 sorgusu yoktur. [İki görünüm ve kontroller](kanit/2026-12-30/harita-renkleri/README.md).
 
 Üretimde `CityScreen` bu yüzey altyapısını doğrudan kullanır. İlk kamera ilin
@@ -281,8 +281,18 @@ tam sınırını sığdırır. Kamera sınırı, ters maske ve kontur şehir oda
 Dış alan opak maskeyle kapatılır; bu, motorun yalnız şehir içi tile indirdiği
 anlamına gelmez. Stil hazır olunca native yüzey siluet üzerinde görünür.
 
-Sınırlar ve stil yerel; harita tile'ları ağdan gelir. Tam çevrimdışı şehir
-paketi, gerçek işletme ve ulaşım katmanları henüz yok.
+[Sokak ve Uydu](kanit/2026-12-30/uydu/README.md) için
+`application/map_view_mode.dart` açılış tercihini, `CityScreen` geçici seçimi
+yönetir. `data/satellite.dart` OpenFreeMap TileJSON kaydını kontrol eder ve
+yalnızca açık ilin görüntüsünü okur. `city_map_view.dart` görüntüyü aynı
+MapLibre yüzeyine, yer adları ve yolların altına yerleştirir. İlk çizim
+durduğunda bütün il görünüyorsa yer adlarını denetler. Kaynak ya da katman
+hatasında açık harita Sokak'a döner. Ayarlardaki kayıt korunur.
+
+Sınırlar, stil ve [81 il görüntüsü](../app/assets/map/satellite) yereldir.
+[Üretim ve lisans](veri-kaynaklari.md#uydu-görünümü--copernicus-sentinel-2)
+`tools/map/build_satellite.py` ile izlenir. Yol ve etiket karoları ağdan
+gelir. Tam çevrimdışı şehir paketi ve ulaşım katmanları bekliyor.
 
 ## İlk açılış ve diğer özellikler
 

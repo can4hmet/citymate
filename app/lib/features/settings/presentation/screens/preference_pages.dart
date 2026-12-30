@@ -5,6 +5,7 @@ import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/discovery/presentation/blocked_page.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
+import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/settings/presentation/screens/account_export_page.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
 import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
@@ -133,14 +134,10 @@ class PreferencePage extends ConsumerWidget {
       ],
       Preference.appearance => const [
         ThemeChoice(),
+        _MapViewChoice(),
         SettingsGroup(
           title: 'Yakında',
           children: [
-            SettingsInfo(
-              'Varsayılan harita görünümü',
-              'Uydu haritası eklendiğinde başlangıç görünümünü buradan seçebileceksin.',
-              value: 'Sokak',
-            ),
             SettingsInfo(
               'Yazı boyutu',
               'CityMate cihazındaki yazı boyutunu kullanır. Uygulamaya özel boyut ayarı hazırlanıyor.',
@@ -178,7 +175,7 @@ class PreferencePage extends ConsumerWidget {
           children: [
             SettingsInfo(
               'Cihazda tutulan tercihler',
-              'Seçtiğin şehir ve tema bu cihazda saklanır. İkisini de Ayarlar’dan değiştirebilirsin.',
+              'Seçtiğin şehir, tema ve varsayılan harita görünümü bu cihazda saklanır. Bunları Ayarlar’dan değiştirebilirsin.',
             ),
             SettingsInfo(
               'Harita verileri',
@@ -285,7 +282,9 @@ class PreferencePage extends ConsumerWidget {
             ),
             SettingsInfo(
               'Harita kaynakları',
-              'İdari sınırlar HDX verilerine, harita altlığı OpenStreetMap katkıcılarının verilerine dayanır.',
+              'İdari sınırlar HDX verilerine, harita altlığı OpenStreetMap katkıcılarının verilerine dayanır.\n\n'
+                  '81 ilin uydu görünümünde 2025 yazına ait Sentinel-2 görüntüleri kullanılır.\n\n'
+                  'Contains modified Copernicus Sentinel data (2025)',
             ),
           ],
         ),
@@ -325,6 +324,65 @@ class PreferencePage extends ConsumerWidget {
           }
         },
       );
+}
+
+class _MapViewChoice extends ConsumerStatefulWidget {
+  const _MapViewChoice();
+
+  @override
+  ConsumerState<_MapViewChoice> createState() => _MapViewChoiceState();
+}
+
+class _MapViewChoiceState extends ConsumerState<_MapViewChoice> {
+  static const _options = <(MapViewMode, String, IconData, Color)>[
+    (MapViewMode.street, 'Sokak', AppIcons.viewMap, AppColors.settingsBlue),
+    (MapViewMode.satellite, 'Uydu', AppIcons.globe, AppColors.settingsGreen),
+  ];
+
+  MapViewMode? _saving;
+  MapViewMode? _failed;
+
+  Future<void> _save(MapViewMode mode) async {
+    if (_saving != null || ref.read(mapViewModeProvider) == mode) return;
+    setState(() {
+      _saving = mode;
+      _failed = null;
+    });
+    final saved = await ref.read(mapViewModeProvider.notifier).save(mode);
+    if (!mounted) return;
+    setState(() {
+      _saving = null;
+      if (!saved) _failed = mode;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = ref.watch(mapViewModeProvider);
+    return SettingsGroup(
+      title: 'Varsayılan harita görünümü',
+      footnote:
+          'Uydu görüntüleri 2025 yazına ait. Yol ve yer adları için internet gerekir.',
+      children: [
+        for (final (mode, label, icon, tint) in _options)
+          Semantics(
+            liveRegion: true,
+            child: SettingsRow(
+              label: label,
+              icon: icon,
+              tint: tint,
+              selected: selected == mode,
+              subtitle: _failed == mode
+                  ? 'Harita görünümü kaydedilemedi. Tekrar dokun.'
+                  : _saving == mode
+                  ? 'Kaydediliyor…'
+                  : null,
+              onTap: _saving == null ? () => _save(mode) : null,
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 class _Help extends StatelessWidget {

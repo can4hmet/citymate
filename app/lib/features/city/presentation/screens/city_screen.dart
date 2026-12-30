@@ -22,7 +22,9 @@ import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
 import 'package:citymate/features/discovery/application/discovery_controller.dart';
 import 'package:citymate/features/discovery/presentation/place_page.dart';
+import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/map/data/map_style.dart';
+import 'package:citymate/features/map/data/satellite.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
 import 'package:citymate/features/settings/application/location_controller.dart';
 import 'package:flutter/material.dart';
@@ -84,7 +86,11 @@ class _CityScreenState extends ConsumerState<CityScreen> {
                 onLeave: _backToPicker,
               );
             }
-            return _CityCanvas(province: province, onLeave: _backToPicker);
+            return _CityCanvas(
+              key: ValueKey(province.slug),
+              province: province,
+              onLeave: _backToPicker,
+            );
           },
         ),
       ),
@@ -99,7 +105,7 @@ class _CityScreenState extends ConsumerState<CityScreen> {
 }
 
 class _CityCanvas extends ConsumerStatefulWidget {
-  const _CityCanvas({required this.province, required this.onLeave});
+  const _CityCanvas({required this.province, required this.onLeave, super.key});
 
   final Province province;
 
@@ -114,6 +120,30 @@ class _CityCanvas extends ConsumerStatefulWidget {
 
 class _CityCanvasState extends ConsumerState<_CityCanvas> {
   bool _ready = false;
+  MapViewMode? _temporary;
+  int _request = 0;
+
+  void _change(MapViewMode? view) {
+    setState(() {
+      _request++;
+      _temporary = view;
+    });
+  }
+
+  void _fallback(int request) {
+    if (!mounted || _request != request) return;
+    _change(MapViewMode.street);
+    if (ModalRoute.isCurrentOf(context) != true) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Uydu yüklenemedi. Sokak görünümü açık. Bağlantını kontrol edip tekrar dene.',
+          ),
+        ),
+      );
+  }
 
   String? _style;
   Object? _styleKey;
@@ -131,13 +161,22 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     Map<String, dynamic> geometry,
     List<PublishedPlace> places,
     Color hospitalColor,
+    bool satellite,
   ) {
-    final key = (base, palette, voidColour, geometry, places, hospitalColor);
+    final key = (
+      base,
+      palette,
+      voidColour,
+      geometry,
+      places,
+      hospitalColor,
+      satellite,
+    );
     final cached = _style;
     if (cached != null && _styleKey == key) return cached;
     _styleKey = key;
     return _style = buildCityMapStyle(
-      paintedBaseStyle: buildMapStyle(base, palette),
+      paintedBaseStyle: buildMapStyle(base, palette, satellite: satellite),
       palette: palette,
       cityGeometry: geometry,
       voidColour: voidColour,
@@ -196,6 +235,17 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
       detailedProvinceGeometryProvider(widget.province.slug),
     );
     final slug = widget.province.slug;
+    ref.listen(mapViewModeProvider, (_, next) => _change(null));
+    final mode = _temporary ?? ref.watch(mapViewModeProvider);
+    final requested = mode == MapViewMode.satellite;
+    final request = _request;
+    final source = requested
+        ? ref.watch(satelliteImageProvider(widget.province))
+        : null;
+    if (source?.hasError ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fallback(request));
+    }
+    final satellite = source?.asData?.value;
     final feed = slug == 'mersin'
         ? ref.watch(cityPlacesProvider((city: slug, query: '')))
         : null;
@@ -256,6 +306,7 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                     cityGeometry,
                     places,
                     colors.categories.hospital,
+                    satellite != null,
                   );
                   return LayoutBuilder(
                     builder: (context, constraints) {
@@ -271,6 +322,10 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                         MapSurfaceSpec(
                           showLocation: showLocation,
                           styleJson: style,
+                          satellite: satellite,
+                          onSatelliteError: satellite == null
+                              ? null
+                              : () => _fallback(request),
                           tappableLayers: places.isEmpty
                               ? const []
                               : const [cityPlacesLayerId],
@@ -339,10 +394,26 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
             top: 0,
             left: 0,
             right: 0,
-            child: _CityHeader(
-              key: const Key('city-rail'),
-              province: widget.province,
-              still: still,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _CityHeader(
+                  key: const Key('city-rail'),
+                  province: widget.province,
+                  still: still,
+                ),
+                if (_ready)
+                  _ViewControl(
+                    requested: requested,
+                    loading: source?.isLoading ?? false,
+                    onSwitch: () {
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                      _change(
+                        requested ? MapViewMode.street : MapViewMode.satellite,
+                      );
+                    },
+                  ),
+              ],
             ),
           ),
         ],
@@ -632,6 +703,102 @@ class _CityProblem extends StatelessWidget {
       message: message,
       actionLabel: 'Şehir seçin',
       onAction: () => unawaited(onLeave()),
+    );
+  }
+}
+
+class _ViewControl extends StatelessWidget {
+  const _ViewControl({
+    required this.requested,
+    required this.loading,
+    required this.onSwitch,
+  });
+
+  final bool requested;
+  final bool loading;
+  final VoidCallback onSwitch;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final target = requested ? 'Sokak' : 'Uydu';
+    return SafeArea(
+      top: false,
+      bottom: false,
+      minimum: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.space1),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            if (requested) ...[
+              Flexible(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    color: colors.surface.withValues(alpha: .95),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      loading
+                          ? 'Uydu yükleniyor…'
+                          : 'Contains modified Copernicus Sentinel data (2025)',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.space1),
+            ],
+            Semantics(
+              button: true,
+              excludeSemantics: true,
+              label: '$target görünümüne geç',
+              onTap: onSwitch,
+              child: Material(
+                color: colors.surface,
+                shape: StadiumBorder(side: BorderSide(color: colors.border)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onSwitch,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: 46,
+                      minWidth: 46,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            requested ? AppIcons.viewMap : AppIcons.globe,
+                            color: colors.accent,
+                            size: 19,
+                          ),
+                          const SizedBox(width: AppSpacing.space1),
+                          Text(
+                            target,
+                            style: AppTextStyles.body
+                                .weighted(FontWeight.w700)
+                                .copyWith(color: colors.textPrimary),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

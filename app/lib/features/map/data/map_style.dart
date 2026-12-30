@@ -227,12 +227,20 @@ class UnknownMapRole implements Exception {
       'tools/map/pin_basemap_style.py.';
 }
 
+/// The image sits above land and water but below every place name, road,
+/// CityMate marker and the opaque provincial mask.
+const satelliteAnchor = 'water_name';
+
 /// Paints [baseStyle] — the pinned, colourless basemap — in [palette].
 ///
 /// Returns a complete MapLibre style document as JSON, ready to hand to the
 /// map. The input is left untouched, so the same base can be painted in
 /// every theme without reloading it.
-String buildMapStyle(String baseStyle, MapPalette palette) {
+String buildMapStyle(
+  String baseStyle,
+  MapPalette palette, {
+  bool satellite = false,
+}) {
   final style = jsonDecode(baseStyle) as Map<String, dynamic>;
   final layers = (style['layers'] as List<dynamic>)
       .cast<Map<String, dynamic>>();
@@ -250,6 +258,28 @@ String buildMapStyle(String baseStyle, MapPalette palette) {
         throw UnknownMapRole(entry.value as String, layer['id'] as String);
       }
       paint[entry.key] = mapCssColour(colour);
+    }
+    if (satellite) {
+      // The photo never inverts with the UI. Use a high contrast halo on
+      // both light fields and dark terrain, and let roofs show through.
+      if (layer['type'] == 'symbol') {
+        paint.addAll({
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(8, 18, 34, 0.95)',
+          'text-halo-width': 1.5,
+          'text-halo-blur': 0.3,
+        });
+      } else if (layer['id'] == 'building') {
+        paint['fill-opacity'] = [
+          'interpolate',
+          ['linear'],
+          ['zoom'],
+          12,
+          0,
+          16,
+          0.43,
+        ];
+      }
     }
     layer['paint'] = paint;
   }

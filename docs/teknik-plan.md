@@ -48,7 +48,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) yerel Supabase ve dosya ile doğrulandı. Cihaz testi bekliyor. |
 | 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) hesap ve sunucu kararıyla çalışıyor. Fiziksel telefon kontrolü bekliyor. |
 | 4 | Abonelik ve ödeme | [CityMate Premium erişimi](kanit/2026-12-30/premium/README.md) yerel hesaplarda doğrulandı. [Satın alımları geri yükleme](kanit/2026-12-30/geri-yukleme/README.md) yerelde test edildi. Gerçek mağaza yapılandırması ve cihaz doğrulaması bekliyor. |
-| 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. Sırada varsayılan harita görünümü ve yazı boyutu var. |
+| 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. [Sokak ve Uydu](kanit/2026-12-30/uydu/README.md) yerelde doğrulandı. Sırada yazı boyutu var. |
 | 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
 | 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
 | 8 | Erişilebilirlik | Yüksek kontrast |
@@ -106,14 +106,19 @@ denemeleri bekliyor. Bu işler bitmeden üretimde etkinleştirme.
 
 30 Aralık 2026 tarihli ürün kararıyla il seçimi ve şehir haritası yalnız
 uygulamanın açık ve koyu renklerini izler. Harita için ek renk seçimi,
-hesap tercihi veya Premium ayrıcalığı yok. Beş kategoride dokuz ayar kaldı.
+hesap tercihi veya Premium ayrıcalığı yok. Beş kategoride sekiz ayar kaldı.
 
-**Sıradaki ayar** — Varsayılan harita görünümü. Sokak ve Uydu arasında geçiş,
-renk seçiminden bağımsızdır. Önce gerçek uydu görüntüsü sağlayıcısının kullanım
-koşullarını, atfını ve erişimini doğrula. [Harita kararlarını](harita-devralma.md)
-ve ürün gereksinimlerini izle. Gerçek görüntü, etiketler, il maskesi, kamera,
-seçimin korunması ve ağ hatasında Sokak görünümüne dönüş doğrulanana kadar
-satırı etkinleştirme.
+[Varsayılan harita görünümü](kanit/2026-12-30/uydu/README.md) bu cihazda
+saklanır. Sokak ve Uydu arasında geçiş renkleri değiştirmez. 81 il için
+[Sentinel-2 görüntüleri ve lisans kaydı](veri-kaynaklari.md#uydu-görünümü--copernicus-sentinel-2)
+mevcut. İki temada yerel çizim, etiket kuralları, il maskesi, kamera ayarları
+ve ağ hatasında geri dönüş test edildi. Yayından önce her iki mobil platformda
+canlı OpenFreeMap verisini, hızlı geçişte kamera konumunu, zayıf bağlantıyı,
+bellek tüketimini ve yakın planda okunabilirliği denetle.
+
+**Sıradaki ayar** — Görünüm → Yazı boyutu. Sistem boyutunu başlangıçta
+koru. Uygulamaya özel seçimi cihazda sakla. Küçük ekran, büyük sistem
+yazısı, uzun Türkçe metinler ve açık/koyu tema ile denetle.
 
 ## İş sırası
 

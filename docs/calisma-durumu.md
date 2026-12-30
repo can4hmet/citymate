@@ -1,5 +1,23 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Varsayılan harita görünümü
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/1d463aacfedf624dcea59a6e63c7bf5356286325) · [Ayarlar ve Mersin önizlemeleri](kanit/2026-12-30/uydu/README.md) · [Kaynaklar, lisans ve üretim](veri-kaynaklari.md#uydu-görünümü--copernicus-sentinel-2)
+
+**Kullanım** — Ayarlar → Görünüm altında Sokak veya Uydu seçilir. Varsayılan Sokak. Seçim bu cihazda `map_view` anahtarıyla saklanır. Kayıt hatasında önceki tercih korunur. Şehir haritasındaki tek düğme yalnız açık görünümü değiştirir. İki görünüm aynı harita yüzeyini, kamera sınırını, il maskesini ve yer işaretlerini kullanır. Açık ve koyu renkler uygulamayı izlemeye devam eder. Yeni hesap alanı veya Supabase değişikliği yok.
+
+**Veri** — 81 il için Temmuz–Ağustos 2025 tarihli gerçek Sentinel-2 görüntüleri eklendi. Kaynak görüntülerin uygulama içindeki JPEG karşılıkları toplam 28.829.335 bayt (27,49 MiB). İl ölçeğine uygun. Çok yakın planda bina ayrıntısı sınırlı, bazı kıyılarda çekimler arası ton farkları görülebilir. Yollar ve yer adları için internet gerekir. Tam çevrimdışı şehir paketi ayrı iş.
+
+**İnceleme** — Bağımsız denetimde 624 kaynak özeti doğrulandı. 81 il görüntüsü yerel kaynaklardan yeniden üretildi, tüm dosyalar ve coğrafi ölçüler eşleşti. İnceleme ilk bağlantı kontrolü ile vektör çizimi arasındaki kesinti riskini belirledi. İlk çizimde tam il görünüyorsa artık yer adları da sorgulanıyor. Yakın planda boş alan hata sayılmıyor. TileJSON denetimi 6 saniye, katman, çizim bildirimi ve etiket sorgusu birlikte 12 saniye ile sınırlı. Başlangıç hatası Sokak’a döndürür, kayıtlı tercihi silmez. Bağlantı yoksa Sokak da yeni karolar indiremez.
+
+**Testler** — Uygulama ağacı `d8a7171edb8bc4c38e09bbf244837910aed1ad75`. Flutter 3.38.4 ile paket kilidi, biçim ve analiz temiz. 12 uydu ve şehir geçiş testi, 12 ayar gezinme testi ve tam Flutter paketinde 871/871 test geçti (çıkış 0). Tam koşu başlarken uygulama ağacı `ba5da14d481921a35ef2c1644685f3d828a39c9f` idi. Koşu sırasında analiz uyarısı için kamera sorgusundan önceki `mounted` denetimi eşdeğer biçimde açık yazıldı. Son ağaçta analiz, biçim, 12 ilgili test ve aşağıdaki 8 eklenti senaryosu ayrıca geçti. Flutter 81 JPEG’i açtı. İki tema, 320 × 640 ekran, %180 yazı, azaltılmış hareket, kalıcılık, kayıt hatası, geçici seçim, kamera ayarları, ağ hatası, yeniden deneme ve eski yanıt denetlendi. Harita araçları 14/14, ayrıntılı il sınırları 1/1 geçti. Coğrafya testi için hazır sanal ortam bulunmadığından Shapely ve TopoJSON geçici klasörde çalıştırıldı.
+
+**Görsel ve platform kontrolü** — Mersin’de iki tam stil de 43 katmanla MapLibre stil doğrulamasını geçti. Linux MapLibre Native 6.4.1 ile gerçek görüntü ve il maskesi çizildi. Ayrı bir yerel vektör karosunda Türkçe mahalle ve sokak adları doğrulandı. Geçici Flutter denemesinde MapLibre eklentisinin platform benzetimiyle normal açılış, eksik etiketler, yanıt gelmemesi, yanlış katman sırası, görüntü açma hatası, sorgu hatası, gecikme ve kapatma geçti (8/8).
+
+**Yayım öncesi** — Bulut ortamında OpenFreeMap erişimi engelli. Canlı etiketler, gerçek mobil kamera ve konum katmanı, zayıf ağ ve fiziksel cihaz performansı Android ve iOS üzerinde denenmedi. APK derlenmedi. Geri dönüş için önceki uygulama sürümü yeterli.
+
+**Sıradaki iş** — Beş kategoride sekiz “Yakında” satırı kaldı. [Görünüm → Yazı boyutu](teknik-plan.md#görünüm) ile devam et. Mağaza yapılandırması ve cihaz kontrolleri ayrıca bekliyor.
+
 ## 30 Aralık 2026 · Açık ve koyu harita renkleri
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/5dafc43b87cb0124a24b92075e425bed172a9b6c) · [Görünüm ve il seçimi](kanit/2026-12-30/harita-renkleri/README.md) · [Ürün kararı](urun-gereksinimleri.md#harita-renkleri)

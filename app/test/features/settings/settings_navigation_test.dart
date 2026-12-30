@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/backdrop/auth_backdrop.dart';
@@ -6,6 +8,7 @@ import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
+import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/settings/presentation/screens/preference_pages.dart';
 import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -13,6 +16,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _DelayedPreference extends MapViewPreference {
+  final write = Completer<bool>();
+  int attempts = 0;
+
+  @override
+  Future<bool> save(MapViewMode mode) =>
+      ++attempts == 1 ? write.future : super.save(mode);
+}
 
 void main() {
   setUp(() {
@@ -38,6 +50,8 @@ void main() {
     WidgetTester t, {
     bool dark = false,
     bool guest = false,
+    bool compact = false,
+    MapViewPreference? mapPreference,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -56,8 +70,9 @@ void main() {
     } else {
       await auth.signInWithEmail(email: 'a@example.com', password: 'test');
     }
+    final largeType = dark || compact;
     await t.binding.setSurfaceSize(
-      dark ? const Size(320, 640) : const Size(390, 844),
+      largeType ? const Size(320, 640) : const Size(390, 844),
     );
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(
@@ -65,14 +80,16 @@ void main() {
         overrides: [
           authRepositoryProvider.overrideWithValue(auth),
           sharedPreferencesProvider.overrideWithValue(prefs),
+          if (mapPreference != null)
+            mapViewModeProvider.overrideWith(() => mapPreference),
         ],
         child: MaterialApp(
           theme: dark ? AppTheme.dark() : AppTheme.light(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(dark ? 1.8 : 1),
+              textScaler: TextScaler.linear(largeType ? 1.8 : 1),
               disableAnimations:
-                  dark || MediaQuery.disableAnimationsOf(context),
+                  largeType || MediaQuery.disableAnimationsOf(context),
             ),
             child: child!,
           ),
@@ -136,7 +153,8 @@ void main() {
           expect(find.text(section.value), findsOneWidget);
           if (section.key == Preference.appearance.title) {
             expect(find.text('Harita teması'), findsNothing);
-            expect(find.text('Varsayılan harita görünümü'), findsOneWidget);
+            expect(find.text('VARSAYILAN HARİTA GÖRÜNÜMÜ'), findsOneWidget);
+            expect(find.text('Yazı boyutu'), findsOneWidget);
           }
           final emblem = find.descendant(
             of: find.byType(SettingsHeader),
@@ -161,6 +179,81 @@ void main() {
       },
     );
   }
+
+  SettingsRow row(WidgetTester t, String label) =>
+      t.widget<SettingsRow>(find.widgetWithText(SettingsRow, label));
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'default map view persists independently of theme, dark $dark',
+      (t) async {
+        final prefs = await open(t, dark: dark, guest: !dark, compact: true);
+        await tap(t, find.text('Görünüm'));
+        expect(row(t, 'Sokak').selected, isTrue);
+        expect(row(t, 'Uydu').selected, isFalse);
+        expect(find.textContaining('2025 yazına ait'), findsOneWidget);
+        await tap(t, find.text('Uydu'));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(t, meetsGuideline(iOSTapTargetGuideline));
+        expect(row(t, 'Uydu').selected, isTrue);
+        expect(row(t, 'Sokak').selected, isFalse);
+        await tap(t, find.text('Koyu'));
+        expect(row(t, 'Koyu').selected, isTrue);
+        await prefs.reload();
+        ProviderScope.containerOf(
+          t.element(find.byType(PreferencePage)),
+        ).invalidate(mapViewModeProvider);
+        await t.pumpAndSettle();
+        expect(row(t, 'Uydu').selected, isTrue);
+        await tap(t, find.text('Sokak'));
+        expect(row(t, 'Sokak').selected, isTrue);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'a failed map preference write keeps the check mark and allows retry',
+    (t) async {
+      final delayed = _DelayedPreference();
+      await open(t, mapPreference: delayed);
+      await tap(t, find.text('Görünüm'));
+      await t.tap(find.text('Uydu'));
+      await t.tap(find.text('Uydu'));
+      await t.pump();
+      expect(delayed.attempts, 1);
+      expect(row(t, 'Sokak').selected, isTrue);
+      delayed.write.complete(false);
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('Harita görünümü kaydedilemedi'),
+        findsOneWidget,
+      );
+      expect(row(t, 'Sokak').selected, isTrue);
+      await tap(t, find.text('Uydu'));
+      expect(row(t, 'Uydu').selected, isTrue);
+      expect(
+        find.textContaining('Harita görünümü kaydedilemedi'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('map sources include the imagery credit for all provinces', (
+    t,
+  ) async {
+    await open(t, dark: true);
+    await tap(t, find.text('Uygulama hakkında'));
+    await tap(t, find.text('Harita kaynakları'));
+    expect(find.textContaining('81 il'), findsOneWidget);
+    expect(find.textContaining('Sentinel-2'), findsOneWidget);
+    expect(
+      find.textContaining('Contains modified Copernicus Sentinel data (2025)'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('OpenStreetMap'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('guest sees one sign-in action and cannot request store access', (
     tester,

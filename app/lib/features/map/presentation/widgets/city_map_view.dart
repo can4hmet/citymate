@@ -5,6 +5,7 @@ import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/map/data/map_style.dart';
+import 'package:citymate/features/map/data/satellite.dart';
 import 'package:citymate/features/settings/application/location_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -37,11 +38,15 @@ class MapSurfaceSpec {
     this.zoomEnabled = true,
     this.showLocation = false,
     this.images = const <String, Uint8List>{},
+    this.satellite,
+    this.onSatelliteError,
     this.showAttribution = true,
   });
 
   /// Display the on-device position without following or moving the camera.
   final bool showLocation;
+  final SatelliteImage? satellite;
+  final VoidCallback? onSatelliteError;
 
   /// A complete MapLibre style document, already painted in the theme's
   /// colours by [buildMapStyle].
@@ -164,6 +169,36 @@ MinMaxZoomPreference zoomPreferenceFor(MapSurfaceSpec spec) {
   return MinMaxZoomPreference(spec.minZoom, spec.maxZoom);
 }
 
+/// Check what the native renderer actually drew, not just whether the
+/// TileJSON endpoint was up. A whole province should include place names.
+/// At street scale an empty viewport (forest, open water) is valid.
+@visibleForTesting
+Future<bool> satelliteLabelsMissing(
+  MapLibreMapController controller,
+  LatLngBounds province,
+  Size size,
+) async {
+  bool coversCity(LatLngBounds view) =>
+      view.contains(province.southwest) && view.contains(province.northeast);
+  if (size.isEmpty || !coversCity(await controller.getVisibleRegion())) {
+    return false;
+  }
+  final labels = await controller.queryRenderedFeaturesInRect(
+    Offset.zero & size,
+    const [
+      'place_city_large',
+      'place_city',
+      'place_town',
+      'place_village',
+      'place_suburb',
+      'place_other',
+    ],
+    null,
+  );
+  // A gesture can move the camera while the native query is in flight.
+  return labels.isEmpty && coversCity(await controller.getVisibleRegion());
+}
+
 /// Builds the actual map surface. Overridden in tests.
 typedef MapSurfaceBuilder =
     Widget Function(BuildContext context, MapSurfaceSpec spec);
@@ -190,10 +225,50 @@ class _MapLibreSurface extends StatefulWidget {
 class _MapLibreSurfaceState extends State<_MapLibreSurface> {
   MapLibreMapController? _controller;
   bool _styleLoaded = false;
+  int _generation = 0;
+  Timer? _watchdog;
+  Completer<void>? _firstIdle;
+
+  @override
+  void initState() {
+    super.initState();
+    _beginStyle();
+  }
+
+  void _beginStyle() {
+    _releaseIdleWait();
+    _styleLoaded = false;
+    _watchdog?.cancel();
+    _generation++;
+    if (widget.spec.satellite != null) {
+      _watchdog = Timer(const Duration(seconds: 12), _fallback);
+    }
+  }
+
+  void _fallback() {
+    if (!mounted) return;
+    _releaseIdleWait();
+    _watchdog?.cancel();
+    _generation++;
+    widget.spec.onSatelliteError?.call();
+  }
+
+  @override
+  void dispose() {
+    _releaseIdleWait();
+    _watchdog?.cancel();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(_MapLibreSurface oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The plugin applies the new style to the same native map. Its camera,
+    // location layer and gestures stay with it, custom sources do not.
+    if (oldWidget.spec.styleJson != widget.spec.styleJson) {
+      _beginStyle();
+      return;
+    }
     if (!mapEquals(oldWidget.spec.layerFilters, widget.spec.layerFilters)) {
       _applyFilters();
     }
@@ -220,15 +295,66 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
   }
 
   Future<void> _handleStyleLoaded() async {
+    if (!mounted || _styleLoaded) return;
     _styleLoaded = true;
-    // **Images before filters, and both before the ready callback.** A
-    // symbol layer whose icon has not been registered yet draws nothing and
-    // is not asked again — the map only looks for the image when it places
-    // the symbol. Registering them here, the frame the style comes up, is
-    // what makes the names appear with the country rather than after it.
+    final generation = _generation;
+    bool current() => mounted && generation == _generation;
+    final image = widget.spec.satellite;
+    if (image != null) {
+      try {
+        final controller = _controller!;
+        const id = 'citymate-satellite';
+        await controller.addImageSource(id, image.bytes, image.corners);
+        if (!current()) return;
+        // Arm before insertion so the first idle event cannot slip
+        // between the native render and the getLayerIds reply.
+        final idle = Completer<void>();
+        _firstIdle = idle;
+        await controller.addRasterLayer(
+          id,
+          id,
+          const RasterLayerProperties(rasterFadeDuration: 0),
+          belowLayerId: satelliteAnchor,
+        );
+        if (!current()) return;
+        // Style loaded alone doesn't tell us whether the native raster
+        // was inserted, or whether it could cover labels or the mask.
+        final layers = await controller.getLayerIds();
+        if (!current()) return;
+        if (!layers.contains(id) ||
+            layers.indexOf(id) >= layers.indexOf(satelliteAnchor)) {
+          throw StateError('Satellite overlay unavailable');
+        }
+        // Keep the same timeout for the entire operation, including
+        // an idle notification or label query that never completes.
+        await idle.future;
+        if (!mounted || generation != _generation) return;
+        final size = context.size;
+        if (size == null ||
+            await satelliteLabelsMissing(
+              controller,
+              image.province.bounds,
+              size,
+            )) {
+          throw StateError('Satellite labels unavailable');
+        }
+        if (!current()) return;
+        _watchdog?.cancel();
+      } on Object {
+        if (current()) _fallback();
+        return;
+      }
+    }
     await _registerImages();
+    if (!current()) return;
     _applyFilters();
-    if (mounted) widget.spec.onReady();
+    widget.spec.onReady();
+  }
+
+  void _releaseIdleWait() {
+    final idle = _firstIdle;
+    _firstIdle = null;
+    idle?.complete();
   }
 
   Future<void> _registerImages() async {
@@ -285,6 +411,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
       onMapCreated: (controller) => _controller = controller,
       onMapClick: _handleTap,
       onStyleLoadedCallback: _handleStyleLoaded,
+      onMapIdle: _releaseIdleWait,
       // The plugin's logo stays off by default and the brand on screen is
       // CityMate's. The attribution button stays on, deliberately:
       // OpenStreetMap's licence requires the credit and §12 lists it among

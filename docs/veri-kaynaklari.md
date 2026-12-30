@@ -198,3 +198,79 @@ Buradan çıkan ve `province_labels.dart` içinde uygulanan kurallar:
 Referans haritanın kendi tipografisi *condensed* bir yüzdür; CityMate'in
 Manrope'u değildir. Bu yüzden bizde bir kademe küçültülen il sayısı
 referanstakinden birkaç tane fazladır — kural aynı, yüzün genişliği farklı.
+
+## Uydu görünümü · Copernicus Sentinel-2
+
+**Kapsam.** Türkiye için seçilmiş tarihli Sentinel-2 Level-2A yüzey
+yansıtımından üretilen doğal renkli TCI görüntüleri kullanılır. Kaynak
+[Google Cloud açık veri aynasındaki Sentinel-2 SAFE arşivi](https://storage.googleapis.com/gcp-public-data-sentinel-2/?prefix=L2/tiles/36/S/XF/&delimiter=/&max-keys=3).
+Çözünürlük 60 m/pikseldir. Bu görüntüler anlık değildir. Bir binanın
+girişini veya işletmenin yerini doğrulamak için kullanılmaz.
+
+**Lisans ve kullanım.** [Copernicus Sentinel Data Legal Notice](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)
+ve [AB 1159/2013](https://eur-lex.europa.eu/eli/reg_del/2013/1159/oj)
+kapsamında Sentinel verisi ücretsiz ve açık kullanıma sunulur. Saklama,
+çoğaltma, değiştirme, başka verilerle birleştirme ve ticari uygulamada
+dağıtma mümkündür. Aynı lisansla paylaşma şartı yoktur. ESA veya AB'nin
+ürünü desteklediği ima edilmemelidir.
+[Örnek SAFE kaydının INSPIRE üstverisi](https://storage.googleapis.com/gcp-public-data-sentinel-2/L2/tiles/36/S/XF/S2B_MSIL2A_20250726T082559_N0511_R021_T36SXF_20250726T110230.SAFE/INSPIRE.xml)
+kullanımı “no conditions apply”, erişimi “no limitations” olarak kaydeder.
+[Açık veri sicili](https://github.com/awslabs/open-data-registry/blob/main/datasets/sentinel-2.yaml)
+Sentinel verisinin serbest erişimini ve lisans bağlantısını belgeler.
+
+**Atıf.** Kırpma, farklı sahneleri birleştirme, Web Mercator’a dönüştürme
+ve JPEG sıkıştırması değişikliktir. Uydu görünümünde görünür atıf olarak
+“Contains modified Copernicus Sentinel data (2025)” gösterilir. Vektör
+etiketlerinin ve yolların kendi atıfları ayrıca korunur.
+
+### Kaynak seçimi ve üretim
+
+[Kaynak kaydı](../tools/map/satellite_sources.json), 3 Temmuz–31 Ağustos
+2025 arasındaki 208 Sentinel-2B ve Sentinel-2C çekimini 136 MGRS karesi
+altında listeler. Her `image` yolu `source` adresine eklenir. Doğal renkli
+TCI dosyası, aynı çekimin SCL sınıf maskesi ve SAFE dizinindeki
+`INSPIRE.xml` için SHA-256 özetleri ayrı ayrı sabittir. 208 kaydın tamamında
+iki kullanım ve erişim alanı denetlendi. Mobil uygulama uydu servisine
+bağlanmaz. Uydu rastrı paketle gelir. Sokak ve etiket katmanları kendi
+mevcut ağ koşullarına tabidir.
+
+[Üretici](../tools/map/build_satellite.py) önce düşük bulut ve boşluk
+oranlı sahneleri seçer. SCL sınıfı 0 ve 1 olan pikselleri kullanmaz.
+Bulut, gölge ve sirüs işaretli pikselleri mümkün olduğunda başka bir
+çekimdeki geçerli piksellerle değiştirir. UTM bölgelerini birleştirir
+ve her ili `provinces.geojson` içindeki kendi `bbox` dikdörtgeniyle
+EPSG:3857'ye dönüştürür. Kuzey üst kenardadır. Yatay ve dikey ölçekler
+aynıdır. Her örnekleme hücresinin merkezi doğrudan GDAL dönüşümüyle
+karşılaştırılır. Eksen başına en çok 3 m hesaplama farkı kabul edilir.
+Bu eşik uydunun konum doğruluğunu veya 3 m görüntü çözünürlüğünü anlatmaz.
+
+Üretim ortamı Python 3.13, GDAL 3.10.3 (JP2OpenJPEG), NumPy 2.2.4 ve
+Pillow 11.1.0 kullandı. Ayrı bir çalışma dizininde en az 4 GiB boş yer
+ayır. Depo kökünde çalıştır.
+
+```sh
+/usr/bin/python3 tools/map/build_satellite.py --cache /tmp/citymate-sentinel
+/usr/bin/python3 -m unittest discover -s tools/map
+```
+
+Varsayılan komut sabit kaynaklardan aynı çıktıları bekler. Önbellek
+yeniden kullanılabilir. `--discover` yeni kaynak seçerek kayıt dosyasını
+değiştirir. Kaynak yılı değişiminde lisans, atıf, karşılaştırma ve tüm
+görüntü denetimleri yeniden yapılmalıdır. Eğik geçiş sınırlarında ve
+açık denizde farklı çekimlerin renk geçişleri fark edilebilir.
+
+### İlk üretim denetimi
+
+- 81 il için 81 ayrı JPEG, toplam 28.829.335 bayt. Paket üst sınırı
+  35 MiB. En uzun kenar Mersin’de 2048 piksel, diğer illerde en çok 1500
+  pikseldir. Kaynak ayrıntısının yetersiz olduğu yüksek yakınlaştırmada
+  bina veya kapı ayrıntısı beklenmemelidir.
+- Tüm dikdörtgenlerde ve ayrıntılı il sınırlarına değen toplam
+  73.351.090 pikselde eksik veri sayısı sıfır. İl maskesi içinde
+  bulut, gölge veya sirüs işareti kalan oran yaklaşık %0,27.
+  En yüksek oran Çanakkale’de yaklaşık %2,70. Bu ölçü sınıflandırmaya
+  dayanır ve tüm görüntülerin bulutsuz olduğu anlamına gelmez.
+- [Çevrimdışı denetimler](../tools/map/test_build_satellite.py)
+  her ilin varlığını, ayrı dosya özetlerini, Web Mercator en-boy oranını,
+  JPEG ve kaynak kayıtlarını, sınıf maskesi ölçülerini ve toplam paket
+  boyutunu kontrol eder.

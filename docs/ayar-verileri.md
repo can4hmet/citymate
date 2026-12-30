@@ -67,6 +67,7 @@ kopyaları silmez. Dosya şifrelenmemiş JSON biçimindedir.
 | [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) | Açık/kapalı bilgisi Android güvenli deposunda veya iOS Anahtar Zinciri’nde kalır. Telefonun ekran kilidini, Face ID’yi ve parmak izini işletim sistemi doğrular. |
 | [Oturumu hatırlama](../app/lib/core/auth/secure_session_storage.dart) | Sunucudaki oturumun bu cihazda sürdürülebilmesi için gerekli oturum bilgileri cihazın güvenli deposunda saklanır. |
 | [Tema](../app/lib/core/theme/theme_mode_controller.dart), [seçilen şehir](../app/lib/features/city/application/selected_city_controller.dart) ve [misafir konum tercihi](../app/lib/features/settings/data/location_repository.dart) | Cihazın uygulama tercihleri. Misafirin konum tercihi giriş yaptığı hesaba kopyalanmaz. |
+| [Varsayılan harita görünümü](../app/lib/features/map/application/map_view_mode.dart) | Bu cihazın SharedPreferences kaydında `map_view` değeri `street` veya `satellite` olur. Kayıt yoksa Sokak açılır. [Haritadaki geçici seçim ve hata halinde dönüş](kanit/2026-12-30/uydu/README.md) bu değeri değiştirmez. |
 | Konum ve bildirim izinleri, hareketi azaltma | Telefonun işletim sistemi yönetir. Haritada gösterim tercihi cihaz iznini değiştirmez. Konum geçmişi tutulmaz. |
 
 ## Yerel veritabanında ne kontrol edildi?

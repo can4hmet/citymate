@@ -90,6 +90,7 @@ flutter:
     # AppColors. Pinned by tools/map/pin_basemap_style.py rather than
     # fetched, so a style change upstream cannot silently restyle the app.
     - assets/map/openfreemap_base.json
+    - assets/map/satellite/
 
   fonts:
     - family: BalooTwo

@@ -42,7 +42,7 @@ seçilmiş bir indirme API'si veya uygulanmış veri toplama hattı değil.
 | İl sınırları | Depodaki HDX kökenli kaynak | Ülke için sade atlas, şehir için ayrı ayrıntılı asset üretimi. Kaynak/lisans kaydı `veri-kaynaklari.md`. |
 | İşletme, menü, saat, yorum | CityMate'in kendi verisi hedeflenmiş | Gerçek içeriğin toplanması, sahiplik doğrulaması, içe aktarma ve güncelleme sistemi henüz tasarlanıp uygulanmamış. Kesin bir üçüncü taraf işletme API'si seçildiğine dair kayıt bulunmadı. |
 | Toplu taşıma | Belediyelerin açık verileri / GTFS konuşulmuş | Şehir bazında erişilebilir feed, lisans, güncellik ve dönüşüm hattı ayrıca belirlenecek. |
-| Uydu | Ürün gereksinimi; sağlayıcı henüz seçilmemiş | Lisanslı raster katman ayrı çalışma. Mevcut aşamada ücretli servis açılmıyor. |
+| Uydu | [Copernicus Sentinel-2](veri-kaynaklari.md#uydu-görünümü--copernicus-sentinel-2) | 81 ilin 2025 yazına ait görüntüleri uygulamada. [Geçiş ve il sınırı](kanit/2026-12-30/uydu/README.md) yerelde doğrulandı. Yol ve adlar OpenFreeMap üzerinden gelir. |
 | Basit 3B binalar | MapLibre bina yükseltme seçeneği konuşulmuş | OSM yükseklik bilgisinin bulunduğu yerlerde değerlendirilebilir; fotogerçekçi görüntü değildir. |
 | Look Around / fotogerçekçi 3B | Araştırılmış, sağlayıcı kararı yok | Sokak panoraması ile havadan fotogerçekçi 3B farklı ürünler; kapsam, Türkiye kapsaması, maliyet ve lisans ayrı doğrulanacak. |
 
@@ -58,12 +58,12 @@ açık kaynak renderer ile gösterilebildiğini açıkça belgeliyor. Bu, bütü
 şartlarının kendiliğinden uygun olduğu anlamına gelmez; seçilecek ürün ayrıca
 incelenir. [Google 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles-overview).
 
-## Bu devam işinin sınırı
+## İlk devralma aşamasının sınırı
 
-Önce mevcut veriyle A4 ve B1–B3: ayrıntılı sınır, viewport'a uygun zoom tabanı,
-kademeli kartografik detay ve Android kontrolü. Yeni ücretli sağlayıcı, sahte
-işletme verisi, canlı Supabase değişikliği, uydu ve fotogerçekçi 3B eklenmiyor.
-Bu işlerin eksik olduğu saklanmıyor; ayrı ve tamamlanabilir adımlar olarak kalıyor.
+İlk aşama ayrıntılı sınır, ekrana uygun yakınlaştırma tabanı, kademeli
+kartografik detay ve Android kontrolüyle sınırlıydı. Uydu görünümü
+30 Aralık 2026 tarihinde ayrı bir adımda eklendi. Ücretli sağlayıcı
+ve fotogerçekçi 3B bu çalışmanın dışında kaldı.
 
 Zoom değerleri Apple/Google'dan birebir kopyalanmayacak: harita motorunun tile
 boyutu, enlem, ekran ve ilin kapsamı gerçek görünür ölçeği etkiliyor. Mevcut
