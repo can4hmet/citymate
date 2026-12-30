@@ -45,7 +45,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | Sıra | Sayfa | İşler |
 | --- | --- | --- |
 | 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. [Bağlı hesaplar](kanit/2026-12-30/bagli-hesaplar/README.md) için gerçek sağlayıcı denemesi bekliyor. [Oturum listesi ve diğer cihazlardan çıkış](kanit/2026-12-30/oturumlar/README.md) yerelde doğrulandı. |
-| 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. Sırada Engellenenler ve Verilerimi indir. |
+| 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. Sırada Verilerimi indir. |
 | 3 | Bildirimler | Bildirim türleri, sessiz saatler |
 | 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |
 | 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |
@@ -56,23 +56,24 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 
 ### Engellenenler için ilk gerçek hedef
 
-30 Aralık 2026 incelemesinde yayımlanmış işletme veya yorum kaydı bulunmadı.
-[Harita altlığı](veri-kaynaklari.md) işletme kataloğu sunmuyor.
-[Veri kararındaki](harita-devralma.md) işletme, menü ve yorum kaynağı
-CityMate’in kendi kayıtları. Bir hesabın türü, işletme sahipliğini kanıtlamaz.
-Özel profilleri, e-postaları ve telefonları aranabilir hale getirme.
+30 Aralık 2026 · [Engelleme ve kaldırma](kanit/2026-12-30/engellenenler/README.md)
+Flutter ve yerel Supabase üzerinde geçici yayınlarla doğrulandı. Yazar,
+yayımlanmış yorumdan çözümlenir. Özel profil, e-posta ve telefon araması
+yok. İşletme engeli harita, liste, arama ve yorumları kapsar. Yazar engeli
+o kişinin tüm işletmelerdeki yorumlarını gizler. Engeller hesaba özgüdür.
 
-1. Mersin’de tek kategoride kullanım hakkı ve güncelliği doğrulanmış ilk
-   işletmeyi belirle. Kaynak, kalıcı işletme kimliği, güncelleme tarihi,
-   yayın izni ve doğrulanmış koordinatı kaydet.
-2. Engeli işletme kartından veya yayımlanmış yorumdan başlat. Sunucu
-   hedefi erişilebilen kayıttan çözsün. İşletmeyi engellemek ve yorum
-   yazarını engellemek ayrı işlemlerdir.
-3. Harita, liste, arama ve yorum sorgularında engeli sunucuda uygula.
-   Kullanıcı yalnız kendi engel listesini okuyabilsin ve engeli kaldırabilsin.
-   İki hesapla görünürlük, tekrar giriş, engeli kaldırma, sayfalama ve
-   hesap silmeyi doğrula. İşlemler uygulamadan tamamlanana dek satırı
-   tamamlandı olarak işaretleme.
+**Gerçek yayın bekliyor** — [Harita altlığı](veri-kaynaklari.md) bir işletme
+kataloğu sağlamıyor. Mersin'deki ilk hastane için kaynağı, kalıcı kimliği,
+kullanım ve yayım hakkını, güncelleme tarihini, doğrulanmış koordinatı
+ve geçerlilik süresini kaydet. İl sınırı içinde olduğunu ayrıca doğrula.
+Yorumlarda yayımlanmasına izin verilmiş görünen adı kullan. İşletme
+sahipliğini hesap türünden çıkarma. [Yayım koşulları](supabase-kurulum.md#3f-engellenenler)
+sağlanmadan gerçek veri yükleme.
+
+**Sıradaki ayar** — Verilerimi indir. Oturum sahibinin erişebileceği verileri
+[ayar envanteri](ayar-verileri.md) ile eşleştir. Dışa aktarım başka bir hesabın
+kimliğini, oturum anahtarlarını veya doğrulayıcı sırlarını içermemeli.
+Oturum değişimi, bağlantı hatası, kaydetme ve iptali doğrula.
 
 ## İş sırası
 

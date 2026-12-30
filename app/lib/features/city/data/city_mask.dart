@@ -1,9 +1,13 @@
 import 'dart:convert';
 
+import 'package:citymate/features/discovery/data/discovery_repository.dart'
+    show PublishedPlace;
 import 'package:citymate/features/map/data/map_style.dart';
 import 'package:flutter/painting.dart';
 
 /// Source and layer ids for the city cut-out.
+const String cityPlacesSourceId = 'city-hospitals';
+const String cityPlacesLayerId = 'city-hospital-points';
 const String cityMaskSourceId = 'city-mask';
 const String cityMaskLayerId = 'city-mask-fill';
 const String cityEdgeSourceId = 'city-edge';
@@ -88,6 +92,8 @@ String buildCityMapStyle({
   required MapPalette palette,
   required Map<String, dynamic> cityGeometry,
   required Color voidColour,
+  List<PublishedPlace> hospitals = const [],
+  Color? hospitalColor,
 }) {
   final style = jsonDecode(paintedBaseStyle) as Map<String, dynamic>;
   final sources = style['sources'] as Map<String, dynamic>;
@@ -123,6 +129,39 @@ String buildCityMapStyle({
       'geometry': cityGeometry,
     },
   };
+
+  // Keep features under the city mask. Carry only the public lookup key,
+  // never an account, address or review, into the native map.
+  if (hospitals.isNotEmpty && hospitalColor != null) {
+    sources[cityPlacesSourceId] = {
+      'type': 'geojson',
+      'data': {
+        'type': 'FeatureCollection',
+        'features': [
+          for (final place in hospitals)
+            {
+              'type': 'Feature',
+              'properties': {'place_id': place.id},
+              'geometry': {
+                'type': 'Point',
+                'coordinates': [place.longitude, place.latitude],
+              },
+            },
+        ],
+      },
+    };
+    layers.add({
+      'id': cityPlacesLayerId,
+      'type': 'circle',
+      'source': cityPlacesSourceId,
+      'paint': {
+        'circle-radius': 9,
+        'circle-color': mapCssColour(hospitalColor),
+        'circle-stroke-width': 2,
+        'circle-stroke-color': mapCssColour(voidColour),
+      },
+    });
+  }
 
   layers
     ..add({

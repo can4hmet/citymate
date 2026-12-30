@@ -205,6 +205,14 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 üzerinden MapLibre noktasını açar. [Ekranlar](kanit/2026-12-30/konum/README.md)
 · [Veritabanı ve testler](supabase-kurulum.md#3e-konum-tercihleri)
 
+## Hastaneler ve engeller — features/discovery
+
+- `data/discovery_repository.dart` oturuma bağlı Supabase çağrılarını yürütür. `bootstrap.dart` gerçek depoyu sağlar. Her sayfa en fazla 20 satır alır.
+- `application/discovery_controller.dart` aramayı şehir ve sorguya, yorumları işletmeye göre ayırır. `BlockController` işlem sonucu gelince üç listeyi yeniler.
+- `city_screen.dart` Mersin için yüklenmiş sonuçları `city_mask.dart` ile kategori renginde harita katmanına çevirir. Arama bütün yayındaki kayıtları sunucuda tarar.
+- `presentation/place_page.dart` listeyi, işletme kartını ve yorumları sunar. `presentation/blocked_page.dart` Gizlilik ve güvenlik içinden açılır. Onay ve sayfalama `presentation/discovery_widgets.dart` içinde.
+- [Yetkiler ve yayım](supabase-kurulum.md#3f-engellenenler) · [Flutter testleri](../app/test/features/discovery) · [Yerel sunucu testi](../tools/cloud/check_blocks.py) · [İki temada ekranlar](kanit/2026-12-30/engellenenler/README.md)
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera

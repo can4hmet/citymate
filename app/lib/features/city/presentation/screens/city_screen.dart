@@ -10,6 +10,7 @@ import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
+import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/presentation/widgets/account_button.dart';
 import 'package:citymate/features/city/application/selected_city_controller.dart';
 import 'package:citymate/features/city/data/city_mask.dart';
@@ -19,6 +20,8 @@ import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
+import 'package:citymate/features/discovery/application/discovery_controller.dart';
+import 'package:citymate/features/discovery/presentation/place_page.dart';
 import 'package:citymate/features/map/data/map_style.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
 import 'package:citymate/features/settings/application/location_controller.dart';
@@ -126,8 +129,10 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     MapPalette palette,
     Color voidColour,
     Map<String, dynamic> geometry,
+    List<PublishedPlace> places,
+    Color hospitalColor,
   ) {
-    final key = Object.hash(base.length, palette, voidColour);
+    final key = (base, palette, voidColour, geometry, places, hospitalColor);
     final cached = _style;
     if (cached != null && _styleKey == key) return cached;
     _styleKey = key;
@@ -136,6 +141,8 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
       palette: palette,
       cityGeometry: geometry,
       voidColour: voidColour,
+      hospitals: places,
+      hospitalColor: hospitalColor,
     );
   }
 
@@ -151,6 +158,34 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     onLeave: widget.onLeave,
   );
 
+  void _openPage(Widget page) {
+    if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+    unawaited(
+      Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page)),
+    );
+  }
+
+  void _openHospital(Map<String, dynamic> properties) {
+    // MapLibre hit testing is asynchronous. A new session or an intervening
+    // block can invalidate the tapped feature before the answer arrives.
+    if (!mounted || widget.province.slug != 'mersin') return;
+    final feed = ref.read(
+      cityPlacesProvider((city: widget.province.slug, query: '')),
+    );
+    if (feed.isLoading || feed.hasError || !feed.hasValue) return;
+    for (final place in feed.requireValue.items) {
+      if (place.id == properties['place_id']) {
+        _openPage(
+          PlacePage(
+            place: place,
+            sessionKey: ref.read(authControllerProvider).sessionKey,
+          ),
+        );
+        return;
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -160,6 +195,13 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     final geometry = ref.watch(
       detailedProvinceGeometryProvider(widget.province.slug),
     );
+    final slug = widget.province.slug;
+    final feed = slug == 'mersin'
+        ? ref.watch(cityPlacesProvider((city: slug, query: '')))
+        : null;
+    final places = feed != null && !feed.isLoading && !feed.hasError
+        ? feed.asData?.value.items ?? const <PublishedPlace>[]
+        : const <PublishedPlace>[];
     final outline = ref
         .watch(provinceOutlinesProvider)
         .value?[widget.province.slug];
@@ -212,6 +254,8 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                     palette,
                     colors.voidColor,
                     cityGeometry,
+                    places,
+                    colors.categories.hospital,
                   );
                   return LayoutBuilder(
                     builder: (context, constraints) {
@@ -227,6 +271,10 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                         MapSurfaceSpec(
                           showLocation: showLocation,
                           styleJson: style,
+                          tappableLayers: places.isEmpty
+                              ? const []
+                              : const [cityPlacesLayerId],
+                          onFeatureTap: places.isEmpty ? null : _openHospital,
                           initialCamera: CameraPosition(
                             target: centreOf(widget.province.bounds),
                             zoom: arrivalZoom,
@@ -263,6 +311,30 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
               ),
             ),
           ),
+          if (_ready && (places.isNotEmpty || (feed?.hasError ?? false)))
+            Positioned(
+              left: AppSpacing.space2,
+              right: AppSpacing.space2,
+              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.space3,
+              child: Center(
+                child: FilledButton.tonalIcon(
+                  icon: Icon(
+                    places.isEmpty
+                        ? AppIcons.refresh
+                        : AppIcons.categoryHospital,
+                  ),
+                  label: Text(
+                    places.isEmpty ? 'Hastaneleri yeniden yükle' : 'Hastaneler',
+                    textAlign: TextAlign.center,
+                  ),
+                  onPressed: places.isEmpty
+                      ? () => ref.invalidate(
+                          cityPlacesProvider((city: slug, query: '')),
+                        )
+                      : () => _openPage(HospitalListPage(city: slug)),
+                ),
+              ),
+            ),
           Positioned(
             top: 0,
             left: 0,

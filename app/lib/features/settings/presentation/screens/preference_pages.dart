@@ -5,6 +5,7 @@ import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
+import 'package:citymate/features/discovery/presentation/blocked_page.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
@@ -110,6 +111,10 @@ class PreferencePage extends ConsumerWidget {
               'İletişim adresini kopyalamak için dokun. Talebini e-postayla iletebilirsin.',
           children: [
             _location(context, 'Konum tercihleri'),
+            SettingsRow(
+              label: 'Engellenenler',
+              onTap: () => openSettingsPage(context, const BlockedPage()),
+            ),
             _document(context, LegalDocuments.privacy),
             _document(context, LegalDocuments.kvkk),
             _contact(context, 'Verilerimi talep et', 'destek@citymate.app'),
@@ -118,10 +123,6 @@ class PreferencePage extends ConsumerWidget {
         const SettingsGroup(
           title: 'Yakında',
           children: [
-            SettingsInfo(
-              'Engellenenler',
-              'Yorumlar açıldığında görmek istemediğin kullanıcı ve işletmeleri engelleyebileceksin.',
-            ),
             SettingsInfo(
               'Verilerimi indir',
               'Otomatik veri indirme hazırlanıyor. Verilerinin bir kopyasını destek@citymate.app adresinden isteyebilirsin.',

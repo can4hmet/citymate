@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Engellenenler
+
+[Önceki kayıt ve koyu tema](https://github.com/can4hmet/citymate/commit/c94b49a821d39784eb6ec478d7ef848ea11b587c) · [Sekiz ekran](kanit/2026-12-30/engellenenler/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3f-engellenenler)
+
+**Teslim** — Gizlilik ve güvenlik → Engellenenler hesabın engellerini listeler ve kaldırır. Engel, yayındaki işletme kartından veya yorumun üç nokta düğmesinden başlatılır. İşletme engeli aramayı, listeyi, harita işaretini ve o işletmenin yorumlarını etkiler. Yazar engeli aynı kişinin tüm işletmelerdeki yorumlarını gizler. Özel hesap bilgileri aramaya açılmadı. Arama ilk sayfanın ötesindeki kayıtları da bulur. Harita yüklenmiş sayfaları gösterir.
+
+**Denetim** — Yerel Supabase ve Flutter test yüzeyinde arama, iki engel, uygulamadan çıkış, yeni oturumda okuma, iki engeli kaldırma ve işletmeyi yeniden açma geçti. İlk denemede kapalı rotanın harita işaretinin güncellenmesi beklendi. Görünür liste ve haritaya dönerek sonuçlar ayrı ayrı doğrulandı. Bağımsız incelemede 23 Flutter testi ve iki hesaplı sunucu kontrolü geçti. İncelemede bulunan Türkçe arama ve diğer cihazda engellenmiş işletmenin açık kartı için hatalar önce testle üretildi. Düzeltmelerden sonra aramada Türkçe karakter ve fazla boşluk kontrolleri, kartta başarı, eskimiş kayıt ve bağlantı hatası senaryoları geçti.
+
+**Son kontrol** — Uygulama ağacı `583948001e270a9942184660888b7716f652490d`. Son düzeltmelerle tam pakette 792/792 Flutter testi geçti (çıkış 0). 11 harita stili testi geçti. Flutter analizi, değişen Dart dosyalarının biçim kontrolü ve bağımlılık kilidinin çevrimdışı doğrulaması temiz. Paket kilidi değişmedi.
+
+**Kayıtlar** — Yerel veritabanı denetimi ikinci adım, iptal edilmiş oturum, hesap yalıtımı, sayfalama, yayından çekme ve hesap silmeyi kapsıyor. Üç yeni tabloda RLS açık, şema denetimi temiz. Son ölçümde kullanıcı, oturum, ikinci doğrulayıcı, işletme, yorum ve engel sayıları ayrı ayrı sıfırdı.
+
+**Sınırlar** — Mersin hastaneleri için kaynaklara erişim sınırlı kaldı. Lisans ve koordinat doğrulanamadığından gerçek içerik eklenmedi. Testler geçici kayıtlarla yapıldı. Veri olmadan hastane düğmesi ve işaretler görünmez. Canlı Supabase’e göç uygulanmadı. Yayım öncesinde göç, doğrulanmış ilk yayın ve fiziksel telefonda MapLibre çizimi gerekiyor. APK derlenmedi. Geri dönüşte uygulamayı önceki sürüme al, kullanıcı engellerini koru.
+
+**Sıradaki iş** — [Verilerimi indir](teknik-plan.md#ayarlardaki-yakında-seçenekleri). Bekleyen 15 ayar var. Sunucuda yalnızca oturum sahibinin verilerini kapsayan dışa aktarımı hazırla. Başka bir hesabın özel bilgilerini, erişim anahtarlarını ve ikinci adım sırlarını dışarıda tut. İlk gerçek hastane yayımı [kaynak ve izin doğrulamasını](teknik-plan.md#engellenenler-için-ilk-gerçek-hedef) bekliyor.
+
 ## 30 Aralık 2026 · Daha aydınlık koyu tema
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/f79812a51da921eb1135850a14452b6ef7880256) · [Sekiz ekranın önceki ve yeni görünümü](kanit/2026-12-30/koyu-tema/README.md) · [Palet](urun-gereksinimleri.md#renk-paleti--koyu-tema-açık-temanın-tersi)

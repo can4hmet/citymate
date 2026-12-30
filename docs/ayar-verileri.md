@@ -1,6 +1,6 @@
 # CityMate ayarları nerede saklanıyor?
 
-30 Aralık 2026 · [İncelenen uygulama](https://github.com/can4hmet/citymate/tree/90d950ce9380605bfa1ef9acf6c7b4636f50589f/app) · [Çalışma durumu](calisma-durumu.md)
+30 Aralık 2026 · [Önceki uygulama sürümü](https://github.com/can4hmet/citymate/tree/90d950ce9380605bfa1ef9acf6c7b4636f50589f/app) · [Çalışma durumu](calisma-durumu.md)
 
 Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu denetimleri yerel Supabase yığınında, geçici hesaplarla yapıldı. Bu kayıt canlı projeye yeni göçlerin uygulandığı veya tüm dış sağlayıcıların hazır olduğu anlamına gelmez.
 
@@ -16,6 +16,7 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 | Oturum açık cihazlar | Supabase Auth oturumları. Uygulama yalnızca kendi oturumlarını listeler, diğer oturumları topluca kapatabilir. | [Oturumlar](kanit/2026-12-30/oturumlar/README.md) |
 | İki adımlı doğrulama | Ana ve varsa yedek doğrulayıcıyı Supabase Auth yönetir. Oturum ve ikinci adım durumu sunucuda da denetlenir. | [Yedekle giriş](kanit/2026-12-30/iki-adim/README.md) · [Yetki testi](../tools/cloud/check_second_factor.py) |
 | Haritada konumumu göster | PostgreSQL `citymate_private.map_preferences`. Hesap kimliği ve tek bir açık/kapalı değeri var. Kayıt yoksa kapalıdır. | [Yeni oturumda okuma ve kapatma](kanit/2026-12-30/konum/README.md) |
+| Engellenenler | PostgreSQL `citymate_private.account_blocks`. İşletme veya yazar engeli oturum kapandığında korunur. Hedef yazar, yayımlanmış yorumdan belirlenir. | [Yeni oturum ve engeli kaldırma](kanit/2026-12-30/engellenenler/README.md) · [Sunucu denetimi](../tools/cloud/check_blocks.py) |
 
 ## Telefona özgü ayarlar
 
@@ -37,6 +38,11 @@ veri okuma ve yazma istekleri reddedildi.
 
 Test hesapları silindikten sonra aynı yerel ortamda kullanıcı, oturum,
 ikinci doğrulayıcı ve konum tercihi kayıt sayıları ayrı ayrı sıfırdı.
+
+Engeller için iki ayrı hesapla liste ve arama görünürlüğü, başka hesabın
+engelini kaldıramama, yeni oturum, ikinci adım ve hesap silme denetlendi.
+Yayından çekilen yorumun yazar adı gizlendi. Testin sonunda yerel yayın,
+yorum ve engel sayıları sıfırdı.
 
 ## Yayım öncesi
 

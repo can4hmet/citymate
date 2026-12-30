@@ -310,6 +310,35 @@ Yerel testlerde `tools/cloud/check_local.py` ile hesap ayrımını, kalıcılı�
 silinmeyi, `tools/cloud/check_second_factor.py` ile ikinci adım kontrollerini
 doğrula. Yayımda eski istemciye dönmek gerekirse göç veriyi koruyarak kalabilir.
 
+## 3f. Engellenenler
+
+[Göç](../supabase/migrations/20261230142300_publications_and_blocks.sql)
+önceki oturum ve ikinci adım denetimlerini kullanır. Uygulama sürümünden
+önce onaylı hedefe uygulanmalı. Bu aşamada yalnız yerel yığında çalıştırıldı.
+`citymate_private` şemasını API’ye açma. `places`, `place_reviews` ve
+`account_blocks` tablolarında RLS açık ve doğrudan istemci erişimi kapalıdır.
+
+| İşlev | Erişim |
+| --- | --- |
+| `list_city_places`, `list_place_reviews` | Misafirler yayındaki içerikleri görür. Oturum açan hesap için engeller sunucuda uygulanır. Sıralama sabit, sayfa boyutu 20 kayıt. |
+| `list_own_blocks`, `remove_own_block` | Yalnızca çağıranın engellerine erişir. Yayından çekilmiş adlar gösterilmez. |
+| `block_place`, `block_review_author` | Sunucu işletmeyi veya yorumun yazarını çağırana görünür kayıttan belirler. Kullanıcı kendi yorumunu engelleyemez. |
+
+İlk gerçek yayından önce Mersin’deki hastanenin kaynağını, koordinatını,
+il sınırı içinde olduğunu ve lisansını kontrol et. `source_reference`,
+`source_updated_at`, `verified_at`, `coordinates_verified_at`,
+`publication_rights`, `published_at` ve `valid_until` alanlarını belgeye
+dayanarak doldur. Göç işletme veya yorum eklemez. Yayımlanmış kayıt
+yokken haritada kategori gösterilmez. Gerçek içerik için yayın ve veri
+kaynağı onayı ayrıca gerekir.
+
+İkinci adım testindeki gibi `pyotp==2.9.0` kurulu olmalı. Boş ve harici
+projeye bağlanmamış yerel yığında `/workspace/cm-local` dizininden
+`python3 ../citymate/tools/cloud/check_blocks.py` çalıştır.
+[Denetim](../tools/cloud/check_blocks.py) geçici hesapları ve içerikleri
+işlem sonunda kaldırır. Uygulamayı önceki sürüme döndürürken mevcut
+engelleri silme. [Ekranlar](kanit/2026-12-30/engellenenler/README.md).
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):
