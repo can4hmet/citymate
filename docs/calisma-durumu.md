@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Konum tercihleri
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/5fc8a5b7d694cd4dd58d893a3f7f1cc7cd9cea1c) · [Dört Flutter görüntüsü](kanit/2026-12-30/konum/README.md) · [Veritabanı ve yayım](supabase-kurulum.md#3e-konum-tercihleri)
+
+**Teslim** — Gizlilik ve güvenlik → Konum tercihleri ile Konum ve harita → Konum izni aynı sayfaya açılır. Hesap tercihi yerel Supabase’e, misafir tercihi telefona yazılır. MapLibre yalnız tercih açık, cihaz izni ve servisi uygun, harita görünür ve uygulama kilitsizken konum noktasını gösterir. Başlangıçta kapalıdır. Konum geçmişi, koordinat ve izin durumu sunucuda tutulmaz.
+
+**Denetim** — Flutter üzerinden geçici hesap açıldı, tercih kaydedildi, yeni oturumda okundu ve kapatıldı. Sunucu değeri ayrıca okundu. İki hesap, yetkisiz ve iptal edilmiş oturum, AAL1/AAL2 ve silme denetimleri bağımsız olarak tekrarlandı. Deneme verileri temizlendi. İncelemeden sonra Android yaklaşık konum izni, kayıt sırasında sayfadan çıkış ve misafir yazma hatası düzeltildi. Uygulama ağacı `396377d0527c9c08f46a6c870340c52abb2017e2`. Flutter analizi, biçim, Android ve iOS yapılandırma denetimleri ile MainActivity Kotlin derlemesi geçti. Son ağaçta 136/136 hedefli Flutter testi ve bağımsız 7/7 konum testi geçti.
+
+**Yayım** — Göç yalnızca yerel Supabase’e uygulandı. Telefonun izin yanıtları testte benzetildi. Android ve iPhone üzerinde yaklaşık ve hassas izinler, ayarlardan dönüş ve gerçek harita noktası sınanacak. Geri dönüş için istemci değişikliğini geri al, hesap tercihlerini koru. APK derlenmedi.
+
+**Sıradaki iş** — [Ayarlar sırasına](teknik-plan.md#ayarlardaki-yakında-seçenekleri) göre Engellenenler. Kullanıcı ve işletme engellerini hesapta sakla, erişimi sunucuda uygula ve engeli kaldırmayı sına. Bekleyen 16 satır var.
+
 ## 30 Aralık 2026 · Uygulama kilidi
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/734b8fda213a0ec3b9bb7529cbaccf1183da2dd0) · [Dört Flutter görüntüsü ve telefon denetimleri](kanit/2026-12-30/uygulama-kilidi/README.md)

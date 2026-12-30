@@ -21,6 +21,7 @@ import 'package:citymate/features/city/domain/province.dart';
 import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
 import 'package:citymate/features/map/data/map_style.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
+import 'package:citymate/features/settings/application/location_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -162,6 +163,9 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     final outline = ref
         .watch(provinceOutlinesProvider)
         .value?[widget.province.slug];
+    final showLocation =
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        ref.watch(mapLocationVisibleProvider);
     final still = context.reducedMotion || AmbientMotion.debugStill;
 
     return ColoredBox(
@@ -221,6 +225,7 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                       final surface = ref.watch(mapSurfaceBuilderProvider)(
                         context,
                         MapSurfaceSpec(
+                          showLocation: showLocation,
                           styleJson: style,
                           initialCamera: CameraPosition(
                             target: centreOf(widget.province.bounds),

@@ -178,7 +178,7 @@ void main() {
     }
     expect(requests, [
       Permission.notification.value,
-      Permission.location.value,
+      Permission.locationWhenInUse.value,
     ]);
   }
 

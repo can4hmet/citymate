@@ -11,6 +11,7 @@ import 'package:citymate/features/auth/application/second_factor_provider.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
 import 'package:citymate/features/settings/data/device_sessions_repository.dart';
 import 'package:citymate/features/settings/data/linked_accounts_repository.dart';
+import 'package:citymate/features/settings/data/location_repository.dart';
 import 'package:citymate/features/settings/data/phone_change_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -100,6 +101,13 @@ Future<void> bootstrap() async {
         deviceSessionsRepositoryProvider.overrideWith(
           (ref) => SupabaseDeviceSessionsRepository(
             Supabase.instance.client,
+            () => ref.read(authControllerProvider),
+          ),
+        ),
+        locationRepositoryProvider.overrideWith(
+          (ref) => SupabaseLocationRepository(
+            Supabase.instance.client,
+            prefs,
             () => ref.read(authControllerProvider),
           ),
         ),

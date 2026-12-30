@@ -5,6 +5,7 @@ import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/features/map/data/map_style.dart';
+import 'package:citymate/features/settings/application/location_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,9 +35,13 @@ class MapSurfaceSpec {
     this.tappableLayers = const <String>[],
     this.layerFilters = const <String, List<dynamic>>{},
     this.zoomEnabled = true,
+    this.showLocation = false,
     this.images = const <String, Uint8List>{},
     this.showAttribution = true,
   });
+
+  /// Display the on-device position without following or moving the camera.
+  final bool showLocation;
 
   /// A complete MapLibre style document, already painted in the theme's
   /// colours by [buildMapStyle].
@@ -272,6 +277,7 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
     final spec = widget.spec;
     return MapLibreMap(
       styleString: spec.styleJson,
+      myLocationEnabled: spec.showLocation,
       initialCameraPosition: spec.initialCamera,
       cameraTargetBounds: spec.cameraBounds == null
           ? CameraTargetBounds.unbounded
@@ -360,6 +366,9 @@ class _CityMapViewState extends ConsumerState<CityMapView> {
         widget.theme ?? MapTheme.defaultFor(Theme.of(context).brightness);
     final palette = theme.palette;
     final baseStyle = ref.watch(basemapSkeletonProvider);
+    final showLocation =
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        ref.watch(mapLocationVisibleProvider);
     final still = context.reducedMotion || AmbientMotion.debugStill;
 
     return ColoredBox(
@@ -375,6 +384,7 @@ class _CityMapViewState extends ConsumerState<CityMapView> {
             context,
             MapSurfaceSpec(
               styleJson: buildMapStyle(base, palette),
+              showLocation: showLocation,
               initialCamera: widget.initialCamera,
               cameraBounds: widget.cameraBounds,
               loadColour: palette.land,

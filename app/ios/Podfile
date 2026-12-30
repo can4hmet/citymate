@@ -57,7 +57,8 @@ post_install do |installer|
         '$(inherited)',
 
         # Requested by the app.
-        'PERMISSION_LOCATION=1',
+        'PERMISSION_LOCATION=0',
+        'PERMISSION_LOCATION_WHENINUSE=1',
         'PERMISSION_NOTIFICATIONS=1',
 
         # Not requested — excluded so the binary does not reference the APIs.

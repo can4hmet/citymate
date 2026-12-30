@@ -294,6 +294,22 @@ Test ortamında `pyotp==2.9.0` kurulu olmalı. Boş yerel yığında,
 sınırlarını, yedek cihazla girişi ve kaldırmayı sınar. Karekod veya kodları
 günlüklere ekleme.
 
+## 3e. Konum tercihleri
+
+[Konum tercihi göçü](../supabase/migrations/20261230134800_location_preference.sql)
+önceki oturum ve iki adımlı doğrulama göçlerinden sonra uygulanır. Üretim
+için ayrıca onay gerekir. Özel şemayı API’ye açma.
+
+`get_map_location_enabled()` kayıt yokken kapalı döner.
+`set_map_location_enabled(p_enabled boolean)` çağıranın tek tercihini yazar.
+İki işlev de çağıranın yetkisiyle çalışır. RLS etkin oturum, güncel belge
+kabulü, varsa ikinci adım ve kullanıcı kimliğini zorunlu tutar. Hesap silinince
+kayıt da silinir. Bu tabloda yalnızca hesap kimliği ve açık/kapalı bilgisi var.
+
+Yerel testlerde `tools/cloud/check_local.py` ile hesap ayrımını, kalıcılığı ve
+silinmeyi, `tools/cloud/check_second_factor.py` ile ikinci adım kontrollerini
+doğrula. Yayımda eski istemciye dönmek gerekirse göç veriyi koruyarak kalabilir.
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):
@@ -329,6 +345,7 @@ Hiçbiri uygulama kodunda değişiklik gerektirmez.
 | Hesabım → Şifre değiştir | ✅ | ⏳ mevcut şifre zorunluluğu | Hatalı şifreyle değişiklik reddedilmeli |
 | Hesabım → Oturum açık cihazlar | ✅ | ⏳ [göç](#3c-oturum-açık-cihazlar) | İki ayrı cihaz ve diğer oturumlardan çıkış |
 | İki adımlı doğrulama | ✅ | ⏳ [göç, Auth ve işlev](#3d-iki-adımlı-doğrulama) | Ana ve yedek doğrulayıcı, yeni giriş ve kurtarma |
+| Konum tercihleri | ✅ | ⏳ [göç](#3e-konum-tercihleri) | Aynı hesapla iki telefonda tercih, ayrı izin ve MapLibre noktası |
 | Hesabım → Telefon | ✅ | ⏳ [işlev ve sağlayıcı](../supabase/README.md#telefon-ekleme-ve-değiştirme) | İlk eklemede bir, değişiklikte iki SMS |
 | Telefon + SMS kodu | ✅ | ❌ sağlayıcı | Sağlayıcı bağlanınca |
 | Google | ✅ | ✅ | **Çalışıyor** — aynı e-postalı hesaba bağlanıyor |

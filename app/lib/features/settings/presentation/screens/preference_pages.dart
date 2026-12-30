@@ -8,6 +8,7 @@ import 'package:citymate/features/auth/presentation/widgets/marketing_consent_ro
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
+import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -108,6 +109,7 @@ class PreferencePage extends ConsumerWidget {
           footnote:
               'İletişim adresini kopyalamak için dokun. Talebini e-postayla iletebilirsin.',
           children: [
+            _location(context, 'Konum tercihleri'),
             _document(context, LegalDocuments.privacy),
             _document(context, LegalDocuments.kvkk),
             _contact(context, 'Verilerimi talep et', 'destek@citymate.app'),
@@ -116,10 +118,6 @@ class PreferencePage extends ConsumerWidget {
         const SettingsGroup(
           title: 'Yakında',
           children: [
-            SettingsInfo(
-              'Konum tercihleri',
-              'Yakındaki yerleri gösterme özelliğiyle birlikte konum izinlerini ve geçmişini burada yönetebileceksin.',
-            ),
             SettingsInfo(
               'Engellenenler',
               'Yorumlar açıldığında görmek istemediğin kullanıcı ve işletmeleri engelleyebileceksin.',
@@ -182,11 +180,7 @@ class PreferencePage extends ConsumerWidget {
               label: 'Şehir seçimi',
               onTap: () => context.go(AppRoutes.citySelect),
             ),
-            const SettingsInfo(
-              'Konum izni',
-              'Konum iznini telefonunun ayarlarından değiştirebilirsin. İzin vermeden de şehir seçip haritayı inceleyebilirsin.',
-              value: 'Cihaz ayarları',
-            ),
+            _location(context, 'Konum izni'),
           ],
         ),
         const SettingsGroup(
@@ -320,6 +314,14 @@ class PreferencePage extends ConsumerWidget {
           ],
         ),
       ],
+    },
+  );
+
+  Widget _location(BuildContext context, String label) => SettingsRow(
+    label: label,
+    onTap: () async {
+      if (ModalRoute.isCurrentOf(context) != true) return;
+      await openSettingsPage(context, const LocationPreferencesPage());
     },
   );
 

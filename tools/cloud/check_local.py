@@ -16,6 +16,8 @@ LEGAL = Path(__file__).resolve().parents[2] / "app/lib/features/legal/data/legal
 VERSION = re.search(r"String currentVersion = '([^']+)'", LEGAL.read_text()).group(1)
 STATUS = "/rest/v1/rpc/registration_consent_status"
 ACCEPT = "/rest/v1/rpc/accept_registration_consents"
+GET_LOCATION = "/rest/v1/rpc/get_map_location_enabled"
+SET_LOCATION = "/rest/v1/rpc/set_map_location_enabled"
 AVATAR_LENGTH = 168 * 168 * 4  # Base64 characters for 3 RGB bytes per pixel.
 
 
@@ -125,6 +127,9 @@ def check_registration(owner, other):
     version = {"p_version": VERSION}
     args = {**version, "p_accepted": True, "p_expected_user_id": uid}
     denied = "42501"
+    for session in (None, token):  # guest and unregistered member
+        request(GET_LOCATION, {}, session, reject=denied)
+        request(SET_LOCATION, {"p_enabled": True}, session, reject=denied)
     request(STATUS, version, reject=denied)
     request(ACCEPT, args, reject=denied)
     for _, session in (owner, other):
@@ -162,6 +167,18 @@ def check_registration(owner, other):
     check_rows(*other)
 
 
+def check_map_preferences(owner, other):
+    token = owner[1]
+    require(request(GET_LOCATION, {}, token) is False, "Location must default to off")
+    request(SET_LOCATION, {"p_enabled": None}, token, reject="22023")
+    for enabled in (True, False, True):
+        require(request(SET_LOCATION, {"p_enabled": enabled}, token) is enabled
+                and request(GET_LOCATION, {}, token) is enabled, "Location preference mismatch")
+    require(request(GET_LOCATION, {}, other[1]) is False, "Foreign location preference visible")
+    require(request(SET_LOCATION, {"p_enabled": False}, other[1]) is False
+            and request(GET_LOCATION, {}, token) is True, "Foreign preference affected owner")
+
+
 def check_device_sessions(owner, other, login):
     """Only this account's sessions are listed. Auth keeps this session on sign-out."""
     path = "/rest/v1/rpc/list_own_sessions"
@@ -174,6 +191,8 @@ def check_device_sessions(owner, other, login):
             and first[0]["platform"] is None, "Unexpected session metadata")
     second = request("/auth/v1/token?grant_type=password", login,
                      user_agent="CityMate/Android")
+    require(request(GET_LOCATION, {}, second["access_token"]) is True,
+            "Location preference lost after sign-in")
     rows = request(path, {}, token)
     require(len(rows) == 2 and rows[0]["is_current"] and not rows[1]["is_current"]
             and rows[1]["platform"] == "android", "Incorrect device list")
@@ -182,6 +201,8 @@ def check_device_sessions(owner, other, login):
             "Current device must be relative to the requesting session")
     require(len(request(path, {}, other[1])) == 1, "Another account's sessions were mixed in")
     request("/auth/v1/logout?scope=others", {}, token)
+    request(GET_LOCATION, {}, second["access_token"], reject="42501")
+    request(SET_LOCATION, {"p_enabled": False}, second["access_token"], reject="42501")
     require(request(path, {}, token) == first, "Sign-out did not keep the current session")
     require(len(request(path, {}, other[1])) == 1, "Sign-out affected another account")
     request("/auth/v1/token?grant_type=refresh_token",
@@ -437,6 +458,7 @@ if __name__ == "__main__":
         require(counts() == (2, 2, 2, 2), "Signup fabricated consent")
         check_registration(*accounts)
         require(counts() == (2, 2, 2, 9), "Unexpected totals after registration")
+        check_map_preferences(*accounts)
         check_device_sessions(*accounts, login)
         check_profiles(*accounts, login)
         check_email_change(accounts[0], login, new_first=False)
@@ -447,7 +469,9 @@ if __name__ == "__main__":
         for _, token in accounts:
             request("/rest/v1/rpc/delete_own_account", {}, token)
     require(counts() == (0, 0, 0, 0), "Unexpected totals after account deletion")
+    require(read_row("select count(*) as total from citymate_private.map_preferences")["total"] == 0,
+            "Map preferences survived deletion")
     print("Local OK: current-password validation, recovery, 2 profile registrations, Mailpit confirmations, login, explicit consent, "
-          "concurrent submissions, device sessions and remote sign-out, profile name and photo edits, re-login, permissions, "
+          "concurrent submissions, map preferences, device sessions and remote sign-out, profile name and photo edits, re-login, permissions, "
           "two email OTPs in both orders, wrong inbox and replay rejected, history, row isolation, "
           "deletion (0/0/0/0).")

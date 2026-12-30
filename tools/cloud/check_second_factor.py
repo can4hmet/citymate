@@ -28,6 +28,7 @@ def verify(token, factor, *, wrong=False):
 
 
 def allowed(token):
+    db.require(db.request(db.GET_LOCATION, {}, token) is True, "Location preference unavailable")
     db.require(len(db.request("/rest/v1/profiles?select=id", token=token)) == 1, "Profile hidden")
     db.require(db.request(db.STATUS, {"p_version": db.VERSION}, token) == "accepted",
                "Consent unavailable after verification")
@@ -36,6 +37,8 @@ def allowed(token):
 
 
 def blocked(token):
+    db.request(db.GET_LOCATION, {}, token, reject="42501")
+    db.request(db.SET_LOCATION, {"p_enabled": False}, token, reject="42501")
     for table in ("profiles", "user_consents"):
         db.require(db.request("/rest/v1/" + table + "?select=id", token=token) == [],
                    "Data visible before second factor")
@@ -49,6 +52,8 @@ def check():
     try:
         db.request(db.ACCEPT, {"p_version": db.VERSION, "p_accepted": True,
                              "p_expected_user_id": uid}, token)
+        db.require(db.request(db.SET_LOCATION, {"p_enabled": True}, token) is True,
+                   "Could not enable location")
         allowed(token)
         primary = enroll(token, "CityMate")
         allowed(token)
@@ -56,6 +61,8 @@ def check():
         token = verify(token, primary)["access_token"]
         blocked(previous)
         allowed(token)
+        db.require(db.request(db.SET_LOCATION, {"p_enabled": True}, token) is True,
+                   "AAL2 location preference update failed")
         backup = enroll(token, "CityMate Backup")
         token = verify(token, backup)["access_token"]
         allowed(token)

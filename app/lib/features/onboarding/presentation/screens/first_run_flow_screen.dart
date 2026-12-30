@@ -303,7 +303,8 @@ class _FirstRunFlowScreenState extends ConsumerState<FirstRunFlowScreen> {
                         ],
                         allowLabel: 'Konuma izin verin',
                         preview: const LocationPreview(),
-                        onAllow: () => _requestPermission(Permission.location),
+                        onAllow: () =>
+                            _requestPermission(Permission.locationWhenInUse),
                       ),
                       const PremiumOffer(),
                       const _ChoicePage(),

@@ -190,6 +190,14 @@ sırasını yönetir. `bootstrap.dart` üzerinden bağlanan `app_lock_service.da
 sistem doğrulamasını çağırır. Güvenli depoda cihazın kilit tercihi tutulur.
 [İki temada görünüm ve cihaz denetimleri](kanit/2026-12-30/uygulama-kilidi/README.md)
 
+Konum tercihleri `presentation/screens/location_preferences.dart` üzerinden
+iki ayar satırından açılır. `data/location_repository.dart` misafiri yerel
+tercihe, hesabı iki RPC’ye bağlar. `application/location_controller.dart`
+cihaz iznini, servis durumunu ve yaşam döngüsünü denetler. `city_screen.dart`
+ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
+üzerinden MapLibre noktasını açar. [Ekranlar](kanit/2026-12-30/konum/README.md)
+· [Veritabanı ve testler](supabase-kurulum.md#3e-konum-tercihleri)
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera
