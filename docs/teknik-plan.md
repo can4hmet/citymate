@@ -140,24 +140,27 @@ güncelleme yöntemi ve yeniden dağıtım hakkı henüz doğrulanmadı.
 
 ### Veri ve depolama
 
-**Sıradaki bağımsız iş** — [Çevrimdışı şehirler](urun-gereksinimleri.md#9-çevrimdışı-kullanım)
-için Mersin'de indirilebilir içeriğin kapsamını ve boyutunu doğrula.
-[Harita lisanslarını](veri-kaynaklari.md#neden-openfreemap) ve Premium
-yetkisini gözet. Belediye verisini izin gelmeden ekleme.
+**Çevrimdışı şehirler** — [Mersin harita kapsamı ve ölçüm aracı](cevrimdisi-harita.md)
+hazır. 81 ilin sınırı ve uydu görüntüsü zaten uygulamada. Mersin'de
+6–12 düzeylerinde il çizgisiyle kesişen 463 karo var. Mevcut bölge
+indirmesi dikdörtgen kullandığından 871 karo ve 103 ek kaynak bekleniyor.
+6–14 aralığı için karşılaştırma 6.056 ve 12.970 karo.
 
-- 81 ilin sınır dosyası ve uydu görüntüsü uygulamaya gömülü. Mersin için
-  sırasıyla 86.288 ve 717.163 bayt. Bu dosyaları yeni indirme boyutuna
-  tekrar ekleme. Sokaklar ve yer adları için ağ gerekiyor.
-- Web Mercator XYZ düzeyleri 6–12 arasında il çevre dikdörtgeni 871 karoyu,
-  il geometrisi 463 karoyu kapsıyor. 6–14 aralığında bu sayılar 12.970 ve
-  6.056 oluyor. Sayımda iki uç da dahil. İl geometrisi için [Mersin sınırıyla](../app/assets/geo/cities/mersin.geojson)
-  kesişen karolar sayıldı. İndirme yapılmadı. Boyut hesabı için sunucuda
-  gerçekten sunulacak karoların, yazı tiplerinin ve simgelerin boyutları gerekli.
-- MapLibre GL 0.27.0'ın Android ve iOS kaynaklarında bölge indirme,
-  duraklatma, sürdürme, durum okuma ve silme desteği var. Gerçek cihazlarda
-  kesinti, yeniden açılış, güncelleme ve silmeyi sına. Geçici harita
-  önbelleğini temizlerken indirilen bölgeleri koru. Kısmi içeriği tüm şehir
-  çevrimdışı kullanıma hazırmış gibi gösterme.
+- Yeniden dağıtıma uygun gerçek bir arşiv temin edildiğinde önce
+  [kaynak kaydını](veri-kaynaklari.md#mersin-çevrimdışı-harita-kapsamı) tamamla.
+  Yerel ölçümle gerçek aktarımı ve kurulum boyutunu karşılaştır. Genel
+  karo sunucusundan toplu indirme yapma. Belediye verisini izin gelmeden ekleme.
+- [Ürün kapsamı](urun-gereksinimleri.md#9-çevrimdışı-kullanım) uyarınca
+  açık şehir ve sunucuda doğrulanmış Premium erişimiyle şehir kartından
+  indirme, ayarlardan yönetim sağla. Eksik içeriği hazır gösterme. Fiziksel
+  Android ve iOS üzerinde bağlantı kesintisini, yeniden açmayı, yakınlaştırma
+  sınırlarını, duraklatmayı, sürdürmeyi, güncellemeyi ve silmeyi doğrula.
+
+**Sıradaki bağımsız iş** — Veri ve depolama → Önbelleği temizle.
+MapLibre GL 0.27.0'ın geçici harita önbelleği için sunduğu
+`clearAmbientCache` çağrısını doğrula. İndirilen bölgeleri, oturumu ve
+tercihleri koru. İşlemin kapsamını kullanıcıya açıkça göster.
+Başarı, hata, iptal ve çift dokunmayı sına.
 
 ## İş sırası
 

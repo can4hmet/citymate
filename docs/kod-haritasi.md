@@ -385,6 +385,11 @@ canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'
   bazında karşılaştırır. `mersin.py` uygulamanın il sınırını kullanır ve durakların
   güzergâh üzerinde doğru yönde eşleşmesini sınar. Araç veri yüklemez.
   Python 3.11+ ve Shapely ile `python3 -m unittest discover -s tools/transit` çalıştır.
+- [Mersin çevrimdışı harita denetimi](cevrimdisi-harita.md) için
+  [check_offline_map.py](../tools/map/check_offline_map.py) yerel kapsamı
+  raporlar. [offline_coverage.py](../tools/map/offline_coverage.py) il ve
+  dikdörtgen için XYZ kümelerini hesaplar. [offline_region.py](../tools/map/offline_region.py)
+  tek bölgeli MapLibre kopyasını salt okunur denetler ve ölçer.
 - `tools/map/pin_basemap_style.py`: dış stil iskeletini sabitler, renk
   rollerini ayırır ve etiketleri düzenler.
 - `tools/icons/process_logo.py`: gerçek logodan marka varlıkları/native ikonlar.

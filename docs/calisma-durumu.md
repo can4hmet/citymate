@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Mersin çevrimdışı harita kapsamı
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/b91d9937a9dc5de799fede05e40033562b403029) · [Kapsam ve ölçüm](cevrimdisi-harita.md) · [Kaynaklar](veri-kaynaklari.md#mersin-çevrimdışı-harita-kapsamı)
+
+**Tamamlanan iş** — Mersin'in gerçek il sınırından ve sabit stilinden çevrimdışı harita gereksinimlerini çıkaran yerel denetleyici eklendi. MapLibre bölgesi 6–12 düzeylerinde 871 karo, 97 yazı aralığı, 4 simge dosyası, stil ve TileJSON ile toplam 974 kaynak bekliyor. Uygulamayla gelen 803.451 bayt yeniden sayılmıyor. Araç yalnızca Mersin'e ayrılmış bir kopyada aktarım ve dosya boyutlarını ayrı ölçüyor. Genel önbelleği, eksik bölgeyi ve bozuk kaynakları reddediyor.
+
+**Kanıt** — Python 3.12.14 ile `tools/map` ağacı `c471358ee03c5134be7bf238bbc067cba4cd3e78` üzerinde 29/29 test geçti. 81 ilin geometrisi denetlendi. Bağımsız incelemede karo sayıları ve baytlar eşleşti. Eksik glif ölçüleri ve değişmiş stil bağlantıları için bulunan iki hata giderildi ve tekrar sınandı. MapLibre Native v6 şemasında sentetik kayıtlarla ayrı bir salt okunur deneme yapıldı. İki yerel Noto Sans aralığındaki 445 glif ve Türkçe harfler doğrulandı. Deneme arşivi depoya eklenmedi.
+
+**Sınırlar** — OpenFreeMap ağ erişimi onaylanmadı. Ayarlar değişmedi. Dağıtıma uygun gerçek Mersin arşivi bulunmadığından indirme boyutu bilinmiyor. Belediye ulaşım verisi kullanılmadı. Çevrimdışı şehirler etkinleştirilmedi. Altı “Yakında” satırı duruyor. Flutter ve Supabase değişmedi. Mobil cihaz, gerçek aktarım ve çevrimdışı çizim sınanmadı. APK derlenmedi.
+
+**Sıradaki bağımsız iş** — [Veri ve depolama → Önbelleği temizle](teknik-plan.md#veri-ve-depolama). İndirilmiş bölgeler, oturum ve tercihler korunacak.
+
 ## 30 Aralık 2026 · Mesafe birimi ve harita ölçeği
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/a32ea34b3a2571d18bd67f08e73578495e4ab5c6) · [7 ekran görüntüsü](kanit/2026-12-30/mesafe-birimi/README.md) · [Cihaz tercihleri](ayar-verileri.md#telefona-özgü-ayarlar)

@@ -1,0 +1,5 @@
+# Python 3.11+ for the local map checks. No native mobile SDK required.
+mapbox-vector-tile==2.3.0
+protobuf>=6.31.1,<7
+Pillow>=12,<14
+shapely>=2,<3

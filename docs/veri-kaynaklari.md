@@ -119,6 +119,27 @@ haritanın üzerindeki atıf düğmesi bu yüzden kapatılmaz
 
 > Harita verisi: © OpenStreetMap katkıcıları — ODbL. Karolar: OpenFreeMap.
 
+### Mersin çevrimdışı harita kapsamı
+
+30 Aralık 2026'da [il sınırı](../app/assets/geo/cities/mersin.geojson) ve
+[sabit stil](../app/assets/map/openfreemap_base.json) yerelde incelendi.
+[XYZ hesabı](../tools/map/offline_coverage.py) 6–12 düzeylerinde il sınırıyla
+kesişen 463 karo, çevre dikdörtgeninde 871 karo buldu. Kenara temas eden
+karolar dahil. Bunlar geometrik gereksinimler. Sunucuda gerçekten hangi
+karoların bulunduğu ve bunların kaç bayt tuttuğu yerel arşivle doğrulanmalı.
+Uygulamada bulunan sınır ve uydu dosyaları tekrar indirme boyutuna eklenmez.
+Belediyenin toplu taşıma verisi bu çalışmanın dışında tutuldu.
+
+Bu incelemede dışarıdan karo indirilmedi. Genel hizmette harita gösterebilmek
+toplu indirme veya yeniden dağıtım izni sağlamaz. [MapLibre bölge kopyası](cevrimdisi-harita.md)
+dağıtılmadan önce kaynağın sürümünü, ticari saklama ve dağıtım
+koşullarını kaydet. OpenStreetMap kaynaklı vektör verisini CityMate işletme
+kayıtlarından ayrı tut. Görünür atfı çevrimdışıyken de göster. [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+kapsamında türetilmiş veritabanını aynı lisansla paylaşma ve erişime açma
+yükümlülüklerini değerlendir. `Noto Sans Regular` glifleri ile `ofm_f384`
+simge setinin dağıtım haklarını ve gerekli lisans bildirimlerini ayrıca
+doğrula. Stilin MIT lisansı bu dosyaların haklarını tek başına belirlemez.
+
 ### Stil iskeleti nasıl üretiliyor
 
 ```
