@@ -46,6 +46,8 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 
+	<key>NSFaceIDUsageDescription</key>
+	<string>CityMate uygulama kilidini açmak ve yönetmek için Face ID kullanır.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Profil fotoğrafın için galeriden seçtiğin görselin küçük bir kopyasını kullanıyoruz.</string>
 

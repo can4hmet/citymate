@@ -1,3 +1,4 @@
+import 'package:citymate/core/auth/app_lock_gate.dart';
 import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
@@ -41,13 +42,15 @@ class CityMateApp extends ConsumerWidget {
       // Translucent, so the tap still reaches whatever is underneath: a
       // button deeper in the tree wins the arena and this never steals a
       // press. It only ever fires for a tap nothing else wanted.
-      builder: (context, child) => GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTap: () {
-          final focus = FocusManager.instance.primaryFocus;
-          if (focus != null && focus.hasFocus) focus.unfocus();
-        },
-        child: child,
+      builder: (context, child) => AppLockGate(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () {
+            final focus = FocusManager.instance.primaryFocus;
+            if (focus != null && focus.hasFocus) focus.unfocus();
+          },
+          child: child,
+        ),
       ),
     );
   }

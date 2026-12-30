@@ -44,7 +44,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | Sıra | Sayfa | İşler |
 | --- | --- | --- |
 | 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. [Bağlı hesaplar](kanit/2026-12-30/bagli-hesaplar/README.md) için gerçek sağlayıcı denemesi bekliyor. [Oturum listesi ve diğer cihazlardan çıkış](kanit/2026-12-30/oturumlar/README.md) yerelde doğrulandı. |
-| 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. Sırada uygulama kilidi, konum tercihleri, engellenenler, verilerimi indir |
+| 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. Sırada konum tercihleri, engellenenler, verilerimi indir |
 | 3 | Bildirimler | Bildirim türleri, sessiz saatler |
 | 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |
 | 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |

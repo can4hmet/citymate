@@ -9,6 +9,7 @@ import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
+import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
@@ -100,7 +101,7 @@ class PreferencePage extends ConsumerWidget {
       Preference.privacy => [
         const SettingsGroup(
           title: 'Hesap güvenliği',
-          children: [SecondFactorRow()],
+          children: [SecondFactorRow(), AppLockRow()],
         ),
         SettingsGroup(
           title: 'Kişisel veriler',
@@ -115,10 +116,6 @@ class PreferencePage extends ConsumerWidget {
         const SettingsGroup(
           title: 'Yakında',
           children: [
-            SettingsInfo(
-              'Uygulama kilidi',
-              'Cihaz kilidi desteği eklendiğinde CityMate’i biyometrik doğrulama veya PIN ile açabileceksin.',
-            ),
             SettingsInfo(
               'Konum tercihleri',
               'Yakındaki yerleri gösterme özelliğiyle birlikte konum izinlerini ve geçmişini burada yönetebileceksin.',

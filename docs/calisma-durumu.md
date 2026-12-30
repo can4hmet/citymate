@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Uygulama kilidi
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/734b8fda213a0ec3b9bb7529cbaccf1183da2dd0) · [Dört Flutter görüntüsü ve telefon denetimleri](kanit/2026-12-30/uygulama-kilidi/README.md)
+
+**Teslim** — Gizlilik ve güvenlik → Hesap güvenliği altında tek anahtar var. Açma ve kapama cihaz doğrulaması ister. Soğuk açılışta, uygulama odağı kaybolduğunda ve güvenli depo okunamadığında tüm rotalar kapanır. Başarılı doğrulama aynı sayfaya döner. Cihazın kilit tercihi Android güvenli deposunda veya iOS Anahtar Zinciri’nde saklanır. Sunucuya PIN, biyometrik bilgi veya cihaz kilidi ayarı gitmez.
+
+**Denetim** — Uygulama ağacı `69f50bc0d901a264683760c9e5b73fda81bfceab`. Flutter analizi ve biçim denetimi temiz. 11 mantık ve 6 ekran testi dahil 744/744 Flutter testi geçti. Bağımsız incelemede açılışla birlikte 21 Flutter ve 2 platform yapılandırma testi geçti. Kilitliyken geri hareketi, erişilebilirlik, odak, uygulama değişimi, gecikmiş yanıtlar ve hatalı kayıt sınandı.
+
+**Yayım** — Platform doğrulaması testlerde benzetildi. Android ve iPhone üzerinde gerçek biyometri, PIN, arka plan önizlemesi ve özellikle Android 7–9’da PIN penceresinin ayrı etkinlik açtığı durumlar bekliyor. Geri dönüş için bu değişikliği geri al. Sunucu şeması değişmedi. APK derlenmedi.
+
+**Sıradaki iş** — [Ayarlar sırasına](teknik-plan.md#ayarlardaki-yakında-seçenekleri) göre Konum tercihleri. Haritada gösterim tercihini kaydet, cihaz iznini ayrıca denetle. Bekleyen 17 satır var.
+
 ## 30 Aralık 2026 · İki adımlı doğrulama ve yedek cihaz
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/f278a2d0cde86d41355929a3fbee88fb4fbcffcf) · [Sekiz Flutter görüntüsü](kanit/2026-12-30/iki-adim/README.md) · [Yayım ve sunucu denetimi](supabase-kurulum.md#3d-iki-adımlı-doğrulama)

@@ -184,6 +184,12 @@ ve onay akışlarından önce çalışır. Telefon, e-posta ve TOTP kodları ayn
 [Flutter görüntüleri](kanit/2026-12-30/iki-adim/README.md) ·
 [Sunucu ve kurtarma denetimi](supabase-kurulum.md#3d-iki-adımlı-doğrulama)
 
+Uygulama kilidinde `core/auth/app_lock_gate.dart` tüm yönlendiriciyi örter.
+`app_lock_controller.dart` ilk okuma, uygulama yaşam döngüsü ve doğrulama
+sırasını yönetir. `bootstrap.dart` üzerinden bağlanan `app_lock_service.dart`
+sistem doğrulamasını çağırır. Güvenli depoda cihazın kilit tercihi tutulur.
+[İki temada görünüm ve cihaz denetimleri](kanit/2026-12-30/uygulama-kilidi/README.md)
+
 ## Şehir seçimi — features/city
 
 `CityCanvasScreen`, Flutter `ProvinceCanvas` çizimi, jestler ve kamera

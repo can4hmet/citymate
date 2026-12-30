@@ -1,5 +1,7 @@
 import 'package:app_links/app_links.dart';
 import 'package:citymate/app.dart';
+import 'package:citymate/core/auth/app_lock_controller.dart';
+import 'package:citymate/core/auth/app_lock_service.dart';
 import 'package:citymate/core/auth/secure_session_storage.dart';
 import 'package:citymate/core/auth/session_persistence.dart';
 import 'package:citymate/core/config/env_config.dart';
@@ -87,6 +89,7 @@ Future<void> bootstrap() async {
   runApp(
     ProviderScope(
       overrides: [
+        appLockServiceProvider.overrideWithValue(PlatformAppLockService()),
         sharedPreferencesProvider.overrideWithValue(prefs),
         authRepositoryProvider.overrideWithValue(authRepository),
         secondFactorProvider.overrideWith(
