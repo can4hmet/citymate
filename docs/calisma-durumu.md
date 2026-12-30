@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Mersin toplu taşıma verisi
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/6ffec7370e16b19449aec6eb5268374a0bdfaf70) · [Kaynak incelemesi](veri-kaynaklari.md#mersin-belediye-otobüsleri--30-aralık-2026) · [Teknik kontrolü çalıştırma](../tools/transit/README.md)
+
+**Karar** — Toplu taşıma ayarı kapalı kaldı. Mersin'in resmî ulaşım portalına erişildi. İncelenen sayfalarda güncel bir GTFS paketi, tarife geçerlilik aralığı veya ticari kullanımı ve yeniden dağıtımı kapsayan izin doğrulanamadı. Belediye verisi uygulamaya ya da Supabase'e yüklenmedi. Dört kategoride yedi “Yakında” satırı kaldı.
+
+**Gerçek kaynak** — Hat seçicisinde 130 hat numarası ve 257 hat-yön çifti görüldü. Yalnızca 10M'nin gidiş ve dönüşü örneklendi. İki yöndeki 81 ve 83 durak kaydı, kaynak sırasıyla kendi güzergâhlarına 100 m içinde eşleşti. İki çizgi de ters yönde reddedildi. Bu kontrol sahadaki durak yerini, seferlerin güncelliğini veya diğer hatları doğrulamıyor.
+
+**Yerel araç** — `tools/transit` sabit saatli otobüsler için yerel GTFS arşivini denetler. Hatalı kaydın dosya ve satırını, seçilen hizmet gününün etkin seferlerini ve gece yarısını aşan kalkışları raporlar. Uygulamayla aynı Mersin sınırını kullanır. Rapor, veriyi içe aktarma veya yayın izni vermez.
+
+**Kontroller** — Test edilen `tools/transit` ağacı `f766e094b01b8fb5ce71195f095cdedf811121fe`. Python 3.12.14 ve Shapely 2.2.0 ile derleme kontrolü, 17/17 ulaşım testi ve 1/1 coğrafya testi geçti (çıkış 0). Ayrı geçici ZIP denemesinde 100 hat, 200 güzergâh, 4.000 durak, 6.400 sefer ve 256.000 durak zamanı satırı üretildi. İki hizmet gününde beklenen 6.000 ve 400 sefer, ilk ve son kalkışlar ile dosya özeti doğrulandı. Tolerans hesabı 3.000 ayrı doğru parçasında GEOS mesafe kontrolüyle aynı sonucu verdi. Flutter, cihaz ve veritabanı testleri bu araç değişikliğinde çalıştırılmadı. APK derlenmedi.
+
+**Bağımsız inceleme** — Engelleyici bulgu yok. Katalog ve 10M gözlemleri tekrar doğrulandı. Ayrıca 400 geometri örneği, 8 hizmet günü ve 13 eksik veya bozuk veri denemesi kontrol edildi.
+
+**Sıradaki iş** — [Kullanım ve güncelleme koşullarını](mersin-ulasim-veri-talebi.md) belediyeden veya yayımladığı lisanslı kaynaktan doğrula. Yazışma taslağı gönderilmedi. [Teknik plandaki](teknik-plan.md#konum-ve-harita) harita entegrasyonu ve tercih kaydı bu doğrulamayı bekliyor.
+
 ## 30 Aralık 2026 · Yazı boyutu
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/1413c149c42d382ff972a8a510f368af6cd5f02b) · [12 ekran görüntüsü](kanit/2026-12-30/yazi-boyutu/README.md) · [Cihaz tercihleri](ayar-verileri.md#telefona-özgü-ayarlar)

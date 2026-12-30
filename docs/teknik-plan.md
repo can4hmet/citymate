@@ -49,7 +49,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) hesap ve sunucu kararıyla çalışıyor. Fiziksel telefon kontrolü bekliyor. |
 | 4 | Abonelik ve ödeme | [CityMate Premium erişimi](kanit/2026-12-30/premium/README.md) yerel hesaplarda doğrulandı. [Satın alımları geri yükleme](kanit/2026-12-30/geri-yukleme/README.md) yerelde test edildi. Gerçek mağaza yapılandırması ve cihaz doğrulaması bekliyor. |
 | 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. [Sokak ve Uydu](kanit/2026-12-30/uydu/README.md) yerelde doğrulandı. [Yazı boyutu](kanit/2026-12-30/yazi-boyutu/README.md) etkin. Bu kategoride bekleyen satır kalmadı. |
-| 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
+| 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Kullanım hakkı ve güncel tarife doğrulaması bekliyor. Ardından mesafe birimi. |
 | 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
 | 8 | Erişilebilirlik | Yüksek kontrast |
 | 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
@@ -125,12 +125,13 @@ VoiceOver ve işletim sisteminin farklı yazı ölçekleriyle kontrol et.
 
 ### Konum ve harita
 
-**Sıradaki ayar** — Toplu taşıma katmanı. Önce Mersin’de hat, güzergâh,
-durak ve sefer saatlerini kapsayan gerçek veri kaynağının lisansını,
-erişimini ve güncelliğini araştır. [Ürün kapsamı](urun-gereksinimleri.md#5-toplu-taşıma-katmanı)
-ve [harita kararlarını](harita-devralma.md) izle. İşletme aramasını
-ayrı tut. Veriyi, harita katmanını ve kayıtlı tercihi birlikte sınamadan
-satırı etkinleştirme. Ardından mesafe birimine geç.
+**Sıradaki ayar** — Toplu taşıma katmanı. [Mersin belediye otobüslerinde](veri-kaynaklari.md#mersin-belediye-otobüsleri--30-aralık-2026)
+10M hattının iki yönü incelendi. Tarife günlerinin tamamı, yayın tarihi,
+güncelleme yöntemi ve yeniden dağıtım hakkı henüz doğrulanmadı.
+
+1. [Yazışma taslağındaki](mersin-ulasim-veri-talebi.md) koşulları yetkili kaynaktan doğrula. İzin ve güncellik belgesini kaynak kaydına işle. Bir sonraki adım bu.
+2. Onaylı GTFS paketi varsa [yerel kontrol](../tools/transit/README.md) ile hafta içi, hafta sonu ve istisna tarihlerini denetle. Farklı bir resmî format sağlanırsa aynı kontrolleri ona uyarla. Dönüş yönünü gidiş çizgisini ters çevirerek üretme. Durak sırasını ve kalkışları bağımsız doğrula.
+3. [Ürün kapsamını](urun-gereksinimleri.md#5-toplu-taşıma-katmanı) ve [harita kararlarını](harita-devralma.md) izle. Ulaşım aramasını işletmelerden ayrı tut. Gerçek veri, Sokak ve Uydu katmanları, kaynak tarihi, çevrimdışı durum ve kayıtlı tercih birlikte doğrulanana kadar satırı etkinleştirme. Ardından mesafe birimine geç.
 
 ## İş sırası
 

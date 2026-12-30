@@ -274,3 +274,66 @@ açık denizde farklı çekimlerin renk geçişleri fark edilebilir.
   her ilin varlığını, ayrı dosya özetlerini, Web Mercator en-boy oranını,
   JPEG ve kaynak kayıtlarını, sınıf maskesi ölçülerini ve toplam paket
   boyutunu kontrol eder.
+
+## Mersin belediye otobüsleri · 30 Aralık 2026
+
+**Karar** — Kaynak teknik olarak incelenebiliyor. Bu incelemede ticari
+kullanımı, saklamayı, dönüştürmeyi ve yeniden dağıtımı kapsayan açık bir
+lisans veya yazılı izin bulunamadı. Zorunlu atıf ve aynı lisansla paylaşım
+koşulları belirsiz. Kaynağın telif satırı kullanım izni veya veri tarihi
+sayılmadı. CityMate'e tarife, durak veya güzergâh aktarılmadı.
+[Belediyeye iletilebilecek sorular](mersin-ulasim-veri-talebi.md).
+
+### Resmî kaynakta gözlem
+
+[Ulaşım portalında](https://ulasim.mersin.bel.tr/) [hat ve güzergâh](https://ulasim.mersin.bel.tr/hatveguzergahlar),
+[duraklar](https://ulasim.mersin.bel.tr/duraklar), [tarifeler](https://ulasim.mersin.bel.tr/tarifeler)
+ve [bölge seçimi](https://ulasim.mersin.bel.tr/geneltarifeler) açıldı.
+Belediyenin [Ulaşım Dairesi](https://www.mersin.bel.tr/birimler/ulasim-dairesi-baskanligi)
+ve [Toplu Taşıma Şubesi](https://www.mersin.bel.tr/birimler/1-977094947)
+sayfaları da kontrol edildi. Olası `acikveri.mersin.bel.tr` adresine
+ağ geçidi üzerinden bağlantı kurulamadı. Bu adreste portal olduğu doğrulanmadı.
+
+Hat seçicinin yanıtında 130 farklı hat numarası, 128 gidiş ve 129 dönüş
+olmak üzere 257 farklı numara-yön çifti bulundu. Her numaradan iki yön
+üretmek güvenli değil. Yalnızca 10M'nin iki yönünde, sayfaların gösterim
+için aldığı yanıtlar bellekte karşılaştırıldı. Ham veriler saklanmadı.
+
+| Yön | Güzergâh noktası | Durak | Tarife satırı (hafta içi / cumartesi / pazar) |
+| --- | ---: | ---: | ---: |
+| 10M gidiş | 177 | 81 | 34 / 22 / 18 |
+| 10M dönüş | 280 | 83 | 34 / 22 / 18 |
+
+Her iki yönün çizgisi ve durakları uygulamadaki il sınırı içinde kaldı.
+164 durak kaydının tamamı dönen liste sırasıyla kendi çizgisiyle 100 m
+içinde eşleşti. İki çizgi de ters çevrilince kontrol başarısız oldu.
+Bu bir iç tutarlılık kontrolü. Bağımsız saha ölçümü yapılmadı.
+Yönlere ait duraklar ortak olabilir. Tarife satırı sayıları gerçekleşen
+veya mutlaka işleyen sefer sayısını göstermez.
+
+Örnek yanıtlarda durak sırasını belirten ayrı bir alan, sefer ile
+durakları bağlayan kalıcı kimlik, tarife geçerlilik aralığı, tatil
+takvimi veya son güncelleme zamanı görülmedi. Gözlem tarihini tarife
+güncelleme tarihi olarak kullanma. Bu web arayüzünü düzenli içe aktarma
+servisi olarak kullanmadan önce belediyenin desteklediği erişim yöntemini
+ve güncelleme kurallarını doğrula.
+
+### Diğer kaynaklar
+
+[API Deposu](https://github.com/apideposu/public-api-deposu/blob/e48d4b06964ba2a5b7eaa1d768f2b4e5526d7281/README.md)
+ve [Türkiye Ulaşım API](https://github.com/uzaylikafasi/turkiye-ulasim-api/blob/232ea6252283aa90d943d48987c85a76874ba848/README.md#L130)
+portalın bulunmasına yardımcı oldu. Bu projelerin kod lisansları belediye
+verisinin kullanım hakkını belirlemiyor.
+
+| İncelenen katalog sürümü | Kapsam | `mersin` veya `tarsus` metin eşleşmesi |
+| --- | --- | --- |
+| [MobilityData GTFS Schedule](https://github.com/MobilityData/mobility-database-catalogs/tree/02e9e0f88b741841563ff0a2043e2079fb698474/catalogs/sources/gtfs/schedule) | 2.650 JSON, 26 Türkiye kaydı | 0 |
+| [Transitland Atlas](https://github.com/transitland/transitland-atlas/tree/022ad94498864dfbad4e3fb360b757d82bd89659/feeds) | 807 JSON | 0 |
+
+Her iki dizinde `git grep -ilE 'mersin|tarsus'` ile yapılan arama yalnızca
+belirtilen sürümleri kapsar. Başka bir ad altında veya farklı bir kaynakta
+yayın bulunabilir.
+
+[Yerel GTFS aracı](../tools/transit/README.md) ayrı bir teknik kontroldür.
+Mersin için resmî GTFS paketi henüz doğrulanmadı. ZIP denemelerinde yalnızca
+test verileri kullanıldı. Portal örneği sadece coğrafi kontrolden geçti.
