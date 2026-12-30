@@ -1,5 +1,43 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 UTC · Hata veya sorun bildir
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/528e1c3e4a104577f043e4d4d070da304fb13c45) · [12 ekran görüntüsü](kanit/2026-12-30/sorun-bildir/README.md) · [Veritabanı ve yayım](supabase-kurulum.md#3l-sorun-bildirimleri)
+
+**Kullanım** — Ayarlar → Yardım ve destek → Hata veya sorun bildir.
+Misafir ve üye beş konudan birini seçip açıklama gönderebilir. Sunucu
+kaydı onaylayınca kopyalanabilir numara gösterilir. Formdaki metin bağlantı
+hatasında korunur. Tekrar deneme aynı isteği kullanır. Çıkarken taslak için
+onay istenir. Oturum değişince önceki metin ve numara temizlenir.
+
+**Kayıt** — `citymate_private.support_tickets` için özel erişim, RLS,
+sunucu doğrulaması, tekil istek kimliği ve saatlik kota eklendi. Üyenin
+kayıtları [Verilerimi indir](ayar-verileri.md#hesabın-bir-kopyasını-indirme)
+dosyasına girer ve hesapla birlikte silinir. Misafir kaydında hesap bağı
+yoktur. Daha önce dolaylı kullanılan `uuid` aynı 4.6.0 sürümünde kaldı.
+
+**Kontroller** — Flutter 3.38.4 uygulama ağacı `2a308d43b7f6a14b0c36cb7586b98a4b3b9dabbd`.
+Kilit dosyası, biçim ve analiz temiz. 929/929 Flutter testi geçti.
+Açık ve koyu tema, %216 yazı, yüksek kontrast, klavye, gecikme, çakışma,
+çok büyük yapıştırma ve hesap değişimi sınandı. Yerel Supabase’de iki
+bağımsız turda bildirim ve dışa aktarma testleri geçti. Altı eşzamanlı
+tekrarda tek kayıt, hesap ayrımı, ikinci doğrulama, kota ve silme denetlendi.
+Flutter istemcisiyle gerçek yerel gönderim ve dışa aktarma da doğrulandı.
+Denemelerden sonra kullanıcı, oturum ve bildirim sayıları sıfır.
+
+**Yayım** — Canlı veritabanı değişmedi. Mevcut izole yerel yığına yalnızca
+yeni SQL, göç defteri değiştirilmeden uygulandı. Aynı tabloya tekrar uygulama.
+Yeni kurulumda depodaki göçlerin tamamını sırayla kullan. Üretim öncesi
+misafir kayıtlarının saklama ve silme kuralını, yeni hukuki metinleri ve
+yetkili ekip erişimini tamamla. Fiziksel Android ve iOS denemesi bekliyor.
+APK derlenmedi.
+
+**Sıradaki iş** — Üç “Yakında” satırı kaldı.
+[Yardım ve destek → Uygulamayı değerlendir](teknik-plan.md#yardım-ve-destek)
+için mağaza kimlikleri ve yayın durumunu kontrol et. Toplu taşıma katmanı
+belediye yanıtını, çevrimdışı şehirler de kaynak izinleri ve boyut
+doğrulamasını bekliyor.
+
 ## 30 Aralık 2026 UTC · Yüksek kontrast
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/a73ee5e497b9cda60d87f1d81cf0137634747a34) · [12 ekran görüntüsü ve ölçümler](kanit/2026-12-30/yuksek-kontrast/README.md) · [Cihaz tercihleri](ayar-verileri.md#telefona-özgü-ayarlar)

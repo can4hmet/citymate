@@ -211,6 +211,25 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 üzerinden MapLibre noktasını açar. [Ekranlar](kanit/2026-12-30/konum/README.md)
 · [Veritabanı ve testler](supabase-kurulum.md#3e-konum-tercihleri)
 
+### Yardım ve destek
+
+- `presentation/screens/preference_pages.dart` içinden
+  [IssueReportPage](../app/lib/features/settings/presentation/screens/issue_report_page.dart)
+  açılır. Form, taslak ve kayıt numarası bellekteki oturuma bağlıdır.
+  Gönderim onaylandıktan sonra açıklama formdan kaldırılır.
+- [IssueReporter](../app/lib/features/settings/data/issue_report.dart)
+  `bootstrap.dart` üzerinden gerçek Supabase istemcisine bağlanır.
+  Her gönderim aynı konu ve açıklamayla yeniden denenebilir.
+  Yeni gönderimin anahtarıyla kullanıcının gördüğü kayıt numarası ayrıdır.
+- [Sunucu sözleşmesi](supabase-kurulum.md#3l-sorun-bildirimleri)
+  ve [veritabanı testi](../tools/cloud/check_support_reports.py) misafir
+  ve üye yetkilerini kapsar. `data/account_export.dart` yalnızca üyenin
+  kendi bildirimlerindeki beş alanı dosyaya alır. Önceki sunucularda
+  bildirim alanları hiç gelmezse eski biçimle devam eder.
+- [Form görüntüleri](kanit/2026-12-30/sorun-bildir/README.md) ·
+  [Arayüz testleri](../app/test/features/settings/issue_report_page_test.dart) ·
+  [Gönderim testleri](../app/test/features/settings/issue_report_test.dart)
+
 ### Bildirim türleri ve cihaz testi
 
 - `presentation/screens/preference_pages.dart` ve `notification_pages.dart` test düğmesini, kanal özetlerini ve ayrıntı sayfalarını açar. Pazarlama rızası `MarketingConsentRow` içinde kalır.

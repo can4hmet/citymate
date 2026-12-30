@@ -351,7 +351,7 @@ yetkisiyle çalışır. Özel şemadaki işlev her sayfada etkin oturumu,
 güncel kayıt onaylarını ve gerekiyorsa ikinci doğrulamayı denetler.
 Şemayı istemci erişimine açma. İstemciden kullanıcı kimliği alınmaz.
 
-- İlk sayfa profil, doğrulanmış iletişim, sağlayıcı adları ve hesap ayarlarını içerir. Onaylar, oturumlar, yorumlar ve engeller ayrı dizilerde, her biri en fazla 20 satır olarak gelir. Başlangıç sıfırdır. Sonraki sayfalar 20’şer ilerler.
+- İlk sayfa profil, doğrulanmış iletişim, sağlayıcı adları ve hesap ayarlarını içerir. Onaylar, oturumlar, yorumlar, engeller ve 3l ile eklenen sorun bildirimleri ayrı dizilerde, her biri en fazla 20 satır olarak gelir. Başlangıç sıfırdır. Sonraki sayfalar 20’şer ilerler.
 - Flutter her sayfada sahibi, toplamları ve satır sayısını doğrular. Toplam değişirse kısmi dosya yazılmaz. Her sorgu kendi PostgreSQL anlık görüntüsünü okur. Sayfalar arasında toplamı değiştirmeyen eşzamanlı güncellemeler saptanamayabilir.
 - Sistem dosya yazmaya hazır olduğunda Flutter açık ekranı, uygulama kilidini ve oturumu yeniden kontrol eder. İzin verilen alanlar tek kullanımlık istekle yazıcıya teslim edilir. Teslimden sonra işletim sistemindeki yazım geri alınamaz.
 - [Yerel test](../tools/cloud/check_account_export.py) için `pyotp==2.9.0` kurulu, projeye bağlanmamış boş yığında `/workspace/cm-local` içinden `python3 ../citymate/tools/cloud/check_account_export.py` çalıştır. Betik geçici kullanıcıları ve test içeriğini temizler.
@@ -441,6 +441,69 @@ varsayılmaz. Bu sürümde yeni satın alma akışı yoktur.
 2. Depo kökünde `node --test tools/cloud/check_restore_receipts.mjs` çalıştır. İşlev dizininde Deno ile `deno check --lock=deno.lock --frozen index.ts` ve `deno lint` çalıştır.
 3. Test mağazalarında uygulamayı silip yeniden kurma, başka cihaz, iptal, iade, süre sonu, yanlış CityMate hesabı ve yinelemeyi doğrula. İkinci ödeme ekranı açılmamalı. Üretimde bu adımlar doğrulanana kadar mağaza erişimini açma.
 4. Geri dönüşte mağaza ortam seçimini kapat ve önceki istemciyi kullan. Mevcut hakları ve işlem kayıtlarını silme.
+
+## 3l. Sorun bildirimleri
+
+[Destek göçü](../supabase/migrations/20261230214600_support_reports.sql)
+3k sonrasında uygulanır. [Flutter akışı ve görüntüler](kanit/2026-12-30/sorun-bildir/README.md)
+ile [ayarların saklandığı yerler](ayar-verileri.md#sorun-bildirimleri) ayrı kayıtlarda.
+Yerel doğrulama canlı dağıtım yapmaz. Uygulama, göçü bulunmayan bir
+sunucudan onay alamazsa kullanıcıya başarı göstermez.
+
+### Gönderim ve erişim
+
+- `submit_issue_report(p_request_id, p_topic, p_description, p_expected_user_id)`
+  misafir ve üyeye açık tek yazma işlemi. Oturumu sunucu belirler. İstemcinin
+  beklediği hesap yalnızca karşılaştırma içindir. Misafirde değer boş
+  (`null`) olmalıdır. Üyede güncel belge onayı, geçerli oturum ve
+  gerektiğinde ikinci doğrulama aranır.
+- Konu `map`, `account`, `notifications`, `payment` veya `other` olur.
+  Satır sonları birleştirilir, baş ve sondaki boşluk ve görünmez dolgu
+  temizlenir. Açıklama 10–2.000 Unicode kod noktası içermelidir.
+- Aynı istek anahtarı ve aynı içerik tekrarlandığında aynı kayıt numarası
+  döner. Anahtarın sahibi, konusu veya açıklaması uyuşmazsa `23505` döner.
+  İstemci yeni bir gönderim için yeni UUID v4 üretir. Eşzamanlı kayıtlar
+  veritabanı işlemi boyunca aynı hesapta sırayla değerlendirilir.
+- Son bir saat içinde üye başına 10, **tüm misafirler için ortak** 120 yeni
+  kayıt sınırı vardır. Bu sayılar ilk teknik ayarlardır. Cihaz parmak izi
+  veya IP kaydı tutulmadan ortak bir üst sınır kondu. Kota dolarsa
+  `PT429` döner. Mevcut kaydın tekrarı kotayı tüketmez. Uygulama destek
+  e-posta adresini gösterir. Hatalı metin `22023`, yetki sorunu `42501` döner.
+- `citymate_private.support_tickets` içinde RLS açıktır. Doğrudan tablo
+  yetkisi verilmez. Kayıt numarası verileri okumaya veya değiştirmeye
+  izin vermez. Durumlar `open`, `in_progress`, `resolved`, `closed`.
+  Yetkili veritabanı yöneticisi kayıt numarasıyla ilgili satırı bulabilir.
+  Açıklama ve numaraları uygulama günlüklerine kopyalama. Yönetim
+  panelinden yanıtlama ve e-posta gönderimi ayrı işlerdir.
+- `export_own_data` aynı hesap için `totals.reports` ve en çok 20 satırlık
+  `reports` dizisi döndürür. Üye silindiğinde bağlı kayıtları da silinir.
+
+### Yerel doğrulama ve yayım
+
+Tüm göçlerin açık olduğu boş ve uzak projeye bağlanmamış yerel Supabase
+ortamında, 3h ile aynı Python ortamını kullan. `/workspace/cm-local` içinde
+sırayla çalıştır.
+
+```sh
+python3 ../citymate/tools/cloud/check_support_reports.py
+python3 ../citymate/tools/cloud/check_account_export.py
+```
+
+[Gönderim testi](../tools/cloud/check_support_reports.py) geçici kullanıcı,
+misafir, oturum, MFA, eşzamanlı tekrar, kotalar, dışa aktarma ve silmeyi
+denetler. [Dışa aktarma testi](../tools/cloud/check_account_export.py)
+eski alanlarla yeni alanların birlikte çalıştığını kontrol eder.
+
+**Üretim öncesi** — Misafir bildirimi bir hesap silme işlemine bağlı
+olmadığından saklama süresi, süre sonunda silme ve yedeklerdeki işlem
+ürün ve hukuk onayıyla belirlenip uygulanmalıdır. Bu göç zamanlanmış silme
+kurmaz. Gizlilik ve KVKK metinlerinde amaç, içerik, erişim ve saklama
+bilgilerini yeni sürümle yayımla. Eski onay kayıtlarının metnini değiştirme.
+Bildirimleri takip edecek yetkili ekibi ve ortak kotayı doğrula.
+
+**Geri dönüş** — Önceki mobil istemci yeni diziyi yok sayabilir. Yeni
+yazmayı durdurmak gerekirse iki gönderim işlevinin çalıştırma yetkisini
+birlikte geri al. Dışa aktarma ve mevcut kayıtları koru.
 
 ## 4. Kontrol listesi
 

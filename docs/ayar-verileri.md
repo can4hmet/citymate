@@ -50,11 +50,29 @@ kimliği kalıcı olarak yazılmaz. İç eşleştirme kimlikleri ve işlem özet
 hesap dosyasına girmez. Premium durumu ve tarihleri dosyada bulunur.
 Hesap silinince ilgili kayıtlar da silinir.
 
+## Sorun bildirimleri
+
+[Ayarlar → Yardım ve destek → Hata veya sorun bildir](kanit/2026-12-30/sorun-bildir/README.md)
+ekranı hem misafir hem üye için çalışır. Yazdığın konu ve açıklama,
+[özel destek tablosuna](supabase-kurulum.md#3l-sorun-bildirimleri) istek kimliği,
+kayıt numarası, durum ve oluşturulma tarihiyle kaydedilir. Üye olarak
+gönderdiğinde kayıt hesabına bağlanır. Hesabını silersen bu kayıtlar
+da silinir. Misafir bildirimi sonradan açtığın hesaba taşınmaz.
+
+Telefon numarası, e-posta, konum, ekran görüntüsü veya cihaz günlüğü
+otomatik eklenmez. Açıklamaya yazdıkların sunucuya iletilir. Şifre,
+doğrulama kodu ve kişisel bilgi paylaşma. Gönderilmeyen metin formda
+kalır. Taslağı silersen, uygulama kapanırsa veya oturum değişirse
+geri gelmez. Otomatik gönderim yapılmaz.
+
 ## Hesabın bir kopyasını indirme
 
 [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) sunucudaki
 profil, iletişim ve hesap tercihlerini, onay geçmişini, açık oturumların
 sınırlı özetini, bildirim kanallarını, sessiz saatleri, Premium erişim durumunu, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
+Ayrıca hesabından gönderdiğin sorun bildirimlerinin numarasını, konusunu,
+açıklamasını, tarihini ve durumunu içerir. Misafir kayıtları ve sunucudaki
+tekrar deneme anahtarları dosyaya girmez.
 Dosya seçtiğin konuma kaydedilir. Sunucuda kalıcı bir arşiv veya
 indirme bağlantısı üretilmez. Seçtiğin konum bulutla eşitleniyorsa dosyaya o
 sağlayıcının kuralları uygulanır. Hesabını silmen daha önce indirdiğin

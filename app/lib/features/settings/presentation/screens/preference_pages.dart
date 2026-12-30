@@ -10,6 +10,7 @@ import 'package:citymate/features/map/application/distance_unit.dart';
 import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/settings/presentation/screens/account_export_page.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
+import 'package:citymate/features/settings/presentation/screens/issue_report_page.dart';
 import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
 import 'package:citymate/features/settings/presentation/screens/notification_pages.dart';
 import 'package:citymate/features/settings/presentation/screens/premium_section.dart';
@@ -255,6 +256,10 @@ class PreferencePage extends ConsumerWidget {
               label: 'Sık sorulan sorular',
               onTap: () => openSettingsPage(context, const _Help()),
             ),
+            SettingsRow(
+              label: 'Hata veya sorun bildir',
+              onTap: () => openSettingsPage(context, const IssueReportPage()),
+            ),
             businessApplication,
           ],
         ),
@@ -274,10 +279,6 @@ class PreferencePage extends ConsumerWidget {
         const SettingsGroup(
           title: 'Yakında',
           children: [
-            SettingsInfo(
-              'Hata veya sorun bildir',
-              'Uygulama içi bildirim formu açılana kadar hata ayrıntılarını destek adresine iletebilirsin.',
-            ),
             SettingsInfo(
               'Uygulamayı değerlendir',
               'CityMate mağazada yayımlandığında buradan değerlendirme yapabileceksin.',

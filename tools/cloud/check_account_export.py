@@ -17,6 +17,7 @@ FIELDS = {
     "sessions": {"is_current", "started_at", "refreshed_at", "platform"},
     "reviews": {"review_id", "place_id", "author_label", "body", "published_at"},
     "blocks": {"kind", "created_at"},
+    "reports": {"receipt", "topic", "description", "status", "created_at"},
 }
 
 
@@ -78,7 +79,7 @@ def check(f):
     try:
         first = export(owner)
         require(first["owner_id"] == uid and first["totals"] == {
-            "consents": 10021, "sessions": 2, "reviews": 1, "blocks": 21,
+            "consents": 10021, "sessions": 2, "reviews": 1, "blocks": 21, "reports": 0,
         }, "Incorrect owner totals")
         require(first["notification_preferences"] == preferences, "Export lost saved channels")
         p = first["profile"]

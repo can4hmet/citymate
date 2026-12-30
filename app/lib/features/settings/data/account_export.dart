@@ -196,10 +196,9 @@ class _Document {
       'published_at',
     ],
     'blocks': ['kind', 'created_at'],
+    'reports': ['receipt', 'topic', 'description', 'created_at', 'status'],
   };
-  final Map<String, List<_Json>> _rows = {
-    for (final key in _fields.keys) key: <_Json>[],
-  };
+  final _rows = <String, List<_Json>>{};
   late final _Json _profile;
   late final NoticeSettings _notifications;
   PremiumAccess? _premium;
@@ -259,6 +258,14 @@ class _Document {
     }
     for (final entry in _fields.entries) {
       final key = entry.key;
+      // Older servers omit the collection and its count together.
+      // Switching export formats half way through invalidates the file.
+      if (key == 'reports' &&
+          !_totals.containsKey(key) &&
+          !totals.containsKey(key) &&
+          !page.containsKey(key)) {
+        continue;
+      }
       final total = totals[key] as int;
       final items = page[key] as List;
       if (total < 0 ||
@@ -266,7 +273,7 @@ class _Document {
           items.length != (total - offset).clamp(0, 20)) {
         throw const FormatException('Account data changed');
       }
-      _rows[key]!.addAll(
+      (_rows[key] ??= []).addAll(
         items.map((item) => _select(item as _Json, entry.value)),
       );
     }

@@ -15,6 +15,7 @@ import 'package:citymate/features/premium/data/premium_repository.dart';
 import 'package:citymate/features/premium/data/purchase_restore.dart';
 import 'package:citymate/features/settings/data/account_export.dart';
 import 'package:citymate/features/settings/data/device_sessions_repository.dart';
+import 'package:citymate/features/settings/data/issue_report.dart';
 import 'package:citymate/features/settings/data/linked_accounts_repository.dart';
 import 'package:citymate/features/settings/data/location_repository.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
@@ -134,6 +135,12 @@ Future<void> bootstrap() async {
           (ref) => SupabaseLocationRepository(
             Supabase.instance.client,
             prefs,
+            () => ref.read(authControllerProvider),
+          ),
+        ),
+        issueReporterProvider.overrideWith(
+          (ref) => IssueReporter.supabase(
+            Supabase.instance.client,
             () => ref.read(authControllerProvider),
           ),
         ),

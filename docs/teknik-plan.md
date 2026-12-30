@@ -52,7 +52,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Belediye yanıtı bekleniyor. [Mesafe birimi ve ölçek](kanit/2026-12-30/mesafe-birimi/README.md) etkin. |
 | 7 | Veri ve depolama | [Önbelleği temizleme](kanit/2026-12-30/onbellek/README.md) Flutter testlerini geçti. Çevrimdışı şehirler bekliyor. |
 | 8 | Erişilebilirlik | [Yüksek kontrast](kanit/2026-12-30/yuksek-kontrast/README.md) iki temada etkin. Bu kategoride bekleyen satır kalmadı. |
-| 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
+| 9 | Yardım ve destek | [Hata veya sorun bildir](kanit/2026-12-30/sorun-bildir/README.md) Flutter ve yerel Supabase üzerinde doğrulandı. Mağazada değerlendirme bekliyor. |
 
 ### Engellenenler için ilk gerçek hedef
 
@@ -178,18 +178,17 @@ doğrula. Harita ve kategori renklerini ayrı değerlendir.
 
 ### Yardım ve destek
 
-**Sıradaki bağımsız iş** — Hata veya sorun bildir.
-[Mevcut Destek talebi satırı](../app/lib/features/settings/presentation/screens/preference_pages.dart)
-e-posta adresini kopyalar. Depodaki 17 Supabase göçünde bu işlem için
-bir destek tablosu bulunmadı. Üründeki [destek talepleri](urun-gereksinimleri.md#destek-talepleri)
-ile ortak bir kayıt modeli tasarla. Gönderim sonucunu kullanıcıya açıkça
-göster. Sunucuda doğrulamayı, kalıcı kaydı ve erişim sınırlarını
-yerel veritabanında sına. Bağlantı kesilirse girilen metni koru.
-Tekrar denemede aynı bildirimi iki defa oluşturma. Oturum bilgilerini,
-konumu veya kişisel verileri kendiliğinden rapora ekleme.
+[Hata veya sorun bildir](kanit/2026-12-30/sorun-bildir/README.md)
+misafir ve üye için yerelde doğrulandı. Aynı gönderim iki kez kaydedilmez.
+Üye bildirimleri hesap dosyasına dahil. Canlıya geçişte
+[saklama süresi, belge sürümü ve dağıtım adımlarını](supabase-kurulum.md#3l-sorun-bildirimleri)
+tamamla. Destek adresini kopyalama ve güvenlik iletişimi korunuyor.
 
-Ardından Uygulamayı değerlendir için mağaza erişimini ve yayımlanmış
-uygulama kimliklerini kontrol et.
+**Sıradaki bağımsız iş** — Uygulamayı değerlendir. Android ve iOS için
+mağaza kimliklerini ve yayın durumunu doğrula. İptal, mağaza uygulaması
+bulunmaması, çevrimdışı kullanım ve geçersiz bağlantı durumlarını sına.
+Kullanıcının değerlendirme bırakıp bırakmadığını tahmin etme. Mağaza
+erişimi doğrulanmadan işlemi tamamlandı olarak işaretleme.
 
 ## İş sırası
 

@@ -53,6 +53,11 @@ class AccountExportPage extends ConsumerWidget {
                 subtitle:
                     'Kendi yorumların ve isim içermeyen engel kayıtların.',
               ),
+              SettingsRow(
+                label: 'Sorun bildirimleri',
+                subtitle:
+                    'Hesabından gönderdiğin açıklamalar, kayıt numaraları ve durumları.',
+              ),
             ],
           ),
           _SaveAction(key: ObjectKey(session.sessionKey), session: session),

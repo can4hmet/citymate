@@ -34,6 +34,8 @@ class _Api implements ExportApi {
   String owner = 'self';
   String? avatar;
   final reviewCount = 21;
+  int reportCount = 0;
+  bool omitSecondReportPage = false;
   int verified = 0;
   @override
   Future<bool> verify(AuthState session) async {
@@ -107,6 +109,7 @@ class _Api implements ExportApi {
         'reviews': changed && offset > 0 ? 20 : reviewCount,
         'consents': 0,
         'blocks': 0,
+        if (!legacy) 'reports': reportCount,
         'sessions': 1,
       },
       'reviews': [
@@ -136,6 +139,19 @@ class _Api implements ExportApi {
       ],
       'consents': <dynamic>[],
       'blocks': <dynamic>[],
+      if (!legacy && !(omitSecondReportPage && offset > 0))
+        'reports': [
+          for (var i = offset; i < offset + 20 && i < reportCount; i++)
+            {
+              'receipt': 'CM-${i.toString().padLeft(12, '0')}',
+              'topic': 'map',
+              'description': 'Harita açılmıyor $i',
+              'status': 'open',
+              'created_at': '2026-12-30T20:00:00Z',
+              'request_id': 'exclude',
+              'internal_notes': 'exclude',
+            },
+        ],
     };
   }
 }
@@ -246,11 +262,36 @@ void main() {
       expect(data['profile'], isNot(contains('avatar_rgb')));
     },
   );
+  test('report pages extend the export but private fields stay out', () async {
+    api.reportCount = 41;
+    expect(await save(), ExportResult.saved);
+    expect(api.offsets, [0, 20, 40]);
+    final contents = utf8.decode(file!);
+    expect(contents, isNot(contains('exclude')));
+    final rows = (jsonDecode(contents) as _Json)['reports'] as List;
+    expect(rows, hasLength(41));
+    expect(rows.last, {
+      'receipt': 'CM-000000000040',
+      'topic': 'map',
+      'description': 'Harita açılmıyor 40',
+      'status': 'open',
+      'created_at': '2026-12-30T20:00:00Z',
+    });
+  });
+  test('an incomplete report page cannot produce a partial file', () async {
+    api
+      ..reportCount = 21
+      ..omitSecondReportPage = true;
+    expect(await save(), ExportResult.failed);
+    expect(file, isNull);
+    expect(calls, isEmpty);
+  });
   test('a legacy export does not invent subscription dates', () async {
     api.legacy = true;
     expect(await save(), ExportResult.saved);
     final data = jsonDecode(utf8.decode(file!)) as _Json;
     expect(data, isNot(contains('premium_status')));
+    expect(data, isNot(contains('reports')));
     expect((data['notification_preferences'] as _Json)['premium'], isFalse);
   });
 
