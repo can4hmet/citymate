@@ -1,6 +1,8 @@
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/components/backdrop/auth_backdrop.dart';
+import 'package:citymate/design_system/components/controls/brand_ring.dart';
+import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
@@ -13,6 +15,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    final still = AmbientMotion.debugStill;
+    AmbientMotion.debugStill = true;
+    addTearDown(() => AmbientMotion.debugStill = still);
+  });
+
   const sections = {
     'Gizlilik ve güvenlik': 'İki adımlı doğrulama',
     'Bildirimler': 'Kampanya ve duyurular',
@@ -63,7 +71,8 @@ void main() {
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(dark ? 1.8 : 1),
-              disableAnimations: dark,
+              disableAnimations:
+                  dark || MediaQuery.disableAnimationsOf(context),
             ),
             child: child!,
           ),
@@ -96,9 +105,26 @@ void main() {
       (t) async {
         await open(t, dark: dark);
         expect(find.byType(AuthBackdrop), findsOneWidget);
+        final ring = t.widget<BrandRing>(find.byType(BrandRing));
+        expect(ring.glow, isTrue);
+        final card = t.widget<Material>(
+          find
+              .ancestor(
+                of: find.text('Hesabım'),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        expect(
+          card.color,
+          dark ? AppColors.darkSurface : AppColors.lightSurface,
+        );
+        expect(card.borderRadius, BorderRadius.circular(settingsRadius));
+        expect(ring.borderRadius, card.borderRadius);
+        expect(card.clipBehavior, Clip.antiAlias);
         expect(
           find.image(const AssetImage('assets/city/skyline.png')),
-          dark ? findsNothing : findsOneWidget,
+          findsNothing,
         );
         expect(find.text('Hesabım'), findsOneWidget);
         expect(find.text('Hesabımı sil'), findsNothing);
@@ -131,6 +157,47 @@ void main() {
       },
     );
   }
+
+  testWidgets('guest profile ring follows live changes to reduced motion', (
+    t,
+  ) async {
+    AmbientMotion.debugStill = false;
+    final device = t.binding.platformDispatcher;
+    const reduced = FakeAccessibilityFeatures(disableAnimations: true);
+    device.accessibilityFeaturesTestValue = reduced;
+    addTearDown(device.clearAccessibilityFeaturesTestValue);
+    await open(t, guest: true);
+    expect(find.byType(BrandRing), findsOneWidget);
+    final avatar = t.element(find.byType(CircleAvatar));
+    expect(t.binding.hasScheduledFrame, isFalse);
+    device.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(t.binding.hasScheduledFrame, isTrue);
+    expect(t.element(find.byType(CircleAvatar)), same(avatar));
+    device.accessibilityFeaturesTestValue = reduced;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(t.binding.hasScheduledFrame, isFalse);
+    expect(t.element(find.byType(CircleAvatar)), same(avatar));
+  });
+
+  testWidgets('the profile light pauses offscreen and resumes on return', (
+    t,
+  ) async {
+    await open(t);
+    await t.binding.setSurfaceSize(const Size(390, 460));
+    await t.pumpAndSettle();
+    final scroll = t.state<ScrollableState>(find.byType(Scrollable).first);
+    final ring = t.element(find.byType(BrandRing));
+    expect(TickerMode.of(ring), isTrue);
+    scroll.position.jumpTo(scroll.position.maxScrollExtent);
+    await t.pumpAndSettle();
+    expect(TickerMode.of(ring), isFalse);
+    scroll.position.jumpTo(0);
+    await t.pumpAndSettle();
+    expect(TickerMode.of(ring), isTrue);
+  });
 
   testWidgets('search handles Turkish, no matches, account and clearing', (
     t,

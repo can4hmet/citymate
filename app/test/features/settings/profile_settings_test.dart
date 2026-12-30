@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/motion/ambient_motion.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
@@ -130,6 +131,9 @@ void main() {
   final row = find.text('Ad soyad');
 
   setUp(() {
+    final still = AmbientMotion.debugStill;
+    AmbientMotion.debugStill = true;
+    addTearDown(() => AmbientMotion.debugStill = still);
     final cursor = EditableText.debugDeterministicCursor;
     EditableText.debugDeterministicCursor = true;
     addTearDown(() => EditableText.debugDeterministicCursor = cursor);

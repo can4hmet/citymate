@@ -96,7 +96,10 @@ ortak kontroller tasarım sisteminde.
 ## Ayarlar — features/settings
 
 `/ayarlar` misafirlere açık. `presentation/screens/settings_screen.dart`
-profil kartı, Türkçe arama ve gruplu listeyi gösterir. `account_settings.dart`
+profil kartı, Türkçe arama ve gruplu listeyi gösterir. Profil kartının
+mavi kenarı `design_system/components/controls/brand_ring.dart` içindeki
+`BrandRing` ile çizilir. `glow` yalnız bu kartta açılır. Kart görünümden
+çıktığında `TickerMode` hareketi durdurur. `account_settings.dart`
 hesap işlemlerini, `preference_pages.dart` on kategoriyi yönetir.
 `presentation/widgets/settings_page.dart` alt sayfaları Navigator ile açar.
 Giriş ekranındaki `AuthBackdrop` zeminini paylaşır. `settings_entrance.dart`
@@ -107,7 +110,8 @@ listeyle sayfa başlığı arasında paylaşır. `settings_info.dart` bilgi pane
 `theme_choice.dart` üzerinden değiştirilir. İletişim izni oturuma bağlı
 `MarketingConsentRow` ile Bildirimler sayfasındadır.
 [Gruplu liste ve doğrulama](kanit/2026-12-29/ayarlar/README.md) ·
-[Güncel açık ve koyu tema](kanit/2026-12-30/ayarlar-gorunum/README.md).
+[İç sayfaların açık ve koyu teması](kanit/2026-12-30/ayarlar-gorunum/README.md) ·
+[Hareketli profil kartı](kanit/2026-12-30/ayarlar-profil-karti/README.md).
 
 Profil bilgileri için `features/settings/application/profile_controller.dart`
 Ayarlar açıkken onaylı oturumun profilini okur. Kayıt yanıtı yalnız başladığı

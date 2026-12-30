@@ -48,6 +48,7 @@ class BrandRing extends StatefulWidget {
     this.shape = BoxShape.rectangle,
     this.width = 1.2,
     this.enabled = true,
+    this.glow = false,
     this.dwell,
     this.wake,
   });
@@ -59,6 +60,10 @@ class BrandRing extends StatefulWidget {
 
   final BoxShape shape;
   final double width;
+
+  /// On a large card, give the travelling light a soft halo like the auth
+  /// panel. Compact controls keep their fine, single-line beam.
+  final bool glow;
 
   /// A disabled control keeps the ring and loses the beam: the edge still
   /// says "this is a control", the movement no longer says "press me".
@@ -209,6 +214,7 @@ class _BrandRingState extends State<BrandRing>
           foregroundPainter: _RingPainter(
             progress: _controller.value,
             width: widget.width,
+            glow: widget.glow,
             radius: widget.borderRadius,
             isCircle: widget.shape == BoxShape.circle,
             showBeam: widget.enabled && _beam,
@@ -281,6 +287,7 @@ class _RingPainter extends CustomPainter {
     required this.radius,
     required this.isCircle,
     required this.showBeam,
+    required this.glow,
     required this.enabled,
     required this.isDark,
     required this.cache,
@@ -291,6 +298,7 @@ class _RingPainter extends CustomPainter {
   final BorderRadius? radius;
   final bool isCircle;
   final bool showBeam;
+  final bool glow;
   final bool enabled;
   final bool isDark;
   final _RingCache cache;
@@ -332,13 +340,23 @@ class _RingPainter extends CustomPainter {
         // Only a *disabled* control dims its edge. A parked one keeps
         // it: the ring is the control's outline, not the animation's
         // leftovers.
-        ..color = _edge.withValues(alpha: enabled ? 0.8 : 0.32),
+        ..color = _edge.withValues(
+          alpha: !enabled
+              ? .32
+              : glow
+              ? .58
+              : .8,
+        ),
     );
 
     if (!showBeam || table.isEmpty) return;
 
     final length = table.total;
     final head = length * progress;
+    if (glow) {
+      _paintGlow(canvas, size, table, head);
+      return;
+    }
     // A fraction of the perimeter rather than a fixed length, so the beam
     // reads the same on a 42px circle and a 160px pill.
     final beamLength = length * 0.26;
@@ -376,6 +394,45 @@ class _RingPainter extends CustomPainter {
     }
   }
 
+  // A short section of the same outline carries the halo and its brighter
+  // core. Limit the blur to this part of the edge, even on a wide card.
+  void _paintGlow(Canvas canvas, Size size, _RingTable table, double head) {
+    final bounds = Rect.fromCircle(
+      center: table.at(head),
+      radius: (size.shortestSide * .82).clamp(0.0, 80.0),
+    );
+    final shader = RadialGradient(
+      colors: [
+        if (isDark)
+          Color.lerp(AppColors.gradientTop, AppColors.onBrand, .72)!
+        else
+          AppColors.gradientBottom,
+        _edge,
+        AppColors.gradientMid.withValues(alpha: 0),
+      ],
+      stops: const [0, .38, 1],
+    ).createShader(bounds);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..shader = shader;
+    canvas
+      ..save()
+      ..clipRect(bounds.inflate(12))
+      ..drawPath(
+        table.path,
+        paint
+          ..strokeWidth = width * 4
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+      )
+      ..drawPath(
+        table.path,
+        paint
+          ..maskFilter = null
+          ..strokeWidth = width * 1.55,
+      )
+      ..restore();
+  }
+
   /// How bright the beam gets at its brightest.
   ///
   /// It sat under half on the reasoning that these rings are on the two
@@ -391,6 +448,7 @@ class _RingPainter extends CustomPainter {
       oldDelegate.radius != radius ||
       oldDelegate.isCircle != isCircle ||
       oldDelegate.showBeam != showBeam ||
+      oldDelegate.glow != glow ||
       oldDelegate.enabled != enabled ||
       oldDelegate.isDark != isDark;
 }

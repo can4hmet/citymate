@@ -1,5 +1,7 @@
 # Ayarlar · Açık ve koyu tema
 
+> [Güncel profil kartı ve kayan ışık](../ayarlar-profil-karti/README.md) · Aşağıdaki mavi dolgulu kart önceki sürüme ait.
+
 Giriş ve kayıttaki mavi ışığı Ayarlar’a taşıdık. Profil kartındaki şehir çizgisi isme yer açmak için uzun adlarda, büyük yazıda ve dar ekranlarda gizleniyor. Bir görsele dokunarak tam boy açabilirsin.
 
 | Açık tema | Koyu tema |

@@ -1,9 +1,9 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/core/utils/turkish_fold.dart';
+import 'package:citymate/design_system/components/controls/brand_ring.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
-import 'package:citymate/design_system/tokens/app_colors.dart';
-import 'package:citymate/design_system/tokens/app_gradients.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -15,6 +15,7 @@ import 'package:citymate/features/settings/presentation/widgets/profile_avatar_v
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -197,12 +198,8 @@ class _AccountCard extends ConsumerWidget {
     final user = available && !profile.isLoading
         ? profile.asData?.value?.user
         : null;
-    final showSkyline =
-        MediaQuery.sizeOf(context).width >= 360 &&
-        MediaQuery.textScalerOf(context).scale(20) <= 24 &&
-        (guest || (user != null && user.displayName.characters.length <= 14));
+    final colors = context.colors;
     return _AccountBanner(
-      showSkyline: showSkyline,
       onTap: guest
           ? () => openSignIn(context)
           : available
@@ -212,28 +209,22 @@ class _AccountCard extends ConsumerWidget {
         padding: const EdgeInsets.all(AppSpacing.space2),
         child: Row(
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.onBrand.withValues(alpha: .88),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2),
-                child: user != null
-                    ? ProfileAvatarView(
-                        name: user.displayName,
-                        avatar: user.avatar,
-                        size: 54,
-                      )
-                    : CircleAvatar(
-                        radius: 27,
-                        backgroundColor: AppColors.lightBackground,
-                        child: Icon(
-                          guest ? AppIcons.guest : AppIcons.person,
-                          color: AppColors.gradientBottom,
-                        ),
+            Padding(
+              padding: const EdgeInsets.all(2),
+              child: user != null
+                  ? ProfileAvatarView(
+                      name: user.displayName,
+                      avatar: user.avatar,
+                      size: 54,
+                    )
+                  : CircleAvatar(
+                      radius: 27,
+                      backgroundColor: colors.surfaceMuted,
+                      child: Icon(
+                        guest ? AppIcons.guest : AppIcons.person,
+                        color: colors.textSecondary,
                       ),
-              ),
+                    ),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -255,7 +246,7 @@ class _AccountCard extends ConsumerWidget {
                           fontSize: 20,
                           letterSpacing: -.65,
                           height: 1.3,
-                          color: AppColors.onBrand,
+                          color: colors.textPrimary,
                         ),
                   ),
                   const SizedBox(height: 2),
@@ -264,7 +255,7 @@ class _AccountCard extends ConsumerWidget {
                     style: AppTextStyles.bodySmall
                         .weighted(FontWeight.w600)
                         .copyWith(
-                          color: AppColors.onBrand,
+                          color: colors.textSecondary,
                         ),
                   ),
                 ],
@@ -272,23 +263,12 @@ class _AccountCard extends ConsumerWidget {
             ),
             const SizedBox(width: AppSpacing.space1),
             if (guest || available)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.gradientBottom.withValues(
-                    alpha: .66,
-                  ),
-                  border: Border.all(
-                    color: AppColors.onBrand.withValues(alpha: .35),
-                  ),
-                ),
-                child: const SizedBox.square(
-                  dimension: 30,
-                  child: Icon(
-                    AppIcons.forward,
-                    size: 18,
-                    color: AppColors.onBrand,
-                  ),
+              SizedBox.square(
+                dimension: 30,
+                child: Icon(
+                  AppIcons.forward,
+                  size: 18,
+                  color: colors.textSecondary,
                 ),
               ),
           ],
@@ -298,69 +278,81 @@ class _AccountCard extends ConsumerWidget {
   }
 }
 
-class _AccountBanner extends StatelessWidget {
-  const _AccountBanner({
-    required this.showSkyline,
-    required this.onTap,
-    required this.child,
-  });
+class _AccountBanner extends StatefulWidget {
+  const _AccountBanner({required this.onTap, required this.child});
 
-  final bool showSkyline;
   final VoidCallback? onTap;
   final Widget child;
 
   @override
+  State<_AccountBanner> createState() => _AccountBannerState();
+}
+
+class _AccountBannerState extends State<_AccountBanner> {
+  ScrollPosition? _scroll;
+  bool _visible = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.of(context).position;
+    if (_scroll != position) {
+      _scroll?.removeListener(_checkVisibility);
+      _scroll = position..addListener(_checkVisibility);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkVisibility());
+  }
+
+  // A SingleChildScrollView keeps the card mounted below the header even
+  // when scrolled away. Only rebuild when it crosses the viewport edge.
+  void _checkVisibility() {
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return;
+    if (RenderAbstractViewport.maybeOf(box) case final RenderBox viewport
+        when viewport.hasSize) {
+      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      final visible = top < viewport.size.height && top + box.size.height > 0;
+      if (_visible != visible) setState(() => _visible = visible);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll?.removeListener(_checkVisibility);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final corners = BorderRadius.circular(settingsRadius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: corners,
-        gradient: AppGradients.primaryButton,
-        border: Border.all(color: AppColors.gradientTop.withValues(alpha: .58)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.gradientBottom.withValues(alpha: .24),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-            spreadRadius: -6,
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: corners,
-        child: Stack(
-          children: [
-            if (showSkyline)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (bounds) => LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        AppColors.onBrand.withValues(alpha: .45),
-                      ],
-                      stops: const [.66, .94],
-                    ).createShader(bounds),
-                    child: Image.asset(
-                      'assets/city/skyline.png',
-                      fit: BoxFit.cover,
-                      alignment: Alignment.bottomRight,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                ),
-              ),
-            Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: onTap,
-                child: child,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: context.colors.surface,
+          borderRadius: corners,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: widget.onTap, child: widget.child),
+        ),
+        // Only the light remounts when motion changes. Keep the decoded photo,
+        // focus and ink response on their own, stationary surface.
+        Positioned.fill(
+          child: IgnorePointer(
+            child: TickerMode(
+              enabled: widget.onTap != null && _visible,
+              child: BrandRing(
+                key: ValueKey(context.reducedMotion),
+                borderRadius: corners,
+                enabled: widget.onTap != null,
+                glow: true,
+                width: 1.4,
+                child: const SizedBox.expand(),
               ),
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

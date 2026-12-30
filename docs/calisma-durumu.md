@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Ayarlar profil kartında kayan ışık
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/cec9ef44e193a787c6a0c9f1d81635c691ec21e3) · [İki hareketli önizleme ve tam sayfa görüntüleri](kanit/2026-12-30/ayarlar-profil-karti/README.md)
+
+**Tasarım** — Kullanıcının son tercihine göre Ayarlar ana sayfasındaki profil kartından mavi dolgu, şehir çizgisi ve mavi ok zemini kaldırıldı. İç yüzey diğer kartlarla aynı renkte. Giriş ve kayıt kontrollerindeki `BrandRing` kenarlığına bu kartta yumuşak ışık eklendi. Hesabım alt sayfası ve doğrulama akışı korunuyor.
+
+**Hareket** — Bir tur 4,2 saniye. Kart görünümden çıktığında animasyon duruyor, geri geldiğinde devam ediyor. Hareketi azaltma açıkken çerçeve sabit. İlk denemede hareket tercihi değişince fotoğraf yeniden yükleniyordu. Işık katmanı ayrıldı ve fotoğrafın ekranda kalması teste eklendi.
+
+**Denetim** — Uygulama ağacı `df6616bb2287fae7fe9723c85ca55474b8d724ae`. Dart biçimi ve statik analiz temiz. Tam Flutter paketinde 697/697 test geçti. Yerel Supabase hesabıyla iki temada da 105 kare karşılaştırıldı. Fotoğraf, metin ve ok sabit kaldı. Hesabım’a gidip dönüş, kaydırmada durup yeniden başlama ve hareketi azaltma sınandı. Bağımsız incelemedeki görünürlük önerisi uygulandı. Test hesabı temizlendi.
+
+**Sınırlar** — Görseller Flutter widget testinden alındı. Fiziksel cihazda akıcılık ve pil tüketimi ölçülmedi. Üretim değiştirilmedi. Kod `dev/cloud-readiness` dalında. Kullanıcı açıkça istemedikçe APK derleme.
+
+**Sıradaki iş** — [Ayarlar sırasına](teknik-plan.md#ayarlardaki-yakında-seçenekleri) göre Hesabım → Oturum açık cihazlar. Yerel Auth üzerinde iki hesap ve birden fazla oturumla yalnız kendi oturumlarını görme ve diğer cihazdan çıkış davranışını doğrula. Güvenilir veri olmadan cihaz adı veya konum tahmin etme.
+
 ## 30 Aralık 2026 · Ayarlar’da renk ve hareket
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/45e88b0411d0f10afb0e4f3a8a7c5beb2598e6d3) · [Önce ve sonra, açık ve koyu temada 18 yeni görüntü](kanit/2026-12-30/ayarlar-gorunum/README.md)
