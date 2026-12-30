@@ -56,6 +56,7 @@ www.mersin.bel.tr
 
 | İş | Ek alan adları |
 | --- | --- |
+| [Mağaza kaydı kontrolü](kanit/2026-12-30/magaza/README.md) | Android için `play.google.com`, iOS paket sorgusu için `itunes.apple.com`. 30 Aralık 2026'da iki sorgu da ağ kuralında durdu. Telefonda açılan App Store bağlantısı `apps.apple.com` kullanır. |
 | Harita atıfları, lisans ve sınır kaynağı | `www.openstreetmap.org`, `www.openmaptiles.org`, `opendatacommons.org`, `data.humdata.org` |
 | Geliştirici belgeleri | `maplibre.org`, `docs.codemagic.io`, `developer.android.com`, `maven.google.com`, `cocoapods.org` |
 | [Telefon doğrulama](../supabase/functions/phone-change/handler.ts) için yerel sağlayıcı testi | `verify.twilio.com` |

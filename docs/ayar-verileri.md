@@ -78,6 +78,14 @@ indirme bağlantısı üretilmez. Seçtiğin konum bulutla eşitleniyorsa dosyay
 sağlayıcının kuralları uygulanır. Hesabını silmen daha önce indirdiğin
 kopyaları silmez. Dosya şifrelenmemiş JSON biçimindedir.
 
+## Mağaza değerlendirmesi
+
+[Uygulamayı değerlendir](kanit/2026-12-30/magaza/README.md) yalnız mağaza
+bağlantısını açar. Kullanıcı kimliği, e-posta, konum ve takip parametresi
+eklenmez. Puan ve yorum mağazada verilir. CityMate değerlendirme sonucunu,
+bağlantıya tıklamayı veya geri dönüşü telefona ya da Supabase'e kaydetmez.
+Doğrulama derleme öncesinde yapılır.
+
 ## Telefona özgü ayarlar
 
 | Ayar | Nerede saklanıyor? |

@@ -8,6 +8,7 @@ import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
 import 'package:citymate/features/map/application/distance_unit.dart';
 import 'package:citymate/features/map/application/map_view_mode.dart';
+import 'package:citymate/features/settings/data/store_review.dart';
 import 'package:citymate/features/settings/presentation/screens/account_export_page.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
 import 'package:citymate/features/settings/presentation/screens/issue_report_page.dart';
@@ -22,6 +23,7 @@ import 'package:citymate/features/settings/presentation/widgets/map_cache_row.da
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
+import 'package:citymate/features/settings/presentation/widgets/store_review_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/text_size_choice.dart';
 import 'package:citymate/features/settings/presentation/widgets/theme_choice.dart';
 import 'package:flutter/material.dart';
@@ -82,7 +84,7 @@ enum Preference {
     'Yardım ve destek',
     AppIcons.help,
     AppColors.settingsOrange,
-    'iletişim sık sorulan sorular hata bildir sorun işletme başvuru değerlendir',
+    'iletişim sık sorulan sorular hata bildir sorun işletme başvuru değerlendir mağaza puan google play app store',
   ),
   about(
     'Uygulama hakkında',
@@ -260,6 +262,8 @@ class PreferencePage extends ConsumerWidget {
               label: 'Hata veya sorun bildir',
               onTap: () => openSettingsPage(context, const IssueReportPage()),
             ),
+            if (ref.watch(storeReviewProvider) case final store?)
+              StoreReviewRow(key: ObjectKey(store), store: store),
             businessApplication,
           ],
         ),
@@ -276,15 +280,16 @@ class PreferencePage extends ConsumerWidget {
             ),
           ],
         ),
-        const SettingsGroup(
-          title: 'Yakında',
-          children: [
-            SettingsInfo(
-              'Uygulamayı değerlendir',
-              'CityMate mağazada yayımlandığında buradan değerlendirme yapabileceksin.',
-            ),
-          ],
-        ),
+        if (ref.watch(storeReviewProvider) == null)
+          const SettingsGroup(
+            title: 'Yakında',
+            children: [
+              SettingsInfo(
+                StoreReviewRow.label,
+                'Mağaza bağlantısı doğrulandığında bu satır CityMate’in mağaza sayfasını açacak. Puanını yalnızca mağazada verebilirsin.',
+              ),
+            ],
+          ),
       ],
       Preference.about => [
         SettingsGroup(

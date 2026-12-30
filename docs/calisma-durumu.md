@@ -1,5 +1,35 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 UTC · Uygulamayı değerlendir
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/1a3bc9d44dc14666bd601bfff1ec968d085fff10) · [7 görüntü ve mağaza doğrulaması](kanit/2026-12-30/magaza/README.md) · [Ağ listesi](ag-erisimi.md)
+
+**Durum** — Ayarlar → Yardım ve destek. Yönlendirme ve derleme öncesi
+kimlik kontrolü hazır. Gerçek mağaza doğrulaması bekliyor. Her iki platformda da
+paket kimliği `com.citymate.citymate`. Depoda sayısal App Store kimliği
+bulunamadı. Bulut ağı `play.google.com` ve `itunes.apple.com` sorgularını
+403 ile engelledi. İzin değişikliği onaylanmadı. Bu sonuç yayın durumunu
+göstermez. Doğrulanmamış sürümde “Yakında” korunuyor.
+
+**Etkinleşme** — İlgili yayıncı değişkeni tanımlandığında Codemagic
+resmî Türkiye mağazasıyla paket ve yayıncıyı karşılaştırır. Eşleşme varsa
+ilgili platformda tek dokunuşla mağaza açılır. Mağaza uygulaması yoksa
+aynı HTTPS adresi tarayıcıya iletilir. Puan veya tıklama kaydı tutulmaz.
+Kontrol başarısız olursa bağlantı devre dışı kalır. Önizleme iş akışları,
+veritabanı ve ağ izinleri değişmedi.
+
+**Kontroller** — Flutter uygulama ağacı `5654ebe3847d19774e52f7fe6055366d4f2042b6`.
+Bağımlılık kilidi, biçim ve analiz temiz. 943/943 Flutter testi ve altı
+çevrimdışı mağaza kontrolü geçti. Codemagic şeması, yedi manuel iş akışı,
+37 Bash adımı ve dokuz benzetilmiş yapılandırma sınandı. Harici mağaza
+açılmadı. Fiziksel Android ve iPhone denemesi bekliyor. APK derlenmedi.
+
+**Sıradaki iş** — Üç “Yakında” satırı dış bağımlılık bekliyor. Toplu taşıma
+için belediye yanıtı, çevrimdışı şehirler için kaynak ve indirme boyutu,
+değerlendirme için mağaza kaydı gerekli. Bağımsız olarak
+[Mersin ilk kadrajı ve Tarsus etiketi](teknik-plan.md#yardım-ve-destek)
+ile devam et. Mevcut Linux görüntüsünü iki temayla karşılaştır.
+
 ## 30 Aralık 2026 UTC · Hata veya sorun bildir
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/528e1c3e4a104577f043e4d4d070da304fb13c45) · [12 ekran görüntüsü](kanit/2026-12-30/sorun-bildir/README.md) · [Veritabanı ve yayım](supabase-kurulum.md#3l-sorun-bildirimleri)

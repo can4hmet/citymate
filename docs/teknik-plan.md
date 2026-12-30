@@ -52,7 +52,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Belediye yanıtı bekleniyor. [Mesafe birimi ve ölçek](kanit/2026-12-30/mesafe-birimi/README.md) etkin. |
 | 7 | Veri ve depolama | [Önbelleği temizleme](kanit/2026-12-30/onbellek/README.md) Flutter testlerini geçti. Çevrimdışı şehirler bekliyor. |
 | 8 | Erişilebilirlik | [Yüksek kontrast](kanit/2026-12-30/yuksek-kontrast/README.md) iki temada etkin. Bu kategoride bekleyen satır kalmadı. |
-| 9 | Yardım ve destek | [Hata veya sorun bildir](kanit/2026-12-30/sorun-bildir/README.md) Flutter ve yerel Supabase üzerinde doğrulandı. Mağazada değerlendirme bekliyor. |
+| 9 | Yardım ve destek | [Hata veya sorun bildir](kanit/2026-12-30/sorun-bildir/README.md) Flutter ve yerel Supabase üzerinde doğrulandı. [Mağaza bağlantısı](kanit/2026-12-30/magaza/README.md) yerelde sınandı. Yayın ve cihaz doğrulaması bekliyor. |
 
 ### Engellenenler için ilk gerçek hedef
 
@@ -184,11 +184,15 @@ misafir ve üye için yerelde doğrulandı. Aynı gönderim iki kez kaydedilmez.
 [saklama süresi, belge sürümü ve dağıtım adımlarını](supabase-kurulum.md#3l-sorun-bildirimleri)
 tamamla. Destek adresini kopyalama ve güvenlik iletişimi korunuyor.
 
-**Sıradaki bağımsız iş** — Uygulamayı değerlendir. Android ve iOS için
-mağaza kimliklerini ve yayın durumunu doğrula. İptal, mağaza uygulaması
-bulunmaması, çevrimdışı kullanım ve geçersiz bağlantı durumlarını sına.
-Kullanıcının değerlendirme bırakıp bırakmadığını tahmin etme. Mağaza
-erişimi doğrulanmadan işlemi tamamlandı olarak işaretleme.
+[Uygulamayı değerlendir](kanit/2026-12-30/magaza/README.md) için bağlantı,
+mağaza yoksa tarayıcıya geçiş, iptal ve hata durumları yerelde sınandı.
+Türkiye mağaza kayıtları ve yayıncı kimlikleri doğrulanana kadar ilgili
+platformda “Yakında” korunur. Canlı mağaza ve fiziksel cihaz denemesi bekliyor.
+
+**Sıradaki bağımsız iş** — [Mersin ilk kadrajı](kanit/2026-12-30/canli-harita/README.md).
+Mersin adının görünmemesini ve Tarsus etiketinin sağ kenarda kesilmesini iki
+temada tekrar ölç. Etiket, maske ve kamera etkilerini ayır. Gerçek görüntüyle
+doğrula. Belediye verisi ve toplu çevrimdışı indirme izinleri bekliyor.
 
 ## İş sırası
 

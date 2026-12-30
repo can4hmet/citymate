@@ -230,6 +230,14 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
   [Arayüz testleri](../app/test/features/settings/issue_report_page_test.dart) ·
   [Gönderim testleri](../app/test/features/settings/issue_report_test.dart)
 
+- [Uygulamayı değerlendir](kanit/2026-12-30/magaza/README.md) için
+  `tools/cloud/check_store_listing.py` yayıncı ile uygulama kimliğini
+  denetler. `codemagic.yaml` uygun platformun sonucunu Flutter'a iletir.
+  `data/store_review.dart` yalnızca resmî HTTPS hedeflerini oluşturur.
+  `presentation/widgets/store_review_row.dart` aynı anda bir işlem başlatır.
+  Önizleme, kontrol başarısızlığı veya eksik kimlik durumunda
+  `PreferencePage` bilgi satırını korur.
+
 ### Bildirim türleri ve cihaz testi
 
 - `presentation/screens/preference_pages.dart` ve `notification_pages.dart` test düğmesini, kanal özetlerini ve ayrıntı sayfalarını açar. Pazarlama rızası `MarketingConsentRow` içinde kalır.

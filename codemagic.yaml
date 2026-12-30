@@ -65,7 +65,12 @@ workflows:
         script: flutter test
       - name: Build iOS (unsigned)
         script: |
+          listing=""
+          if [ -n "${CITYMATE_APP_STORE_SELLER:-}" ]; then
+            listing=$(python3 ../tools/cloud/check_store_listing.py ios) || listing=""
+          fi
           flutter build ios --release --no-codesign \
+            --dart-define="CITYMATE_APP_STORE_LISTING=$listing" \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
       - name: Package unsigned .ipa
@@ -201,7 +206,12 @@ workflows:
           xcode-project use-profiles
       - name: Build signed .ipa
         script: |
+          listing=""
+          if [ -n "${CITYMATE_APP_STORE_SELLER:-}" ]; then
+            listing=$(python3 ../tools/cloud/check_store_listing.py ios) || listing=""
+          fi
           flutter build ipa --release \
+            --dart-define="CITYMATE_APP_STORE_LISTING=$listing" \
             --build-number=$PROJECT_BUILD_NUMBER \
             --dart-define=SUPABASE_URL=$SUPABASE_URL \
             --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY \
@@ -274,7 +284,12 @@ workflows:
       - name: Build Android APK
         script: |
           set -eu
+          listing=""
+          if [ -n "${CITYMATE_PLAY_PUBLISHER:-}" ]; then
+            listing=$(python3 ../tools/cloud/check_store_listing.py android) || listing=""
+          fi
           flutter build apk --release --no-pub \
+            --dart-define="CITYMATE_PLAY_LISTING=$listing" \
             --build-number="$PROJECT_BUILD_NUMBER" \
             --dart-define="SUPABASE_URL=$SUPABASE_URL" \
             --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
