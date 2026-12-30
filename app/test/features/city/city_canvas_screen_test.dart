@@ -12,6 +12,7 @@ import 'package:citymate/features/city/presentation/widgets/province_glyph.dart'
 import 'package:citymate/features/city/presentation/widgets/province_list_view.dart';
 import 'package:citymate/features/city/presentation/widgets/province_result_list.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -605,6 +606,46 @@ void main() {
         }
       }
     }
+
+    testWidgets('large device and app text still allow map, list and search', (
+      tester,
+    ) async {
+      await pumpPicker(tester, size: const Size(320, 640), textScale: 2.16);
+      await tester.tap(find.bySemanticsLabel('Liste görünümüne geç'));
+      await tester.pumpAndSettle();
+      expect(find.text('Adana'), findsOneWidget);
+      final longName = find.text('Afyonkarahisar');
+      expect(
+        tester.renderObject<RenderParagraph>(longName).didExceedMaxLines,
+        isFalse,
+      );
+      final last = find.bySemanticsLabel('Z harfine git');
+      await tester.ensureVisible(last);
+      await tester.pumpAndSettle();
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(find.text('Zonguldak').hitTestable(), findsOneWidget);
+      final letter = find.bySemanticsLabel('M harfine git');
+      await tester.ensureVisible(letter);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(letter).shortestSide, greaterThanOrEqualTo(44));
+      await tester.tap(letter);
+      await tester.pumpAndSettle();
+      expect(find.text('Manisa'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Harita görünümüne geç'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'afyon');
+      await tester.pumpAndSettle();
+      expect(find.text('Afyonkarahisar'), findsOneWidget);
+      expect(
+        tester.renderObject<RenderParagraph>(longName).didExceedMaxLines,
+        isFalse,
+      );
+      await tester.enterText(find.byType(TextField), 'zzzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Eşleşme yok'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('lifts the search field above the keyboard', (tester) async {
       await pumpPicker(tester);

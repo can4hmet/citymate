@@ -46,7 +46,7 @@ flowchart TD
 gerçek `SupabaseAuthRepository` nesnesini provider'a bağlar. Eksik bağlantıda
 üretim sessizce fake backend'e dönmez. `app.dart` tema ve router'ı birleştirir.
 
-Oturum FlutterSecureStorage'da; tema, onboarding, harita görünümü ve seçili şehir SharedPreferences'ta.
+Oturum FlutterSecureStorage'da; tema, yazı boyutu, onboarding, harita görünümü ve seçili şehir SharedPreferences'ta.
 İstemci publishable/anon anahtarı bir sır veya yetkilendirme sınırı değildir;
 kişisel verinin sınırı sunucudaki RLS ve grant kurallarıdır.
 
@@ -245,6 +245,20 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 - `city_screen.dart` Mersin için yüklenmiş sonuçları `city_mask.dart` ile kategori renginde harita katmanına çevirir. Arama bütün yayındaki kayıtları sunucuda tarar.
 - `presentation/place_page.dart` listeyi, işletme kartını ve yorumları sunar. `presentation/blocked_page.dart` Gizlilik ve güvenlik içinden açılır. Onay ve sayfalama `presentation/discovery_widgets.dart` içinde.
 - [Yetkiler ve yayım](supabase-kurulum.md#3f-engellenenler) · [Flutter testleri](../app/test/features/discovery) · [Yerel sunucu testi](../tools/cloud/check_blocks.py) · [İki temada ekranlar](kanit/2026-12-30/engellenenler/README.md)
+
+## Yazı boyutu
+
+`features/settings/presentation/widgets/text_size_choice.dart` seçimi ve
+canlı önizlemeyi gösterir. `core/theme/text_size_controller.dart` her metin
+boyutu için telefonun döndürdüğü değeri kullanır. `app.dart` ölçeği
+`AppLockGate` ve yönlendiricinin üzerinde tek kez uygular. Harita görünümü
+ve yazı boyutu `core/utils/device_preference.dart` üzerinden ayrı
+anahtarlarla kaydedilir. Başarısız yazmada önceki seçim korunur.
+
+Şehir görünümünde `map_style.dart` sembol katmanlarının özgün yazı boyutlarını
+aynı ölçekle işler. `city_screen.dart` ölçek değiştiğinde önbellekteki stili
+yeniler. İl seçiminde `province_list_view.dart` satır ölçülerini harf
+dizinindeki atlamalarda da kullanır. [İki tema ve küçük ekran örnekleri](kanit/2026-12-30/yazi-boyutu/README.md).
 
 ## Şehir seçimi — features/city
 

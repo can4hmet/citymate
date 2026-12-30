@@ -185,7 +185,7 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
 
   /// Room the panel takes at the foot of the screen, so the country is
   /// framed inside what is left rather than behind it.
-  static const double _panelHeight = 78;
+  double get _panelHeight => SearchPill.heightFor(context) + 22;
 
   Widget _buildCanvas(ProvinceAtlas atlas) {
     final results = atlas.search(_query);
@@ -282,8 +282,14 @@ class _CityCanvasScreenState extends ConsumerState<CityCanvasScreen> {
   ///
   /// Two small pills now, where a 132pt slab used to be. That difference is
   /// most of what got the north of the country back onto the screen.
-  double _chromeHeight(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + 56 + AppSpacing.space2;
+  double _chromeHeight(BuildContext context) {
+    final titleHeight = _TopBar.needsRoom(context)
+        ? MediaQuery.textScalerOf(context).scale(20) * 2.2
+        : 56.0;
+    return MediaQuery.paddingOf(context).top +
+        titleHeight.clamp(56, double.infinity) +
+        AppSpacing.space2;
+  }
 }
 
 /// The rail across the top of the map.
@@ -324,10 +330,14 @@ class _TopBar extends ConsumerWidget {
   /// frames.
   static const Duration _beamDwell = Duration(seconds: 14);
 
+  static bool needsRoom(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(20) > 26;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final held = still || context.reducedMotion;
+    final compact = needsRoom(context);
 
     final bar = Padding(
       padding: EdgeInsets.fromLTRB(
@@ -348,17 +358,18 @@ class _TopBar extends ConsumerWidget {
           // The silhouette, not the full-colour file: that one's pin is a
           // hole, and here the hole is exactly right — it lets the map show
           // through the middle of the pin.
-          Image.asset(
-            'assets/brand/mark_mono.png',
-            height: 42,
-            // One flat colour, and it is the surface's own text colour —
-            // white on the night sheet, ink on the pale one. §10 says the
-            // silhouette takes the on-colour of whatever it is standing on;
-            // a mark painted in the brand gradient over a blue map was the
-            // brand competing with itself.
-            color: colors.textPrimary,
-          ),
-          const SizedBox(width: AppSpacing.space1 + 4),
+          if (!compact)
+            Image.asset(
+              'assets/brand/mark_mono.png',
+              height: 42,
+              // One flat colour, and it is the surface's own text colour —
+              // white on the night sheet, ink on the pale one. §10 says the
+              // silhouette takes the on-colour of whatever it is standing on;
+              // a mark painted in the brand gradient over a blue map was the
+              // brand competing with itself.
+              color: colors.textPrimary,
+            ),
+          if (!compact) const SizedBox(width: AppSpacing.space1 + 4),
           // Expanded, not Flexible: the text block has to absorb the slack
           // or the button ends up wherever the title happens to stop, which
           // is not a corner.
@@ -367,18 +378,19 @@ class _TopBar extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'CITYMATE',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.labelSmall.copyWith(
-                    color: colors.textTertiary,
-                    letterSpacing: 2,
+                if (!compact)
+                  Text(
+                    'CITYMATE',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: colors.textTertiary,
+                      letterSpacing: 2,
+                    ),
                   ),
-                ),
                 Text(
                   'Şehir seçin',
-                  maxLines: 1,
+                  maxLines: compact ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.heading.copyWith(
                     color: colors.textPrimary,

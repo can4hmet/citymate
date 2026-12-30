@@ -162,6 +162,7 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     List<PublishedPlace> places,
     Color hospitalColor,
     bool satellite,
+    TextScaler textScaler,
   ) {
     final key = (
       base,
@@ -171,12 +172,18 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
       places,
       hospitalColor,
       satellite,
+      textScaler,
     );
     final cached = _style;
     if (cached != null && _styleKey == key) return cached;
     _styleKey = key;
     return _style = buildCityMapStyle(
-      paintedBaseStyle: buildMapStyle(base, palette, satellite: satellite),
+      paintedBaseStyle: buildMapStyle(
+        base,
+        palette,
+        satellite: satellite,
+        textScaler: textScaler,
+      ),
       palette: palette,
       cityGeometry: geometry,
       voidColour: voidColour,
@@ -307,6 +314,7 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                     places,
                     colors.categories.hospital,
                     satellite != null,
+                    MediaQuery.textScalerOf(context),
                   );
                   return LayoutBuilder(
                     builder: (context, constraints) {

@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Yazı boyutu
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/1413c149c42d382ff972a8a510f368af6cd5f02b) · [12 ekran görüntüsü](kanit/2026-12-30/yazi-boyutu/README.md) · [Cihaz tercihleri](ayar-verileri.md#telefona-özgü-ayarlar)
+
+**Kullanım** — Ayarlar → Görünüm → Yazı boyutu grubunda önizleme ve üç seçim var. Varsayılan Sistem telefonun yazı ayarını kullanır. Büyük ve Daha büyük işletim sisteminin her yazı için hesapladığı boyutu sırasıyla %10 ve %20 büyütür. Ayar hemen uygulanır ve bu cihazda `text_size` olarak saklanır. Ağ veya hesap gerekmez. Yazma başarısız olursa önceki seçim korunur ve aynı satırdan tekrar denenebilir.
+
+**Uygulama** — `CityMateApp` metin ölçeğini uygulama kilidinin ve yönlendiricinin üzerinde bir kez uygular. Seçim değiştiğinde açık form, yazılan metin ve iletişim kutusu korunur. Harita görünümü ve yazı boyutu ayrı anahtarlarla aynı yerel kayıt yordamını kullanır. MapLibre’ın dokuz metin katmanı özgün stil değerlerinden ölçeklenir. Supabase veya mağaza değişikliği yok. Önceki sürüm ek kayıt anahtarını yok sayar.
+
+**Yerleşim** — Mevcut gruplu ayarlar, tema seçimi ve bildirim satırları örnek alındı. 320 × 640 ekranda %180 sistem ve %20 ek büyütme birlikte denendi. Gerçek yazı tipleriyle yapılan kontrolde doğrulama adresi sıkıştı, il adları ve geri sayım kesildi. Adres ile Değiştir bağlantısı gerektiğinde alt alta gelir. Düğmeler, liste satırları ve arama alanı metne yer açar. Harf dizini kaydırılabilir. Standart incelemede engelleyici bulgu yoktu. Değişken satır yüksekliğinin son harfe atlamayı etkileme olasılığı için Zonguldak ve ardından M bölümüne geçiş hem widget testinde hem uygulama yazı tipleriyle doğrulandı.
+
+**Kontroller** — Test edilen uygulama ağacı `9067eaf63d04a668fd20744da59ca1b841455d9a`. Flutter 3.38.4 ile bağımlılık kilidi, biçim ve analiz temiz. Tam pakette 882/882 Flutter testi, ayrıca 14/14 harita aracı testi geçti (çıkış 0). Yeniden açılış, geçersiz kayıt, çift dokunma, hatalı kayıt, işletim sistemi ölçeğindeki değişiklik, doğrusal olmayan ölçekleme, seçim semantiği, iki tema ve klavyeyle kod girişi sınandı. Geçici gezinme denemesinde on ayar kategorisi açıldı.
+
+**Kanıt sınırı** — Mersin için üç stil dosyası MapLibre doğrulamasını geçti. Linux MapLibre Native 6.4.1 ile yerel örnek vektör karosunda Türkçe mahalle ve sokak adlarının büyüdüğü görüldü. Canlı OpenFreeMap, fiziksel Android ve iOS, TalkBack, VoiceOver ve cihaz performansı doğrulanmadı. APK derlenmedi.
+
+**Sıradaki iş** — Görünüm kategorisinde “Yakında” kalmadı. Dört kategoride yedi satır kaldı. [Konum ve harita → Toplu taşıma katmanı](teknik-plan.md#konum-ve-harita) için önce Mersin’de kullanılabilecek güncel hat, durak, güzergâh ve sefer verisinin kaynağını ve kullanım hakkını doğrula.
+
 ## 30 Aralık 2026 · Varsayılan harita görünümü
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/1d463aacfedf624dcea59a6e63c7bf5356286325) · [Ayarlar ve Mersin önizlemeleri](kanit/2026-12-30/uydu/README.md) · [Kaynaklar, lisans ve üretim](veri-kaynaklari.md#uydu-görünümü--copernicus-sentinel-2)

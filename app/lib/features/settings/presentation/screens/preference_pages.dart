@@ -17,6 +17,7 @@ import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dar
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
+import 'package:citymate/features/settings/presentation/widgets/text_size_choice.dart';
 import 'package:citymate/features/settings/presentation/widgets/theme_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +47,7 @@ enum Preference {
     'Görünüm',
     AppIcons.moonStar,
     AppColors.settingsIndigo,
-    'kişiselleştirme tema koyu açık sistem yazı boyutu uydu sokak harita',
+    'kişiselleştirme tema koyu açık sistem yazı boyutu metin puntoları büyüt daha büyük okunabilirlik uydu sokak harita',
   ),
   location(
     'Konum ve harita',
@@ -135,16 +136,7 @@ class PreferencePage extends ConsumerWidget {
       Preference.appearance => const [
         ThemeChoice(),
         _MapViewChoice(),
-        SettingsGroup(
-          title: 'Yakında',
-          children: [
-            SettingsInfo(
-              'Yazı boyutu',
-              'CityMate cihazındaki yazı boyutunu kullanır. Uygulamaya özel boyut ayarı hazırlanıyor.',
-              value: 'Sistem',
-            ),
-          ],
-        ),
+        TextSizeChoice(),
       ],
       Preference.location => [
         SettingsGroup(
@@ -175,7 +167,7 @@ class PreferencePage extends ConsumerWidget {
           children: [
             SettingsInfo(
               'Cihazda tutulan tercihler',
-              'Seçtiğin şehir, tema ve varsayılan harita görünümü bu cihazda saklanır. Bunları Ayarlar’dan değiştirebilirsin.',
+              'Seçtiğin şehir, tema, yazı boyutu ve varsayılan harita görünümü bu cihazda saklanır. Bunları Ayarlar’dan değiştirebilirsin.',
             ),
             SettingsInfo(
               'Harita verileri',

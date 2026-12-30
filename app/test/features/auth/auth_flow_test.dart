@@ -25,6 +25,7 @@ import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/presentation/legal_document_screen.dart';
 import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -67,6 +68,17 @@ class _PendingRegistration extends FakeAuthRepository {
     if (deny) throw const AuthFailure.invalidCredentials();
     return super.acceptRegistration(userId: userId, decision: decision);
   }
+}
+
+class _PendingCode extends FakeAuthRepository {
+  final response = Completer<AppUser>();
+
+  @override
+  Future<AppUser> verifyEmailCode({
+    required String email,
+    required String code,
+    ConsentDecisions? consents,
+  }) => response.future;
 }
 
 class _DelayedProof extends FakeAuthRepository {
@@ -973,6 +985,38 @@ void main() {
       expect(find.byType(CityCanvasScreen), findsOneWidget);
     });
   }
+
+  testWidgets('large type leaves space for the recipient and pending code', (
+    tester,
+  ) async {
+    final repository = _PendingCode();
+    await pumpApp(tester, repository: repository);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2.16;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const email = 'deneme@example.com';
+    await openPath(
+      tester,
+      AppRoutes.verifyCodePath(channel: 'eposta', destination: email),
+    );
+    final address = tester.getRect(find.text(email));
+    final change = tester.getRect(find.text('Değiştir'));
+    expect(change.top, greaterThanOrEqualTo(address.bottom));
+    final resend = find.textContaining('Yeni kod gönder (');
+    expect(
+      tester.renderObject<RenderParagraph>(resend).didExceedMaxLines,
+      isFalse,
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.enterText(find.byType(EditableText).first, '123456');
+    await tester.pump();
+    expect(find.text('Kod doğrulanıyor…'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    repository.response.completeError(const AuthFailure.invalidCode());
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('registration target survives a direct link, changing email '
       'and switching to sign-in', (tester) async {

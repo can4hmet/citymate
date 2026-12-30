@@ -161,14 +161,18 @@ class _ResultRowState extends State<ResultRow> {
 class PlateBadge extends StatelessWidget {
   const PlateBadge({required this.code, super.key});
 
+  static double widthFor(TextScaler scaler) =>
+      (scaler.scale(11) * 2 + 8).clamp(38, double.infinity);
+
   final String code;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final scaler = MediaQuery.textScalerOf(context);
     return Container(
-      width: 38,
-      height: 30,
+      width: widthFor(scaler),
+      height: (scaler.scale(11) * 1.3 + 8).clamp(30, double.infinity),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: colors.surfaceMuted,
@@ -207,18 +211,11 @@ class HighlightedName extends StatelessWidget {
     final span = _match(name, query);
 
     if (span == null) {
-      return Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: base,
-      );
+      return Text(name, style: base);
     }
     // Text.rich rather than RichText: it inherits the ambient text scale
     // and is what `find.text(..., findRichText: true)` can see.
     return Text.rich(
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
       TextSpan(
         style: base,
         children: [

@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Theme extends ThemeModeController {
   _Theme(this.mode);
@@ -90,6 +91,8 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
     }
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     taps = 0;
     lock = _Lock(initial);
     router = GoRouter(
@@ -121,6 +124,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           appLockControllerProvider.overrideWith(() => lock),
           appRouterProvider.overrideWithValue(router),
           authControllerProvider.overrideWith(_Guest.new),

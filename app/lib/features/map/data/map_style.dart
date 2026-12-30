@@ -240,12 +240,23 @@ String buildMapStyle(
   String baseStyle,
   MapPalette palette, {
   bool satellite = false,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
   final style = jsonDecode(baseStyle) as Map<String, dynamic>;
   final layers = (style['layers'] as List<dynamic>)
       .cast<Map<String, dynamic>>();
 
   for (final layer in layers) {
+    // MapLibre draws these labels outside Flutter's text tree. Always
+    // scale the pinned size, never the last rendered style.
+    if (layer['type'] == 'symbol' && textScaler != TextScaler.noScaling) {
+      final layout = layer['layout'] as Map<String, dynamic>?;
+      final size = layout?['text-size'];
+      if (layout != null && size is num) {
+        layout['text-size'] = textScaler.scale(size.toDouble());
+      }
+    }
+
     final metadata = layer['metadata'] as Map<String, dynamic>?;
     final roles = metadata?['citymate:roles'] as Map<String, dynamic>?;
     if (roles == null || roles.isEmpty) continue;

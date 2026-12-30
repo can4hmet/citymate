@@ -154,7 +154,8 @@ void main() {
           if (section.key == Preference.appearance.title) {
             expect(find.text('Harita teması'), findsNothing);
             expect(find.text('VARSAYILAN HARİTA GÖRÜNÜMÜ'), findsOneWidget);
-            expect(find.text('Yazı boyutu'), findsOneWidget);
+            expect(find.text('YAZI BOYUTU'), findsOneWidget);
+            expect(find.text('YAKINDA'), findsNothing);
           }
           final emblem = find.descendant(
             of: find.byType(SettingsHeader),
@@ -329,6 +330,9 @@ void main() {
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(t.widget<TextField>(input).controller!.text, 'gorunum');
+    await t.enterText(input, 'metin buyut');
+    await t.pumpAndSettle();
+    expect(find.text('Görünüm'), findsOneWidget);
     await t.enterText(input, 'sifre degistir');
     await t.pumpAndSettle();
     expect(find.text('Hesabım'), findsOneWidget);

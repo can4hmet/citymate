@@ -419,6 +419,12 @@ class SearchPill extends StatelessWidget {
 
   static const double height = 56;
 
+  static double heightFor(BuildContext context) =>
+      (MediaQuery.textScalerOf(context).scale(16) * 1.5 + 28).clamp(
+        height,
+        double.infinity,
+      );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -428,7 +434,7 @@ class SearchPill extends StatelessWidget {
     return AnimatedContainer(
       duration: still ? Duration.zero : const Duration(milliseconds: 200),
       curve: Curves.easeOut,
-      height: height,
+      height: heightFor(context),
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         gradient: focused ? AppGradients.horizontal : null,
@@ -603,8 +609,12 @@ class ViewSwitch extends StatelessWidget {
           dwell: const Duration(seconds: 14),
           wake: wake,
           child: Container(
-            width: 64,
-            height: SearchPill.height,
+            constraints: BoxConstraints(
+              minWidth: 64,
+              minHeight: SearchPill.heightFor(context),
+              maxWidth: (MediaQuery.sizeOf(context).width * .4).clamp(64, 156),
+            ),
+            padding: const EdgeInsets.all(AppSpacing.half),
             decoration: BoxDecoration(
               color: colors.surface,
               borderRadius: BorderRadius.circular(AppRadii.control + 4),
@@ -628,6 +638,7 @@ class ViewSwitch extends StatelessWidget {
               ),
               child: Column(
                 key: ValueKey(goingToList),
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
@@ -638,6 +649,7 @@ class ViewSwitch extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     goingToList ? 'LİSTE' : 'HARİTA',
+                    textAlign: TextAlign.center,
                     style: AppTextStyles.labelSmall.copyWith(
                       color: colors.textTertiary,
                       fontSize: 9,
@@ -671,16 +683,15 @@ class _ResultsHeader extends StatelessWidget {
         AppSpacing.space2,
         AppSpacing.half,
       ),
-      child: Row(
-        children: [
-          Text(
-            count == 0 ? 'Eşleşme yok' : '$count il',
-            style: AppTextStyles.labelSmall.copyWith(
-              color: colors.textTertiary,
-              letterSpacing: 1.4,
-            ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          count == 0 ? 'Eşleşme yok' : '$count il',
+          style: AppTextStyles.labelSmall.copyWith(
+            color: colors.textTertiary,
+            letterSpacing: 1.4,
           ),
-        ],
+        ),
       ),
     );
   }

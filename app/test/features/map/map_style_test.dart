@@ -61,6 +61,45 @@ void main() {
             as String,
       );
 
+  for (final satellite in [false, true]) {
+    test(
+      'scales every map label once without changing geometry, satellite=$satellite',
+      () {
+        for (final theme in MapTheme.values) {
+          List<Map<String, dynamic>> layers(TextScaler scaler) => layersOf(
+            jsonDecode(
+                  buildMapStyle(
+                    base,
+                    theme.palette,
+                    satellite: satellite,
+                    textScaler: scaler,
+                  ),
+                )
+                as Map<String, dynamic>,
+          );
+          final original = layers(TextScaler.noScaling);
+          final enlarged = layers(const TextScaler.linear(2.16));
+          final labels = <String>[];
+          for (final item in original.where((l) => l['type'] == 'symbol')) {
+            final layout = item['layout'] as Map<String, dynamic>;
+            final size = layout['text-size'] as num;
+            layout['text-size'] = size * 2.16;
+            labels.add(item['id'] as String);
+          }
+          expect(
+            labels,
+            containsAll([
+              'highway_name_other',
+              'place_suburb',
+              'place_city_large',
+            ]),
+          );
+          expect(enlarged, original);
+        }
+      },
+    );
+  }
+
   group('the pinned basemap', () {
     test('carries no colour of its own', () {
       // The whole arrangement rests on this: if a hex value ever survives

@@ -503,7 +503,11 @@ class _CityMapViewState extends ConsumerState<CityMapView> {
           final surface = ref.watch(mapSurfaceBuilderProvider)(
             context,
             MapSurfaceSpec(
-              styleJson: buildMapStyle(base, palette),
+              styleJson: buildMapStyle(
+                base,
+                palette,
+                textScaler: MediaQuery.textScalerOf(context),
+              ),
               showLocation: showLocation,
               initialCamera: widget.initialCamera,
               cameraBounds: widget.cameraBounds,

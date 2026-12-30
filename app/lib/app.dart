@@ -1,6 +1,7 @@
 import 'package:citymate/core/auth/app_lock_gate.dart';
 import 'package:citymate/core/routing/app_router.dart';
 import 'package:citymate/core/theme/app_theme.dart';
+import 'package:citymate/core/theme/text_size_controller.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -15,6 +16,7 @@ class CityMateApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeControllerProvider);
+    final textSize = ref.watch(textSizeProvider);
 
     return MaterialApp.router(
       title: 'CityMate',
@@ -42,16 +44,22 @@ class CityMateApp extends ConsumerWidget {
       // Translucent, so the tap still reaches whatever is underneath: a
       // button deeper in the tree wins the arena and this never steals a
       // press. It only ever fires for a tap nothing else wanted.
-      builder: (context, child) => AppLockGate(
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () {
-            final focus = FocusManager.instance.primaryFocus;
-            if (focus != null && focus.hasFocus) focus.unfocus();
-          },
-          child: child,
-        ),
-      ),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(textScaler: textSize.apply(media.textScaler)),
+          child: AppLockGate(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: () {
+                final focus = FocusManager.instance.primaryFocus;
+                if (focus != null && focus.hasFocus) focus.unfocus();
+              },
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }

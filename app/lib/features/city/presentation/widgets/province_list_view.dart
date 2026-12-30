@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
@@ -23,8 +24,8 @@ import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 /// right-hand side that goes straight to one.
 ///
 /// The rail is the reason this is a list rather than a long scroll. Eighty-one
-/// rows is four screens of flicking; a letter is one touch. Every row is a
-/// fixed height so the jump can be computed rather than searched for.
+/// names are grouped by initial. The rail and list share row measurements
+/// so a wrapped name never changes which section the next shortcut reaches.
 class ProvinceListView extends StatefulWidget {
   const ProvinceListView({
     required this.provinces,
@@ -48,10 +49,6 @@ class ProvinceListView extends StatefulWidget {
 class _ProvinceListViewState extends State<ProvinceListView> {
   final ScrollController _scroll = ScrollController();
 
-  /// Fixed, so a letter's position is arithmetic rather than a search.
-  static const double _rowExtent = 64;
-  static const double _letterExtent = 48;
-
   @override
   void dispose() {
     _scroll.dispose();
@@ -72,19 +69,26 @@ class _ProvinceListViewState extends State<ProvinceListView> {
     return entries;
   }
 
-  void _jumpTo(String letter, List<_Entry> entries) {
+  void _jumpTo(
+    String letter,
+    List<_Entry> entries,
+    double Function(_Entry) extent,
+  ) {
     var offset = 0.0;
     for (final entry in entries) {
       if (entry.province == null && entry.letter == letter) break;
-      offset += entry.province == null ? _letterExtent : _rowExtent;
+      offset += extent(entry);
     }
     unawaited(HapticFeedback.selectionClick());
+    final target = offset.clamp(0.0, _scroll.position.maxScrollExtent);
+    if (context.reducedMotion) {
+      _scroll.jumpTo(target);
+      return;
+    }
     unawaited(
       _scroll.animateTo(
-        offset.clamp(0, _scroll.position.maxScrollExtent),
-        duration: context.reducedMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 320),
+        target,
+        duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
       ),
     );
@@ -113,63 +117,95 @@ class _ProvinceListViewState extends State<ProvinceListView> {
         if (entry.province == null) entry.letter,
     ];
 
-    return Stack(
-      children: [
-        AnimationLimiter(
-          key: ValueKey(widget.query),
-          child: ListView.builder(
-            controller: _scroll,
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.space2,
-              widget.topInset,
-              // Room for the rail, so a long name never runs under it.
-              AppSpacing.space5,
-              widget.bottomInset +
-                  AppSpacing.space2 +
-                  MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            itemCount: entries.length,
-            itemBuilder: (context, index) {
-              final entry = entries[index];
-              return AnimationConfiguration.staggeredList(
-                position: index,
-                duration: still
-                    ? Duration.zero
-                    : const Duration(milliseconds: 240),
-                child: SlideAnimation(
-                  verticalOffset: still ? 0 : 18,
-                  child: FadeInAnimation(
-                    child: SizedBox(
-                      height: entry.province == null
-                          ? _letterExtent
-                          : _rowExtent,
-                      child: entry.province == null
-                          ? _LetterRule(letter: entry.letter)
-                          : _ProvinceRow(
-                              province: entry.province!,
-                              onTap: widget.onTap,
-                            ),
-                    ),
-                  ),
+    final scaler = MediaQuery.textScalerOf(context);
+    final letterHeight = math.max<double>(
+      48,
+      (scaler.scale(12) * 1.3).ceilToDouble() + 24,
+    );
+    final endInset = letters.length > 3
+        ? AppSpacing.space5 + AppSpacing.space2
+        : AppSpacing.space2;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Measure only names the list or a jump asks for. Discard these
+        // measurements when the available width or inherited font changes.
+        final rowWidth = constraints.maxWidth - AppSpacing.space2 - endInset;
+        final textWidth =
+            rowWidth - _ProvinceRow.insets - PlateBadge.widthFor(scaler);
+        final direction = Directionality.of(context);
+        final heights = <String, double>{};
+        double extent(_Entry entry) {
+          final name = entry.province?.name;
+          if (name == null) return letterHeight;
+          return heights.putIfAbsent(name, () {
+            final painter = TextPainter(
+              text: TextSpan(text: name, style: AppTextStyles.bodyLarge),
+              textScaler: scaler,
+              textDirection: direction,
+            )..layout(maxWidth: math.max<double>(1, textWidth));
+            final height = painter.height.ceilToDouble();
+            painter.dispose();
+            return math.max<double>(64, height + AppSpacing.space2);
+          });
+        }
+
+        return Stack(
+          children: [
+            AnimationLimiter(
+              key: ValueKey(widget.query),
+              child: ListView.builder(
+                controller: _scroll,
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.space2,
+                  widget.topInset,
+                  // Room for the rail, so a long name never runs under it.
+                  endInset,
+                  widget.bottomInset +
+                      AppSpacing.space2 +
+                      MediaQuery.viewInsetsOf(context).bottom,
                 ),
-              );
-            },
-          ),
-        ),
-        // The rail earns its space only when there is something to jump
-        // past. Filtered down to two letters it is a tall empty pill beside
-        // a short list.
-        if (letters.length > 3)
-          Positioned(
-            top: widget.topInset,
-            bottom: widget.bottomInset,
-            right: 2,
-            child: _LetterRail(
-              letters: letters,
-              onPick: (letter) => _jumpTo(letter, entries),
+                itemCount: entries.length,
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  return AnimationConfiguration.staggeredList(
+                    position: index,
+                    duration: still
+                        ? Duration.zero
+                        : const Duration(milliseconds: 240),
+                    child: SlideAnimation(
+                      verticalOffset: still ? 0 : 18,
+                      child: FadeInAnimation(
+                        child: SizedBox(
+                          height: extent(entry),
+                          child: entry.province == null
+                              ? _LetterRule(letter: entry.letter)
+                              : _ProvinceRow(
+                                  province: entry.province!,
+                                  onTap: widget.onTap,
+                                ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
-      ],
+            // The rail earns its space only when there is something to jump
+            // past. Filtered down to two letters it is a tall empty pill beside
+            // a short list.
+            if (letters.length > 3)
+              Positioned(
+                top: widget.topInset,
+                bottom: widget.bottomInset,
+                right: 2,
+                child: _LetterRail(
+                  letters: letters,
+                  onPick: (letter) => _jumpTo(letter, entries, extent),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -221,6 +257,11 @@ class _LetterRule extends StatelessWidget {
 class _ProvinceRow extends StatefulWidget {
   const _ProvinceRow({required this.province, required this.onTap});
 
+  static const double horizontal = AppSpacing.space1 + 4;
+  static const double gap = AppSpacing.space2 - 2;
+  static const iconSize = 18.0;
+  static const double insets = 2 * (horizontal + 1) + gap + iconSize;
+
   final Province province;
   final void Function(Province province) onTap;
 
@@ -252,7 +293,7 @@ class _ProvinceRowState extends State<_ProvinceRow> {
             duration: still ? Duration.zero : const Duration(milliseconds: 130),
             curve: Curves.easeOut,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.space1 + 4,
+              horizontal: _ProvinceRow.horizontal,
             ),
             decoration: BoxDecoration(
               color: _pressed
@@ -268,18 +309,20 @@ class _ProvinceRowState extends State<_ProvinceRow> {
             child: Row(
               children: [
                 PlateBadge(code: widget.province.id),
-                const SizedBox(width: AppSpacing.space2 - 2),
+                const SizedBox(width: _ProvinceRow.gap),
                 Expanded(
                   child: Text(
                     widget.province.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.bodyLarge.copyWith(
                       color: colors.textPrimary,
                     ),
                   ),
                 ),
-                Icon(AppIcons.forward, size: 18, color: colors.accent),
+                Icon(
+                  AppIcons.forward,
+                  size: _ProvinceRow.iconSize,
+                  color: colors.accent,
+                ),
               ],
             ),
           ),
@@ -305,38 +348,41 @@ class _LetterRail extends StatelessWidget {
       container: true,
       label: 'Harfe git',
       child: Container(
-        width: 26,
+        width: 46,
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.space1),
         decoration: BoxDecoration(
           color: colors.surface.withValues(alpha: isDark ? 0.5 : 0.75),
           borderRadius: BorderRadius.circular(AppRadii.pill),
           border: Border.all(color: colors.hairline),
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            for (final letter in letters)
-              Semantics(
-                button: true,
-                label: '$letter harfine git',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onPick(letter),
-                  child: SizedBox(
-                    width: 26,
-                    child: Center(
-                      child: Text(
-                        letter,
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: colors.textTertiary,
-                          fontSize: 10,
+        child: SingleChildScrollView(
+          primary: false,
+          child: Column(
+            children: [
+              for (final letter in letters)
+                Semantics(
+                  button: true,
+                  label: '$letter harfine git',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onPick(letter),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Center(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            letter,
+                            style: AppTextStyles.label.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

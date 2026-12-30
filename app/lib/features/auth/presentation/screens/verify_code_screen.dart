@@ -270,27 +270,29 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
               color: colors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadii.control),
             ),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.space1,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        byEmail ? 'GÖNDERİLDİĞİ ADRES' : 'GÖNDERİLDİĞİ NUMARA',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: colors.textTertiary,
-                        ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      byEmail ? 'GÖNDERİLDİĞİ ADRES' : 'GÖNDERİLDİĞİ NUMARA',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: colors.textTertiary,
                       ),
-                      const SizedBox(height: AppSpacing.half),
-                      Text(
-                        widget.destination,
-                        style: AppTextStyles.body
-                            .weighted(FontWeight.w800)
-                            .copyWith(color: colors.textPrimary),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: AppSpacing.half),
+                    Text(
+                      widget.destination,
+                      style: AppTextStyles.body
+                          .weighted(FontWeight.w800)
+                          .copyWith(color: colors.textPrimary),
+                    ),
+                  ],
                 ),
                 // Right where the mistake becomes visible. Someone who
                 // mistyped their number finds out on this screen, and the
@@ -335,10 +337,12 @@ class _VerifyCodeScreenState extends ConsumerState<VerifyCodeScreen> {
                 // different thing.
                 OrbitDots(color: colors.accent, width: 34, height: 14),
                 const SizedBox(width: AppSpacing.space1),
-                Text(
-                  'Kod doğrulanıyor…',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: colors.textSecondary,
+                Flexible(
+                  child: Text(
+                    'Kod doğrulanıyor…',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
               ],

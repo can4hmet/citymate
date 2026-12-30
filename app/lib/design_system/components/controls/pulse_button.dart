@@ -185,7 +185,10 @@ class _PulseButtonState extends State<PulseButton>
                   child: Center(
                     widthFactor: 1,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
                       child: widget.isLoading
                           ? OrbitDots(color: _foreground(context, accent))
                           : _Label(
@@ -251,8 +254,6 @@ class _Label extends StatelessWidget {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.body
                 .weighted(FontWeight.w800)
                 .copyWith(

@@ -36,6 +36,9 @@ class _DelayedPreferences extends Fake implements SharedPreferences {
   final Future<bool> write;
 
   @override
+  Object? get(String key) => prefs.get(key);
+
+  @override
   bool? getBool(String key) => prefs.getBool(key);
 
   @override
