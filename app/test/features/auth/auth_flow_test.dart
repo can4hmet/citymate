@@ -1278,6 +1278,27 @@ void main() {
     expect(auth.sentCodes, isEmpty);
   });
 
+  testWidgets(
+    'Apple checks availability and verifies consent before returning',
+    (tester) async {
+      await pumpApp(tester);
+      await openAccountDoor(tester);
+      final apple = find.bySemanticsLabel('Apple ile giriş yapın');
+      await tester.tap(apple);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Apple ile giriş şu anda kullanılamıyor'),
+        findsOneWidget,
+      );
+      auth.appleEnabled = true;
+      await tester.tap(apple);
+      await tester.pumpAndSettle();
+      await acceptDocuments(tester);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Apple Kullanıcısı'), findsOneWidget);
+    },
+  );
+
   testWidgets('Google says it is unavailable rather than failing silently', (
     tester,
   ) async {

@@ -173,6 +173,32 @@ Bu şema uygulamanın `AndroidManifest.xml`'inde kayıtlı ve
 
 ---
 
+### 2c. Bağlı hesaplar
+
+CityMate tarayıcı üzerinden Google ve Apple ile giriş ve mevcut hesaba
+bağlama akışlarını kullanır. Yayımdan önce sağlayıcı ayarlarını ve
+[Supabase kimlik bağlama ayarını](https://supabase.com/docs/guides/auth/auth-identity-linking)
+hedef projede kontrol edin.
+
+1. Kullanılacak sağlayıcıları Supabase Auth'ta etkinleştirin. Apple için
+   [web OAuth yapılandırmasında](https://supabase.com/docs/guides/auth/social-login/auth-apple)
+   Services ID, dönüş alan adı ve istemci gizli anahtarı gerekir. Sağlayıcının
+   kabul edeceği HTTPS dönüş adresi Supabase panelinde gösterilir. Gizli
+   anahtarları uygulamaya veya Git'e koymayın.
+2. **Allow manual linking** seçeneğini kontrol edin. Yerel CLI karşılığı
+   `auth.enable_manual_linking`. Sağlayıcı açık olsa da bu seçenek
+   kapalıyken kullanıcı kendi hesabına yeni bağlantı ekleyemez.
+3. **Redirect URLs** listesinde `io.citymate.app://login-callback/` ve
+   `io.citymate.app://login-callback/linked` ayrı ayrı bulunmalı.
+   İlk adres giriş ve kurtarmaya aittir. İkinci adres yalnızca uygulamaya
+   döndürür. Başarı, aynı oturumun güncel Auth kimlik listesiyle doğrulanır.
+4. Deneme hesabıyla tarayıcıyı iptal etmeyi, bağlamayı, uygulamaya dönmeyi,
+   bağlı yöntemle tekrar girişi, son yöntemi korumayı ve başka bir giriş
+   yöntemi varken kaldırmayı iOS ve Android'de kontrol edin.
+
+Bu sürümde yerel sağlayıcıların kapalı durumu ve denetimli HTTP yanıtları
+sınandı. Üretim yapılandırması değiştirilmedi.
+
 ## 3. Telefon (SMS) ile giriş
 
 **Authentication → Sign In / Providers → Phone**
@@ -250,4 +276,5 @@ Hiçbiri uygulama kodunda değişiklik gerektirmez.
 | Hesabım → Telefon | ✅ | ⏳ [işlev ve sağlayıcı](../supabase/README.md#telefon-ekleme-ve-değiştirme) | İlk eklemede bir, değişiklikte iki SMS |
 | Telefon + SMS kodu | ✅ | ❌ sağlayıcı | Sağlayıcı bağlanınca |
 | Google | ✅ | ✅ | **Çalışıyor** — aynı e-postalı hesaba bağlanıyor |
-| Apple | ⏳ | ❌ | Apple Developer hesabı gerekir |
+| Apple | ✅ | ⏳ yapılandırma | Tarayıcıdan giriş için Apple Developer ve Supabase ayarları gerekir |
+| Bağlı hesaplar | ✅ | ⏳ elle bağlama | Google ve Apple için ayrı dönüş adresini ve bağlantı kaldırmayı kontrol edin |

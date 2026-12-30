@@ -228,6 +228,7 @@ void main() {
       'https://example.com/?code=test',
       'io.citymate.app://unexpected/?code=test',
       'io.citymate.app://login-callback/other?code=test',
+      'io.citymate.app://login-callback/linked?code=test',
       '$callback?code=',
       '$callback?code=one&code=two',
       '$callback?code=one&extra=value',

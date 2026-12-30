@@ -219,6 +219,7 @@ class FakeAuthRepository implements AuthRepository {
   /// enabled the provider — which is what every real project does until
   /// someone switches it on, and therefore the case worth covering.
   bool googleEnabled = false;
+  bool appleEnabled = false;
 
   @override
   Future<AppUser> verifyEmailCode({
@@ -281,18 +282,22 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signInWithGoogle() async {
-    if (!googleEnabled) {
-      throw const AuthFailure.providerUnavailable('Google');
-    }
-    const email = 'google-user@example.com';
+  Future<void> signInWithGoogle() => _social('Google', googleEnabled);
+
+  @override
+  Future<void> signInWithApple() => _social('Apple', appleEnabled);
+
+  Future<void> _social(String name, bool enabled) async {
+    if (!enabled) throw AuthFailure.providerUnavailable(name);
+    final key = name.toLowerCase();
+    final email = '$key-user@example.com';
     final account = _accounts.putIfAbsent(
       email,
       () => _Account(
-        id: 'fake-google',
+        id: 'fake-$key',
         email: email,
         password: null,
-        displayName: 'Google Kullanıcısı',
+        displayName: '$name Kullanıcısı',
         accountType: AccountType.user,
         isConfirmed: true,
       ),

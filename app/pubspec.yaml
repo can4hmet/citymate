@@ -25,9 +25,8 @@ dependencies:
   permission_handler: 12.0.0
   shared_preferences: ^2.5.3
   skeletonizer: ^2.1.3
-  # Dependency only this increment — Supabase.initialize() is not called
-  # until the auth-flow increment.
   supabase_flutter: ^2.10.4
+  url_launcher: 6.3.2
 
 dev_dependencies:
   custom_lint: ^0.8.1

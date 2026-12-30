@@ -129,6 +129,7 @@ abstract interface class AuthRepository {
   /// configured on the server — which is a deployment state, not a user
   /// error, and is why it is not folded into `unexpected`.
   Future<void> signInWithGoogle();
+  Future<void> signInWithApple();
 
   /// Whether an account exists at [email].
   ///

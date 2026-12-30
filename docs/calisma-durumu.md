@@ -1,5 +1,17 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Bağlı hesaplar
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/0af947f58598291cda6cc7e9782d39575c162235) · [Altı Flutter görüntüsü](kanit/2026-12-30/bagli-hesaplar/README.md) · [Yayım ayarları](supabase-kurulum.md#2c-bağlı-hesaplar)
+
+**Uygulama** — Ayarlar → Hesabım → Bağlı hesaplar içinde Google ve Apple durumları Auth üzerinden okunuyor. E-postalar maskeleniyor. Apple giriş düğmesi de sağlayıcı açıksa tarayıcıyı açıyor. Bağlama dönüşü giriş ve şifre kurtarma dönüşlerinden ayrı. Başarı yalnız aynı oturumdaki güncel kimlik listesiyle gösteriliyor. Kaldırma onayından sonra seçilen kimlik ve diğer kullanılabilir giriş yöntemleri yeniden kontrol ediliyor.
+
+**Denetim** — Uygulama ağacı `69a25efafcc15af7435042743d3fc2f9d5077d6f`. Yerel Supabase ile giriş, sağlayıcı durumu ve yenileme sınandı. Denetimli HTTP ve widget testleri iptali, sağlayıcı hatalarını, gecikmiş dönüşü, aynı kullanıcıyla yeni oturumu, başka hesabı, bağlantı çakışmasını ve son giriş yönteminin korunmasını kapsıyor. Kilitli bağımlılıklar, Dart biçimi ve statik analiz temiz. Tam Flutter paketinde 691/691, bağımsız incelemede 15/15 test geçti. Test hesabı temizlendi.
+
+**Sınırlar** — Yerel ortamda Google ve Apple kapalı. Üretim değiştirilmedi. Hedef projede sağlayıcıları, elle bağlama ayarını ve `io.citymate.app://login-callback/linked` dönüş adresini doğrula. Gerçek OAuth ve fiziksel cihaz denemeleri bekliyor. Kod `dev/cloud-readiness` dalında. Codemagic’te bu dal seçilmeli. Kullanıcı açıkça istemedikçe APK derleme.
+
+**Sıradaki iş** — [Ayarlar sırasına](teknik-plan.md#ayarlardaki-yakında-seçenekleri) göre Hesabım → Oturum açık cihazlar. Önce yerel Auth üzerinde iki hesap ve birden fazla oturumla yalnız kendi oturumlarını görme ve diğer cihazdan çıkış davranışını doğrula. Cihaz adını veya konumunu güvenilir veri olmadan tahmin etme.
+
 ## 29 Aralık 2026 · Oturum açıkken şifre değiştirme
 
 [Telefon kaydının](https://github.com/can4hmet/citymate/commit/7a0503ca8e02a39e1e0ad0ef8c6bf270a9163707) ardından ilk “Yakında” işlemi açıldı. [Şifre ekranları](kanit/2026-12-29/sifre/README.md) · [Kalan iş sırası](teknik-plan.md#ayarlardaki-yakında-seçenekleri)

@@ -8,6 +8,7 @@ import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/presentation/widgets/delete_account_button.dart';
 import 'package:citymate/features/settings/application/email_change_controller.dart';
 import 'package:citymate/features/settings/application/profile_controller.dart';
+import 'package:citymate/features/settings/presentation/screens/linked_accounts.dart';
 import 'package:citymate/features/settings/presentation/widgets/email_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/password_editor.dart';
 import 'package:citymate/features/settings/presentation/widgets/phone_editor.dart';
@@ -119,11 +120,7 @@ class AccountSettings extends ConsumerWidget {
           title: 'Hesap yönetimi',
           children: [
             PasswordChangeRow(),
-            SettingsInfo(
-              'Bağlı hesaplar',
-              'Google ile giriş yapabilirsin. Apple ile giriş ve hesap bağlama açıldığında sağlayıcıları buradan yönetebileceksin.',
-              value: 'Yakında',
-            ),
+            LinkedAccountsRow(),
             SettingsInfo(
               'Oturum açık cihazlar',
               'Cihaz yönetimi kullanıma açıldığında oturumlarını görebilecek ve başka cihazlardan çıkış yapabileceksin.',

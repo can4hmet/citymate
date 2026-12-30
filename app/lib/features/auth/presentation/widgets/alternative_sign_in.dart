@@ -20,18 +20,14 @@ import 'package:go_router/go_router.dart';
 /// a city guide for people who mostly signed up for things with a phone
 /// number, and §1.11 already requires phone sign-in with a six-digit code.
 ///
-/// Phone opens its own screen and works end to end. Google makes the real
-/// call and comes back with `ProviderUnavailableFailure` until the provider
-/// is switched on in the Supabase project — a server state, so the screen
-/// reports it rather than pretending the button is decorative. Apple is the
-/// one method still stubbed: it needs a paid Apple developer account before
-/// there is anything to call.
+/// Google and Apple return through the same registered mobile callback.
+/// Disabled providers are reported before the browser opens.
 class AlternativeSignIn extends ConsumerStatefulWidget {
   const AlternativeSignIn({required this.enabled, super.key, this.returnTo});
 
   final bool enabled;
 
-  /// Carried through phone and Google sign-in so a guest stopped mid-action lands
+  /// Carried through phone and browser sign-in so a guest stopped mid-action lands
   /// back where they were.
   final String? returnTo;
 
@@ -41,7 +37,7 @@ class AlternativeSignIn extends ConsumerStatefulWidget {
 
 class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
   _Method? _busyWith;
-  bool _awaitingGoogle = false;
+  bool _awaitingBrowser = false;
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +45,8 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
     // form is invisible to the router's redirect, and another form may
     // still be mounted underneath it. Only the visible one can navigate.
     ref.listen(authControllerProvider, (_, next) {
-      if (!_awaitingGoogle || !next.isAuthenticated) return;
-      _awaitingGoogle = false;
+      if (!_awaitingBrowser || !next.isAuthenticated) return;
+      _awaitingBrowser = false;
       if (widget.enabled && (ModalRoute.isCurrentOf(context) ?? false)) {
         context.go(safeReturnTarget(widget.returnTo));
       }
@@ -104,20 +100,6 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
     ),
   };
 
-  /// Phone first, then Google, then Apple.
-  ///
-  /// **Phone leads because it is the one that works everywhere and the one
-  /// this audience has.** §1.11 requires it, §3 describes users who signed
-  /// up for most things with a phone number, and it is the only method here
-  /// that needs no third-party account at all.
-  ///
-  /// **Apple is shown on every platform, and on Android it cannot complete.**
-  /// It needs a paid Apple developer account before there is anything to
-  /// call, so pressing it says so rather than silently failing. That is a
-  /// deliberate exception to §1.6's rule against controls that cannot do
-  /// their job — the compromise is that the control is honest about it
-  /// instead of pretending, and the case disappears the day the provider is
-  /// switched on.
   static const List<_Method> _offeredMethods = [
     _Method.phone,
     _Method.google,
@@ -131,24 +113,23 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
           AppRoutes.authPath(AppRoutes.phoneSignIn, returnTo: widget.returnTo),
         );
       case _Method.google:
-        await _signInWithGoogle();
       case _Method.apple:
-        // The only stub left, and it names what is missing rather than
-        // failing silently (§1.6).
-        _say(
-          'Apple ile giriş henüz açık değil. E-posta veya telefonla devam '
-          'edebilirsiniz.',
-        );
+        await _signInWithBrowser(method);
     }
   }
 
-  Future<void> _signInWithGoogle() async {
-    setState(() => _busyWith = _Method.google);
-    _awaitingGoogle = true;
+  Future<void> _signInWithBrowser(_Method method) async {
+    setState(() => _busyWith = method);
+    _awaitingBrowser = true;
     try {
-      await ref.read(authRepositoryProvider).signInWithGoogle();
+      final auth = ref.read(authRepositoryProvider);
+      if (method == _Method.google) {
+        await auth.signInWithGoogle();
+      } else {
+        await auth.signInWithApple();
+      }
     } on AuthFailure catch (failure) {
-      _awaitingGoogle = false;
+      _awaitingBrowser = false;
       if (!mounted) return;
       _say(authFailureMessage(failure));
     } finally {

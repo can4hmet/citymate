@@ -42,7 +42,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 
 | Sıra | Sayfa | İşler |
 | --- | --- | --- |
-| 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. Sırada bağlı hesaplar ve oturum açık cihazlar var. |
+| 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. [Bağlı hesaplar](kanit/2026-12-30/bagli-hesaplar/README.md) için gerçek sağlayıcı denemesi bekliyor. Sırada oturum açık cihazlar var. |
 | 2 | Gizlilik ve güvenlik | İki adımlı doğrulama ve kurtarma, uygulama kilidi, konum tercihleri, engellenenler, verilerimi indir |
 | 3 | Bildirimler | Bildirim türleri, sessiz saatler |
 | 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |

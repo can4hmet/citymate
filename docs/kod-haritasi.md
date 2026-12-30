@@ -70,7 +70,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 
 ## Kimlik doğrulama — features/auth
 
-- `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google,
+- `domain/auth_repository.dart`: e-posta kaydı/girişi, telefon OTP, Google ve Apple,
   şifre sıfırlama, e-posta değişikliği, profil okuma, ad ve fotoğraf değişikliği, onay tercihleri,
   çıkış ve hesap silme sözleşmesi.
 - `domain/`: AppUser, auth durumları/hataları, şifre politikası,
@@ -88,7 +88,7 @@ geometri türlerini de kullanıyor. Riverpod provider'ları elle yazılıyor;
 - `form_validators.dart` / `auth_failure_messages.dart`: form kuralları
   ve Türkçe hata metinleri.
 
-Apple girişi ve bazı hesap/onay işlemleri eksik. Eski belgelerdeki
+Apple ile tarayıcıdan giriş, sunucu yapılandırmasına bağlıdır. Eski belgelerdeki
 `account_screen.dart`, `auth_scaffold.dart`, `otp_field.dart`,
 `auth_notice.dart` güncel dosya adları değil. Hesap işlemleri Ayarlar'da;
 ortak kontroller tasarım sisteminde.
@@ -151,6 +151,14 @@ içinde. `AuthRepository.changePassword` geçici bir Auth istemcisiyle mevcut
 şifreyi denetler. Aynı hesap ve oturum için asıl istemciye iki şifre de
 iletilir. `updatePassword` ise kurtarma ekranında kullanılır.
 [Sunucu ayarları](supabase-kurulum.md#0-hesap-doğrulaması-ve-şifre-değişikliği).
+
+Bağlı hesaplar ekranı `presentation/screens/linked_accounts.dart` içinde.
+`data/linked_accounts_repository.dart` oturumu ve kimlikleri Auth üzerinden,
+kullanılabilir giriş yöntemlerini `features/auth/data/enabled_providers.dart`
+ile kontrol eder. Bağlantı kaldırma, onaydan sonra güncel kimliğe ve kalan
+yöntemlere bakar. Bağlamadan sonra ekrana dönüşte liste yenilenir.
+[Flutter görüntüleri](kanit/2026-12-30/bagli-hesaplar/README.md) ·
+[Sağlayıcı ayarları](supabase-kurulum.md#2c-bağlı-hesaplar)
 
 ## Şehir seçimi — features/city
 

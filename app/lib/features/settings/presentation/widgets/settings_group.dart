@@ -188,16 +188,21 @@ class SettingsRow extends StatelessWidget {
     required this.label,
     this.onTap,
     this.icon,
+    this.leading,
     this.tint,
     this.subtitle,
     this.value,
     this.selected,
     super.key,
-  });
+  }) : assert(
+         icon == null || leading == null,
+         'Provide only one leading visual.',
+       );
 
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
+  final Widget? leading;
   final Color? tint;
   final String? subtitle;
   final String? value;
@@ -226,8 +231,10 @@ class SettingsRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (icon != null) ...[
-                  if (tint != null)
+                if (leading != null || icon != null) ...[
+                  if (leading != null)
+                    ExcludeSemantics(child: leading)
+                  else if (tint != null)
                     Container(
                       width: 30,
                       height: 30,

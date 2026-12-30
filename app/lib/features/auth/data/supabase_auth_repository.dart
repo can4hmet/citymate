@@ -1,9 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:citymate/core/auth/session_persistence.dart';
 import 'package:citymate/core/config/env_config.dart';
+import 'package:citymate/features/auth/data/enabled_providers.dart';
 import 'package:citymate/features/auth/data/supabase_auth_error_mapper.dart';
 import 'package:citymate/features/auth/domain/app_user.dart';
 import 'package:citymate/features/auth/domain/auth_failure.dart';
@@ -243,60 +242,32 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> signInWithGoogle() => _guard(() async {
-    // **Asked before the browser opens, not after.** `signInWithOAuth`
-    // only hands an URL to the browser; if the provider is switched off
-    // the failure happens *there*, and the user is left staring at a
-    // browser tab containing
-    // `{"code":400,...,"msg":"Unsupported provider: provider is not
-    // enabled"}`. That is a real screen a real person saw. The settings
-    // endpoint answers the question in one request, before anything
-    // leaves the app.
-    if (!await _providerEnabled('google')) {
-      throw const AuthFailure.providerUnavailable('Google');
-    }
+  Future<void> signInWithGoogle() => _social(sb.OAuthProvider.google, 'Google');
 
-    // Returns as soon as the browser is handed the authorisation URL; the
-    // session arrives later on the auth state stream, through the deep
-    // link registered in AndroidManifest.xml. So the caller must not treat
-    // this completing as "signed in" — the redirect does that.
-    await _client.auth.signInWithOAuth(
-      sb.OAuthProvider.google,
-      redirectTo: _oauthRedirect,
-      authScreenLaunchMode: sb.LaunchMode.externalApplication,
-    );
-  });
+  @override
+  Future<void> signInWithApple() => _social(sb.OAuthProvider.apple, 'Apple');
 
-  /// Whether the project has [provider] switched on.
-  ///
-  /// **Fails open.** A timeout or an unreadable response returns true, so
-  /// a flaky network never blocks a provider that does work — the worst
-  /// case is the old behaviour, and the common case is an honest message
-  /// instead of a browser full of JSON.
-  Future<bool> _providerEnabled(String provider) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
-    try {
-      final request = await client.getUrl(
-        Uri.parse('${EnvConfig.supabaseUrl}/auth/v1/settings'),
-      );
-      request.headers.set('apikey', EnvConfig.supabasePublishableKey);
-      final response = await request.close().timeout(
-        const Duration(seconds: 4),
-      );
-      if (response.statusCode != 200) return true;
-
-      final body = await response.transform(utf8.decoder).join();
-      final settings = jsonDecode(body);
-      if (settings is! Map) return true;
-      final external = settings['external'];
-      if (external is! Map) return true;
-      return external[provider] == true;
-    } on Object {
-      return true;
-    } finally {
-      client.close(force: true);
-    }
-  }
+  Future<void> _social(sb.OAuthProvider provider, String label) =>
+      _guard(() async {
+        final providers = await enabledProviders(
+          _supabaseUrl,
+          _client.auth.headers['apikey']!,
+        );
+        if (!providers.contains(provider.name)) {
+          throw AuthFailure.providerUnavailable(label);
+        }
+        if (_client.auth.currentUser != null || _sessionChange != null) {
+          throw const AuthFailure.invalidCredentials();
+        }
+        // Launch only. The normal PKCE login callback installs the session
+        // and registration still verifies the user's document choices.
+        final opened = await _client.auth.signInWithOAuth(
+          provider,
+          redirectTo: _oauthRedirect,
+          authScreenLaunchMode: sb.LaunchMode.externalApplication,
+        );
+        if (!opened) throw AuthFailure.providerUnavailable(label);
+      });
 
   /// The custom scheme registered for OAuth and password recovery. Must match
   /// the intent filter in AndroidManifest.xml and the redirect URL allowed
