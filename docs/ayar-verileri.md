@@ -18,6 +18,16 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 | Haritada konumumu göster | PostgreSQL `citymate_private.map_preferences`. Hesap kimliği ve tek bir açık/kapalı değeri var. Kayıt yoksa kapalıdır. | [Yeni oturumda okuma ve kapatma](kanit/2026-12-30/konum/README.md) |
 | Engellenenler | PostgreSQL `citymate_private.account_blocks`. İşletme veya yazar engeli oturum kapandığında korunur. Hedef yazar, yayımlanmış yorumdan belirlenir. | [Yeni oturum ve engeli kaldırma](kanit/2026-12-30/engellenenler/README.md) · [Sunucu denetimi](../tools/cloud/check_blocks.py) |
 
+## Hesabın bir kopyasını indirme
+
+[Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) sunucudaki
+profil, iletişim ve hesap tercihlerini, onay geçmişini, açık oturumların
+sınırlı özetini, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
+Dosya seçtiğin konuma kaydedilir. Sunucuda kalıcı bir arşiv veya
+indirme bağlantısı üretilmez. Seçtiğin konum bulutla eşitleniyorsa dosyaya o
+sağlayıcının kuralları uygulanır. Hesabını silmen daha önce indirdiğin
+kopyaları silmez. Dosya şifrelenmemiş JSON biçimindedir.
+
 ## Telefona özgü ayarlar
 
 | Ayar | Nerede saklanıyor? |

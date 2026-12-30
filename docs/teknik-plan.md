@@ -45,8 +45,8 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | Sıra | Sayfa | İşler |
 | --- | --- | --- |
 | 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. [Bağlı hesaplar](kanit/2026-12-30/bagli-hesaplar/README.md) için gerçek sağlayıcı denemesi bekliyor. [Oturum listesi ve diğer cihazlardan çıkış](kanit/2026-12-30/oturumlar/README.md) yerelde doğrulandı. |
-| 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. Sırada Verilerimi indir. |
-| 3 | Bildirimler | Bildirim türleri, sessiz saatler |
+| 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) yerel Supabase ve dosya ile doğrulandı. Cihaz testi bekliyor. |
+| 3 | Bildirimler | Önce bildirim türleri ve kanal tercihleri, ardından sessiz saatler. |
 | 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |
 | 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |
 | 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
@@ -70,10 +70,20 @@ Yorumlarda yayımlanmasına izin verilmiş görünen adı kullan. İşletme
 sahipliğini hesap türünden çıkarma. [Yayım koşulları](supabase-kurulum.md#3f-engellenenler)
 sağlanmadan gerçek veri yükleme.
 
-**Sıradaki ayar** — Verilerimi indir. Oturum sahibinin erişebileceği verileri
-[ayar envanteri](ayar-verileri.md) ile eşleştir. Dışa aktarım başka bir hesabın
-kimliğini, oturum anahtarlarını veya doğrulayıcı sırlarını içermemeli.
-Oturum değişimi, bağlantı hatası, kaydetme ve iptali doğrula.
+### Kişisel veri aktarımı
+
+[Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) sunucudaki
+oturum sahibinin verilerini tek bir JSON dosyasına yazar. [Veri kapsamı ve
+yayım kontrolleri](supabase-kurulum.md#3g-verilerimi-indir) kayıt konumunu,
+oturum denetimini ve telefon testlerini açıklar.
+
+**Sıradaki ayar** — Bildirim türleri. [Ürün gereksinimleri §4](urun-gereksinimleri.md)
+kapsamında randevu, işletme duyurusu, yorum yanıtı ve nöbetçi eczane
+tercihleriyle başla. Kanal seçimi ve Premium uygunluğunu sunucuda doğrula.
+Pazarlama rızasını diğer bildirimlerden ayrı tut. İzin verilmemesi, hesap
+değişimi ve yeniden girişteki durumu doğrula. Bir tercihin bildirim
+gönderimini nasıl etkilediğini yerelde test et. Gerçek gönderim ve sağlayıcı
+kurulumu ayrı yayım kontrolleri gerektirir. Sonraki adım sessiz saatler.
 
 ## İş sırası
 

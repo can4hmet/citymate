@@ -11,6 +11,7 @@ import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/application/second_factor_provider.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
 import 'package:citymate/features/discovery/data/discovery_repository.dart';
+import 'package:citymate/features/settings/data/account_export.dart';
 import 'package:citymate/features/settings/data/device_sessions_repository.dart';
 import 'package:citymate/features/settings/data/linked_accounts_repository.dart';
 import 'package:citymate/features/settings/data/location_repository.dart';
@@ -104,6 +105,20 @@ Future<void> bootstrap() async {
           (ref) => SupabaseDiscoveryRepository(
             Supabase.instance.client,
             () => ref.read(authControllerProvider),
+          ),
+        ),
+        accountExporterProvider.overrideWith(
+          (ref) => AccountExporter(
+            SupabaseExportApi(Supabase.instance.client),
+            () => ref.read(authControllerProvider),
+            unlocked: () {
+              final lock = ref.read(appLockControllerProvider);
+              return !lock.locked &&
+                  !lock.loading &&
+                  !lock.readFailed &&
+                  WidgetsBinding.instance.lifecycleState ==
+                      AppLifecycleState.resumed;
+            },
           ),
         ),
         deviceSessionsRepositoryProvider.overrideWith(

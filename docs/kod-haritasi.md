@@ -205,6 +205,13 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 üzerinden MapLibre noktasını açar. [Ekranlar](kanit/2026-12-30/konum/README.md)
 · [Veritabanı ve testler](supabase-kurulum.md#3e-konum-tercihleri)
 
+### Hesap verilerinin indirilmesi
+
+- `presentation/screens/account_export_page.dart` Gizlilik ve güvenlik içinden açılır. Oturuma ait ekran değiştiğinde eski işlemin durumu temizlenir.
+- `data/account_export.dart` içinde `SupabaseExportApi` hesaba ait sayfaları alır. `AccountExporter` alanları sınırlar, fotoğrafı PNG’ye çevirir, JSON’u hazırlar ve yazma öncesinde oturumu tekrar denetler.
+- `bootstrap.dart` oturum, uygulama kilidi ve ön plan denetimlerini bağlar. `citymate/account_export` kanalı Android’de `AccountExportPicker.kt`, iOS’ta `Runner/AppDelegate.swift` üzerinden çalışır. Seçilen hedef hazır olunca yerel kod içeriği bir kez ister.
+- [Göç ve erişim](supabase-kurulum.md#3g-verilerimi-indir) · [Görseller, dosya alanları ve testler](kanit/2026-12-30/verilerimi-indir/README.md)
+
 ## Hastaneler ve engeller — features/discovery
 
 - `data/discovery_repository.dart` oturuma bağlı Supabase çağrılarını yürütür. `bootstrap.dart` gerçek depoyu sağlar. Her sayfa en fazla 20 satır alır.

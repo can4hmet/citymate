@@ -339,6 +339,26 @@ projeye bağlanmamış yerel yığında `/workspace/cm-local` dizininden
 işlem sonunda kaldırır. Uygulamayı önceki sürüme döndürürken mevcut
 engelleri silme. [Ekranlar](kanit/2026-12-30/engellenenler/README.md).
 
+## 3g. Verilerimi indir
+
+[Hesap verileri göçü](../supabase/migrations/20261230144600_account_export.sql)
+Engellenenler göçünden sonra uygulanır. Yalnız yerel yığında denendi.
+Canlı uygulamadan önce hedef projede ayrıca onaylı kurulum gerekir.
+
+`export_own_data(p_offset integer)` yalnızca `authenticated` rolüne açıktır.
+Hesap sahibi `auth.uid()` ile belirlenir. Dışarıya açık işlev çağıranın
+yetkisiyle çalışır. Özel şemadaki işlev her sayfada etkin oturumu,
+güncel kayıt onaylarını ve gerekiyorsa ikinci doğrulamayı denetler.
+Şemayı istemci erişimine açma. İstemciden kullanıcı kimliği alınmaz.
+
+- İlk sayfa profil, doğrulanmış iletişim, sağlayıcı adları ve hesap ayarlarını içerir. Onaylar, oturumlar, yorumlar ve engeller ayrı dizilerde, her biri en fazla 20 satır olarak gelir. Başlangıç sıfırdır. Sonraki sayfalar 20’şer ilerler.
+- Flutter her sayfada sahibi, toplamları ve satır sayısını doğrular. Toplam değişirse kısmi dosya yazılmaz. Her sorgu kendi PostgreSQL anlık görüntüsünü okur. Sayfalar arasında toplamı değiştirmeyen eşzamanlı güncellemeler saptanamayabilir.
+- Sistem dosya yazmaya hazır olduğunda Flutter açık ekranı, uygulama kilidini ve oturumu yeniden kontrol eder. İzin verilen alanlar tek kullanımlık istekle yazıcıya teslim edilir. Teslimden sonra işletim sistemindeki yazım geri alınamaz.
+- [Yerel test](../tools/cloud/check_account_export.py) için `pyotp==2.9.0` kurulu, projeye bağlanmamış boş yığında `/workspace/cm-local` içinden `python3 ../citymate/tools/cloud/check_account_export.py` çalıştır. Betik geçici kullanıcıları ve test içeriğini temizler.
+- Yayım öncesi Android’de belge oluşturmayı, iOS’ta klasör seçimini, yazma hatasını, iptali, uygulama kilidini, yavaş sağlayıcıyı ve yeni oturumu gerçek cihazda doğrula. Geri dönüşte önceki uygulama sürümünü kullan. Yeni tablo veya arşiv yok.
+
+[Dosya biçimi ve ekranlar](kanit/2026-12-30/verilerimi-indir/README.md)
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):

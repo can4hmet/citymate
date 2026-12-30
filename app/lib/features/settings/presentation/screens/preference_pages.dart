@@ -8,6 +8,7 @@ import 'package:citymate/features/auth/presentation/widgets/marketing_consent_ro
 import 'package:citymate/features/discovery/presentation/blocked_page.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
+import 'package:citymate/features/settings/presentation/screens/account_export_page.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
 import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
@@ -108,25 +109,20 @@ class PreferencePage extends ConsumerWidget {
         SettingsGroup(
           title: 'Kişisel veriler',
           footnote:
-              'İletişim adresini kopyalamak için dokun. Talebini e-postayla iletebilirsin.',
+              'KVKK başvuruları için e-posta adresine dokunup kopyalayabilirsin.',
           children: [
             _location(context, 'Konum tercihleri'),
             SettingsRow(
               label: 'Engellenenler',
               onTap: () => openSettingsPage(context, const BlockedPage()),
             ),
+            SettingsRow(
+              label: 'Verilerimi indir',
+              onTap: () => openSettingsPage(context, const AccountExportPage()),
+            ),
             _document(context, LegalDocuments.privacy),
             _document(context, LegalDocuments.kvkk),
-            _contact(context, 'Verilerimi talep et', 'destek@citymate.app'),
-          ],
-        ),
-        const SettingsGroup(
-          title: 'Yakında',
-          children: [
-            SettingsInfo(
-              'Verilerimi indir',
-              'Otomatik veri indirme hazırlanıyor. Verilerinin bir kopyasını destek@citymate.app adresinden isteyebilirsin.',
-            ),
+            _contact(context, 'KVKK iletişimi', 'destek@citymate.app'),
           ],
         ),
       ],

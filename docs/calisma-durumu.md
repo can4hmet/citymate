@@ -1,5 +1,21 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Verilerimi indir
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/c8b6a384e3d4050b79caeeff2c396456b94ddbf9) · [Yedi ekran ve dosya kapsamı](kanit/2026-12-30/verilerimi-indir/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum ve cihaz kontrolü](supabase-kurulum.md#3g-verilerimi-indir)
+
+**Teslim** — Gizlilik ve güvenlik → Verilerimi indir ekranından hesap sahibi kendi verilerini UTF-8 JSON dosyası olarak kaydedebilir. Tek düğme, Android’de belge oluşturmayı ve iOS’ta klasör seçimini başlatır. KVKK iletişim adresi korundu. Konum geçmişi, parola, oturum belirteci, doğrulayıcı sırrı ve başka hesapların kimlikleri dışarıda kaldı. Fotoğraf varsa PNG olarak dosyaya gömülür. Sunucuda arşiv tutulmaz. Kullanıcının seçtiği hedefte dosya şifrelenmemiştir.
+
+**Veri ve oturum** — Yerel Supabase’de iki ayrı hesap, kayıt onayları, ikinci doğrulama, kapatılmış oturum, alan sınırları ve 10.021 onayın son sayfası doğrulandı. Açık ve koyu temada gerçek RPC’lerle alınan veriler test dosyasına yazıldı. Dosya yeniden açılıp fotoğraf, oturumlar, onaylar, yorum, konum tercihi ve 21 engel kontrol edildi. İptal, yazma hatası ve tekrar deneme de geçti. Son ölçümde test hesapları, oturumlar, doğrulayıcılar, onaylar, konum tercihleri, işletmeler, yorumlar ve engeller sıfırdı.
+
+**İnceleme** — Bağımsız kontrolde yavaş dosya sağlayıcısına bekleme öncesinde veri verildiği saptandı. Yeni testle önce hata üretildi. Artık yazıcı hazır olduğunda tek kullanımlık istekle içeriği alıyor. Uygulama açık ekranı, kilidi ve sunucu oturumunu teslimden hemen önce doğruluyor. İlgili test bağımsız olarak da geçti. İşletim sistemine teslimden sonraki yazım geri alınamaz.
+
+**Son kontrol** — Uygulama ağacı `82acabdf5f84b4728aec33bc6a70dd7c619c57f5`. 11 veri aktarımı ve 6 ekran testi dahil 809/809 Flutter testi geçti (çıkış 0). Flutter analizi, biçim kontrolü, bağımlılık kilidinin çevrimdışı doğrulaması ve yerel SQL denetimi temiz. Paket kilidi değişmedi.
+
+**Sınırlar** — Telefon seçicileri Flutter testlerinde benzetildi. Android kaynakları Kotlin 2.4.0 ile derlendi. Swift için yalnız sözdizimi kontrol edildi. Fiziksel Android, iPhone ve iCloud akışı bekliyor. Sayfalar arasında toplamları değiştirmeyen eşzamanlı güncellemeler saptanamayabilir. Hedef Supabase projesine göç uygulanmadı. APK derlenmedi. Geri dönüşte önceki uygulama sürümüne dönülebilir. Veri tablosu değişmedi.
+
+**Sıradaki iş** — [Bildirim türleri](teknik-plan.md#ayarlardaki-yakında-seçenekleri). Gizlilik ve güvenlikte bekleyen satır kalmadı. Diğer yedi kategoride 14 satır var. Pazarlama rızasını hizmet bildirimlerinden ayrı tut. Tercihlerin sunucuda kaydedildiğini ve gönderim kararına yansıdığını iki hesapla doğrula. Gerçek gönderim başlatma.
+
 ## 30 Aralık 2026 · Engellenenler
 
 [Önceki kayıt ve koyu tema](https://github.com/can4hmet/citymate/commit/c94b49a821d39784eb6ec478d7ef848ea11b587c) · [Sekiz ekran](kanit/2026-12-30/engellenenler/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3f-engellenenler)
