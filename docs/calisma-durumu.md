@@ -1,16 +1,22 @@
 # Çalışma durumu
 
-## 30 Aralık 2026 · Ulaşım izni ve tarife günleri
+## 30 Aralık 2026 · Mersin ulaşım izni için başvuru gönderildi
 
-[Önceki kayıt](https://github.com/can4hmet/citymate/commit/aee2f331cdc1918b80068478bd012a58b6bbfdbd) · [Başvuru ve hazır e-posta](mersin-ulasim-veri-talebi.md) · [Tarife kontrolü](../tools/transit/README.md)
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/b70e926d28bffb2d28cdd6d91ae96b8eb2cc395f) · [Gönderilen metin](mersin-ulasim-veri-talebi.md) · [Veri kaynağı](veri-kaynaklari.md#mersin-belediye-otobüsleri--30-aralık-2026)
 
-**Başvuru gönderilmedi.** [Toplu Taşıma Şube Müdürlüğü](https://www.mersin.bel.tr/birimler/1-977094947) sayfasından `ulasim@mersin.bel.tr` doğrulandı. Kullanıcı başvuruya izin verdi. Çalışma ortamında gönderici hesabı bağlı değildi. [Ulaşım portalının](https://ulasim.mersin.bel.tr/bizeulasin) açtığı ayrı formun alan adına erişilemedi. E-posta bağlantısının alıcı, konu ve metni taslakla karşılaştırıldı. Belediye izni alınmadı. Harita ayarı kapalı kaldı, uygulamaya veya Supabase'e veri eklenmedi.
+**Yanıt bekleniyor.** Mersin Büyükşehir Belediyesi Ulaşım Dairesi Başkanlığına saat 23.17'de (TSİ) tek e-posta gönderildi. Gmail'in Gönderilmiş klasöründe alıcı, konu ve metin doğrulandı. Teslim teyidi ve yazılı kullanım izni henüz yok. Toplu taşıma katmanı kapalı kaldı.
+
+**Sıradaki iş** — Mevcut yazışmada belediyenin yanıtını kontrol et. Kullanım hakkı, veri erişimi, güncellik ve atıf koşullarını [teknik plana](teknik-plan.md#konum-ve-harita) göre değerlendir. Başvuruyu yeniden gönderme.
+
+**Kontroller** — Bu adımda yalnızca belgeler güncellendi. E-posta metninin önceki sürümle aynı kaldığı, yerel bağlantılar ve dosya farkları kontrol edildi. Uygulama ve veritabanı değişmedi. APK derlenmedi.
+
+## 30 Aralık 2026 · Tarife günleri ve başvuru hazırlığı
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/aee2f331cdc1918b80068478bd012a58b6bbfdbd) · [Tarife kontrolü](../tools/transit/README.md)
 
 **Tarife kontrolü** — Tek komutta 1–14 hizmet günü karşılaştırılabiliyor. Arşivdeki tablolar birer kez okunuyor. Hat ve yön bazında farklı durak sayısı, sefer sayısı ve ilk/son kalkışlar hesaplanıyor. Eksik yön ayrı tutuluyor. Bozuk veri, sefer olmayan gün ve dönem dışındaki gün ayrı raporlanıyor. [GTFS yayın tarihleri kuralı](https://github.com/google/transit/blob/68a4380eff479acf29f8feaa48eb002706f1868c/gtfs/spec/en/reference.md#L953) gereği yayın aralığı takvimden genişse ek günler sefersiz sayılıyor.
 
 **Kontroller** — Test edilen `tools/transit` ağacı `3875f60e2b8520ef317212586d2daed18fc32529`. Python 3.12.14 ve Shapely 2.2.0 ile derleme kontrolü ve 26/26 ulaşım testi geçti (çıkış 0). Yerel sentetik arşivde 100 hat, 200 yön grubu, 4.000 durak, 6.400 sefer ve 256.000 durak zamanı satırıyla 14 gün sınandı. Seçilen iki günde önceki sürümün JSON alanları ve çıkış kodları karşılaştırıldı. Bağımsız incelemede 490 tarih karşılaştırması geçti. Tek yayın tarihi ile takvim çeliştiğinde uygulanan ek kontrol araç belgesinde açıklandı. Engelleyici bulgu yok. Flutter ve cihaz testleri koşulmadı. APK derlenmedi.
-
-**Sıradaki iş** — Gönderici bağlandığında önce aynı başvurunun iletilip iletilmediğini kontrol et. İletilmediyse talebi gönder. Belediye yanıtında kullanım kapsamını, kaynak atfını, tarife erişimini ve güncelleme koşullarını doğrulamadan [harita katmanını](teknik-plan.md#konum-ve-harita) açma.
 
 ## 30 Aralık 2026 · Mersin toplu taşıma verisi
 

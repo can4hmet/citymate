@@ -129,7 +129,7 @@ VoiceOver ve işletim sisteminin farklı yazı ölçekleriyle kontrol et.
 10M hattının iki yönü incelendi. Tarife günlerinin tamamı, yayın tarihi,
 güncelleme yöntemi ve yeniden dağıtım hakkı henüz doğrulanmadı.
 
-1. [Başvuru taslağındaki](mersin-ulasim-veri-talebi.md) koşulları yetkili kaynaktan doğrula. Gönderim ve izin durumunu [çalışma kaydından](calisma-durumu.md) kontrol et. Ticari kullanım, saklama, çevrimdışı dağıtım, atıf ve güncellik koşullarını belgeleyip kaynak kaydına işle.
+1. [Başvuru](mersin-ulasim-veri-talebi.md) 30 Aralık 2026'da gönderildi. Belediyenin yanıtını aynı yazışmada kontrol et. Ticari kullanım, saklama, çevrimdışı dağıtım, atıf ve güncellik koşullarını belgeleyip kaynak kaydına işle.
 2. Onaylı GTFS paketi varsa [yerel kontrol](../tools/transit/README.md) ile hafta içi, cumartesi, pazar ve istisna tarihlerini birlikte denetle. Sefer olmayan günle tarife dönemi dışındaki günü ayır. Farklı bir resmî format sağlanırsa aynı kontrolleri ona uyarla. Dönüş yönünü gidiş çizgisini ters çevirerek üretme. Durak sırasını ve kalkışları bağımsız doğrula.
 3. [Ürün kapsamını](urun-gereksinimleri.md#5-toplu-taşıma-katmanı) ve [harita kararlarını](harita-devralma.md) izle. Ulaşım aramasını işletmelerden ayrı tut. Gerçek veri, Sokak ve Uydu katmanları, kaynak tarihi, çevrimdışı durum ve kayıtlı tercih birlikte doğrulanana kadar satırı etkinleştirme. Ardından mesafe birimine geç.
 

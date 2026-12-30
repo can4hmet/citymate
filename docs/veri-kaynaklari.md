@@ -282,7 +282,8 @@ kullanımı, saklamayı, dönüştürmeyi ve yeniden dağıtımı kapsayan açı
 lisans veya yazılı izin bulunamadı. Zorunlu atıf ve aynı lisansla paylaşım
 koşulları belirsiz. Kaynağın telif satırı kullanım izni veya veri tarihi
 sayılmadı. CityMate'e tarife, durak veya güzergâh aktarılmadı.
-[Belediyeye iletilebilecek sorular](mersin-ulasim-veri-talebi.md).
+[İzin ve veri erişimi talebi](mersin-ulasim-veri-talebi.md) 30 Aralık 2026
+tarihinde belediyeye e-posta ile gönderildi. Yazılı yanıt bekleniyor.
 
 ### Resmî kaynakta gözlem
 
