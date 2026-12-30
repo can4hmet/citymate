@@ -2,6 +2,8 @@ import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/turkish_fold.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_gradients.dart';
 import 'package:citymate/design_system/tokens/app_radii.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
@@ -195,74 +197,168 @@ class _AccountCard extends ConsumerWidget {
     final user = available && !profile.isLoading
         ? profile.asData?.value?.user
         : null;
-    final colors = context.colors;
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(settingsRadius),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: guest
-            ? () => openSignIn(context)
-            : available
-            ? () => openSettingsPage(context, const AccountSettings())
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.space2),
-          child: Row(
-            children: [
-              if (user != null)
-                ProfileAvatarView(
-                  name: user.displayName,
-                  avatar: user.avatar,
-                  size: 56,
-                )
-              else
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: colors.surfaceMuted,
-                  child: Icon(
-                    guest ? AppIcons.guest : AppIcons.person,
-                    color: colors.textSecondary,
+    final showSkyline =
+        MediaQuery.sizeOf(context).width >= 360 &&
+        MediaQuery.textScalerOf(context).scale(20) <= 24 &&
+        (guest || (user != null && user.displayName.characters.length <= 14));
+    return _AccountBanner(
+      showSkyline: showSkyline,
+      onTap: guest
+          ? () => openSignIn(context)
+          : available
+          ? () => openSettingsPage(context, const AccountSettings())
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.space2),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.onBrand.withValues(alpha: .88),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: user != null
+                    ? ProfileAvatarView(
+                        name: user.displayName,
+                        avatar: user.avatar,
+                        size: 54,
+                      )
+                    : CircleAvatar(
+                        radius: 27,
+                        backgroundColor: AppColors.lightBackground,
+                        child: Icon(
+                          guest ? AppIcons.guest : AppIcons.person,
+                          color: AppColors.gradientBottom,
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    guest
+                        ? 'Misafir'
+                        : user?.displayName ??
+                              (profile.hasError
+                                  ? 'Profil yüklenemedi'
+                                  : 'Profil yükleniyor…'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.body
+                        .weighted(FontWeight.w800)
+                        .copyWith(
+                          fontSize: 20,
+                          letterSpacing: -.65,
+                          height: 1.3,
+                          color: AppColors.onBrand,
+                        ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    guest ? 'Giriş yapın' : 'Hesabım',
+                    style: AppTextStyles.bodySmall
+                        .weighted(FontWeight.w600)
+                        .copyWith(
+                          color: AppColors.onBrand,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.space1),
+            if (guest || available)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.gradientBottom.withValues(
+                    alpha: .66,
+                  ),
+                  border: Border.all(
+                    color: AppColors.onBrand.withValues(alpha: .35),
                   ),
                 ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      guest
-                          ? 'Misafir'
-                          : user?.displayName ??
-                                (profile.hasError
-                                    ? 'Profil yüklenemedi'
-                                    : 'Profil yükleniyor…'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.body
-                          .weighted(FontWeight.w800)
-                          .copyWith(
-                            fontSize: 20,
-                            letterSpacing: -.65,
-                            height: 1.3,
-                            color: colors.textPrimary,
-                          ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      guest ? 'Giriş yapın' : 'Hesabım',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
+                child: const SizedBox.square(
+                  dimension: 30,
+                  child: Icon(
+                    AppIcons.forward,
+                    size: 18,
+                    color: AppColors.onBrand,
+                  ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.space1),
-              if (guest || available)
-                Icon(AppIcons.forward, size: 18, color: colors.textTertiary),
-            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountBanner extends StatelessWidget {
+  const _AccountBanner({
+    required this.showSkyline,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool showSkyline;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final corners = BorderRadius.circular(settingsRadius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: corners,
+        gradient: AppGradients.primaryButton,
+        border: Border.all(color: AppColors.gradientTop.withValues(alpha: .58)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.gradientBottom.withValues(alpha: .24),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+            spreadRadius: -6,
           ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: corners,
+        child: Stack(
+          children: [
+            if (showSkyline)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (bounds) => LinearGradient(
+                      colors: [
+                        Colors.transparent,
+                        AppColors.onBrand.withValues(alpha: .45),
+                      ],
+                      stops: const [.66, .94],
+                    ).createShader(bounds),
+                    child: Image.asset(
+                      'assets/city/skyline.png',
+                      fit: BoxFit.cover,
+                      alignment: Alignment.bottomRight,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                ),
+              ),
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap,
+                child: child,
+              ),
+            ),
+          ],
         ),
       ),
     );

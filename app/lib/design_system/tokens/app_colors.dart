@@ -75,7 +75,7 @@ abstract final class AppColors {
   static const Color settingsGreen = Color(0xFF11A879);
   static const Color settingsSlate = Color(0xFF69819F);
   static const Color settingsCyan = Color(0xFF1194CF);
-  static const Color settingsOrange = Color(0xFFE4842F);
+  static const Color settingsOrange = Color(0xFFD8761A);
   static const Color settingsGray = Color(0xFF7F8DA1);
 
   // ── Brand — the one role that does not invert ───────────────────────────

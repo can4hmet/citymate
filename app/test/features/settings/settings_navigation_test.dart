@@ -1,8 +1,12 @@
 import 'package:citymate/core/theme/app_theme.dart';
 import 'package:citymate/core/theme/theme_mode_controller.dart';
+import 'package:citymate/design_system/components/backdrop/auth_backdrop.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/data/fake_auth_repository.dart';
+import 'package:citymate/features/settings/presentation/screens/preference_pages.dart';
 import 'package:citymate/features/settings/presentation/screens/settings_screen.dart';
+import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,11 +82,24 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  test('each category glyph has at least 3:1 contrast on its tile', () {
+    final light = AppColors.onBrand.computeLuminance();
+    for (final section in Preference.values) {
+      final contrast = (light + .05) / (section.tint.computeLuminance() + .05);
+      expect(contrast, greaterThanOrEqualTo(3), reason: section.title);
+    }
+  });
+
   for (final dark in [false, true]) {
     testWidgets(
       'all categories open and return without exposing account actions, dark $dark',
       (t) async {
         await open(t, dark: dark);
+        expect(find.byType(AuthBackdrop), findsOneWidget);
+        expect(
+          find.image(const AssetImage('assets/city/skyline.png')),
+          dark ? findsNothing : findsOneWidget,
+        );
         expect(find.text('Hesabım'), findsOneWidget);
         expect(find.text('Hesabımı sil'), findsNothing);
         expect(find.text('E-posta adresi'), findsNothing);
@@ -91,6 +108,21 @@ void main() {
           expect(find.text(section.value), findsNothing);
           await tap(t, find.text(section.key));
           expect(find.text(section.value), findsOneWidget);
+          final emblem = find.descendant(
+            of: find.byType(SettingsHeader),
+            matching: find.byType(SettingsCategoryIcon),
+          );
+          if (dark) {
+            // The compact fixture uses large type. Reserve space for the title.
+            expect(emblem, findsNothing);
+          } else {
+            final category = Preference.values.singleWhere(
+              (p) => p.title == section.key,
+            );
+            final mark = t.widget<SettingsCategoryIcon>(emblem);
+            expect(mark.icon, category.icon);
+            expect(mark.tint, category.tint);
+          }
           expect(find.text('Ayarlar'), findsNothing);
           expect(t.takeException(), isNull);
           await tap(t, find.byTooltip('Geri'));

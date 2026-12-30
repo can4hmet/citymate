@@ -1,6 +1,8 @@
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
+import 'package:citymate/design_system/components/backdrop/auth_backdrop.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
+import 'package:citymate/features/settings/presentation/widgets/settings_entrance.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +25,7 @@ class SettingsPage extends StatelessWidget {
     required this.children,
     this.title,
     this.action,
+    this.emblem,
     this.onBack,
     super.key,
   });
@@ -30,6 +33,7 @@ class SettingsPage extends StatelessWidget {
   final String? title;
   final VoidCallback? onBack;
   final Widget? action;
+  final Widget? emblem;
   final List<Widget> children;
 
   @override
@@ -41,29 +45,61 @@ class SettingsPage extends StatelessWidget {
           .copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          child: Column(
-            children: [
-              SettingsHeader(title: title, action: action, onBack: onBack),
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    settingsInset,
-                    title == null ? AppSpacing.half : AppSpacing.space2,
-                    settingsInset,
-                    AppSpacing.space3,
-                  ),
-                  child: Column(
-                    spacing: AppSpacing.space2,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: children,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Keep the sign-in screen's blue light near the header. Fade
+            // back to the reading surface below, with no backdrop blur.
+            ExcludeSemantics(
+              child: AuthBackdrop(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, .48, 1],
+                      colors: [
+                        colors.background.withValues(alpha: 0),
+                        colors.background.withValues(alpha: .84),
+                        colors.background,
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  SettingsHeader(
+                    title: title,
+                    action: action,
+                    onBack: onBack,
+                    emblem: emblem,
+                  ),
+                  Expanded(
+                    child: SettingsEntrance(
+                      child: SingleChildScrollView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(
+                          settingsInset,
+                          title == null ? AppSpacing.half : AppSpacing.space2,
+                          settingsInset,
+                          AppSpacing.space3,
+                        ),
+                        child: Column(
+                          spacing: AppSpacing.space2,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: children,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

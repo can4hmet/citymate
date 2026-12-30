@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Ayarlar’da renk ve hareket
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/45e88b0411d0f10afb0e4f3a8a7c5beb2598e6d3) · [Önce ve sonra, açık ve koyu temada 18 yeni görüntü](kanit/2026-12-30/ayarlar-gorunum/README.md)
+
+**Tasarım** — Onaylı gruplu liste ve kod ekranındaki tek “Kontrol et” eylemi korundu. Ayarlar giriş ve kayıttaki mavi zemini paylaşıyor. Profil kartında şehir çizgisi, Hesabım’da fotoğraf çevresinde mavi halka var. On kategorinin simge ve rengi açılan sayfanın başlığına taşındı. Dar ekranda ve büyük yazıda başlığa öncelik veriliyor. Bu yaklaşım yeni sayfalar için [teknik plana](teknik-plan.md#inceleme-ve-kanıt) eklendi.
+
+**Hareket** — Flutter’ın yerleşik araçlarıyla içerik ilk açılışta bir kez 6 piksel yükselip 240 ms içinde netleşiyor. Klavye ve tema değişimi hareketi tekrarlatmıyor. Sistem hareketi azaltıyorsa geçiş atlanıyor. Yeni bağımlılık eklenmedi.
+
+**Denetim** — Test edilen uygulama ağacı `f80351a7ebe4c1b89aed798b8a4dcb285040aa8a`. Dart biçimi ve statik analiz temiz. Tam Flutter paketinde 695/695 test geçti. Kapsamda 320 × 640 ekranda %180 yazı, kategori simgelerinin kontrastı, klavye odağı ve hareketi azaltma var. Bağımsız kod incelemesinde engel çıkmadı. Yerel Auth ve profil verileriyle dokuz sayfa iki temada açıldı. Örnek hesap temizlendi. Galeri bağlantıları ve PNG dosyaları doğrulandı.
+
+**Sınırlar** — Görüntüler Flutter widget testinden alındı. Android ve iPhone üzerinde ekran okuyucu, klavye ve kare süreleri henüz doğrulanmadı. Üretim ve Google/Apple sağlayıcı ayarları değişmedi. Dal `dev/cloud-readiness`. Kullanıcı açıkça istemedikçe APK derleme.
+
+**Sıradaki iş** — [Ayarlar sırasına](teknik-plan.md#ayarlardaki-yakında-seçenekleri) göre Hesabım → Oturum açık cihazlar. Önce yerel Auth üzerinde iki hesap ve birden fazla oturumla yalnız kendi oturumlarını görme ve diğer cihazdan çıkış davranışını doğrula. Cihaz adını veya konumunu güvenilir veri olmadan tahmin etme.
+
 ## 30 Aralık 2026 · Bağlı hesaplar
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/0af947f58598291cda6cc7e9782d39575c162235) · [Altı Flutter görüntüsü](kanit/2026-12-30/bagli-hesaplar/README.md) · [Yayım ayarları](supabase-kurulum.md#2c-bağlı-hesaplar)

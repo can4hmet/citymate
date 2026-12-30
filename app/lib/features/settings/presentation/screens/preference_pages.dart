@@ -94,6 +94,7 @@ class PreferencePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => SettingsPage(
     title: section.title,
+    emblem: SettingsCategoryIcon(icon: section.icon, tint: section.tint),
     children: switch (section) {
       Preference.privacy => [
         SettingsGroup(
@@ -398,6 +399,10 @@ class _Help extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const SettingsPage(
     title: 'Sık sorulan sorular',
+    emblem: SettingsCategoryIcon(
+      icon: AppIcons.help,
+      tint: AppColors.settingsOrange,
+    ),
     children: [
       SettingsGroup(
         children: [

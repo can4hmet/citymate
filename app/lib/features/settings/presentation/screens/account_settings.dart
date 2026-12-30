@@ -1,6 +1,7 @@
 import 'package:citymate/core/routing/app_routes.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
+import 'package:citymate/design_system/tokens/app_gradients.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
@@ -78,10 +79,38 @@ class AccountSettings extends ConsumerWidget {
               ),
               child: Column(
                 children: [
-                  ProfileAvatarView(
-                    name: user.displayName,
-                    avatar: user.avatar,
-                    size: 82,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AppGradients.diagonal,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gradientMid.withValues(alpha: .25),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                          spreadRadius: -3,
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: dark
+                              ? AppColors.darkSurface
+                              : AppColors.lightSurface,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: ProfileAvatarView(
+                            name: user.displayName,
+                            avatar: user.avatar,
+                            size: 76,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.space1),
                   Text(

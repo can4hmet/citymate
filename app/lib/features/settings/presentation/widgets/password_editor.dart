@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:citymate/core/utils/context_extensions.dart';
 import 'package:citymate/design_system/components/controls/pulse_button.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_spacing.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
@@ -234,6 +235,10 @@ class _PasswordEditorState extends ConsumerState<_PasswordEditor> {
       canPop: !_busy,
       child: SettingsPage(
         title: 'Şifre değiştir',
+        emblem: const SettingsCategoryIcon(
+          icon: AppIcons.password,
+          tint: AppColors.settingsBlue,
+        ),
         children: [
           AutofillGroup(
             onDisposeAction: AutofillContextAction.cancel,

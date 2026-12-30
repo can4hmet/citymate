@@ -14,6 +14,7 @@ class SettingsHeader extends StatelessWidget {
   const SettingsHeader({
     this.title,
     this.action,
+    this.emblem,
     this.onBack,
     this.transparent = false,
     super.key,
@@ -21,6 +22,7 @@ class SettingsHeader extends StatelessWidget {
 
   final String? title;
   final Widget? action;
+  final Widget? emblem;
   final VoidCallback? onBack;
   final bool transparent;
 
@@ -47,20 +49,34 @@ class SettingsHeader extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.space1,
                     ),
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title!,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.body
-                            .weighted(FontWeight.w800)
-                            .copyWith(
-                              color: colors.textPrimary,
-                              fontSize: 18,
-                              height: 1.28,
-                              letterSpacing: -.6,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (emblem != null &&
+                            MediaQuery.sizeOf(context).width >= 360 &&
+                            MediaQuery.textScalerOf(context).scale(18) <=
+                                24) ...[
+                          ExcludeSemantics(child: emblem),
+                          const SizedBox(width: AppSpacing.space1),
+                        ],
+                        Flexible(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              title!,
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.body
+                                  .weighted(FontWeight.w800)
+                                  .copyWith(
+                                    color: colors.textPrimary,
+                                    fontSize: 18,
+                                    height: 1.28,
+                                    letterSpacing: -.6,
+                                  ),
                             ),
-                      ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
           ),
@@ -93,12 +109,47 @@ class SettingsHeaderButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(icon, size: 21),
       style: IconButton.styleFrom(
-        foregroundColor: context.colors.textPrimary,
+        foregroundColor: transparent
+            ? context.colors.textPrimary
+            : Theme.of(context).brightness == Brightness.dark
+            ? AppColors.gradientTop
+            : AppColors.gradientBottom,
         backgroundColor: transparent
             ? Colors.transparent
-            : context.colors.surface,
+            : context.colors.surface.withValues(alpha: .84),
       ),
     ),
+  );
+}
+
+/// The same category color follows the user from the list into its page.
+class SettingsCategoryIcon extends StatelessWidget {
+  const SettingsCategoryIcon({
+    required this.icon,
+    required this.tint,
+    super.key,
+  });
+
+  final IconData icon;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 30,
+    height: 30,
+    decoration: BoxDecoration(
+      color: tint,
+      borderRadius: BorderRadius.circular(AppRadii.small - 3),
+      boxShadow: [
+        BoxShadow(
+          color: tint.withValues(alpha: .22),
+          blurRadius: 7,
+          offset: const Offset(0, 3),
+          spreadRadius: -2,
+        ),
+      ],
+    ),
+    child: Icon(icon, size: 18, color: AppColors.onBrand),
   );
 }
 
@@ -120,6 +171,9 @@ class SettingsGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = dark ? AppColors.gradientTop : AppColors.gradientBottom;
+    final corners = BorderRadius.circular(settingsRadius);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -133,33 +187,72 @@ class SettingsGroup extends StatelessWidget {
             ),
             child: Semantics(
               header: true,
-              child: Text(
-                title!.replaceAll('i', 'İ').toUpperCase(),
-                style: AppTextStyles.label.copyWith(
-                  color: colors.textSecondary,
-                  letterSpacing: 1,
-                ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 15,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? AppColors.gradientTop
+                          : AppColors.gradientMid,
+                      borderRadius: BorderRadius.circular(AppRadii.pill),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.space1),
+                  Expanded(
+                    child: Text(
+                      title!.replaceAll('i', 'İ').toUpperCase(),
+                      style: AppTextStyles.label.copyWith(
+                        color: accent,
+                        letterSpacing: .9,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        Material(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(settingsRadius),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0)
-                  Divider(
-                    height: 1,
-                    thickness: .8,
-                    indent: index ? 58 : AppSpacing.space2,
-                    endIndent: index ? 0 : AppSpacing.space2,
-                    color: colors.hairline.withValues(alpha: .72),
-                  ),
-                children[i],
-              ],
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: corners,
+            boxShadow: [
+              BoxShadow(
+                color: dark
+                    ? AppColors.darkVoid.withValues(alpha: .25)
+                    : AppColors.gradientBottom.withValues(alpha: .064),
+                blurRadius: 20,
+                spreadRadius: -5,
+                offset: const Offset(0, 7),
+              ),
             ],
+          ),
+          child: Material(
+            color: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: corners,
+              side: BorderSide(
+                color: dark
+                    ? AppColors.gradientTop.withValues(alpha: .16)
+                    : AppColors.onBrand.withValues(alpha: .8),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: .8,
+                      indent: index ? 58 : AppSpacing.space2,
+                      endIndent: index ? 0 : AppSpacing.space2,
+                      color: colors.hairline.withValues(alpha: .72),
+                    ),
+                  children[i],
+                ],
+              ],
+            ),
           ),
         ),
         if (footnote != null)
@@ -235,22 +328,7 @@ class SettingsRow extends StatelessWidget {
                   if (leading != null)
                     ExcludeSemantics(child: leading)
                   else if (tint != null)
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            tint!,
-                            Color.lerp(tint, AppColors.gradientBottom, .15)!,
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(AppRadii.small - 3),
-                      ),
-                      child: Icon(icon, size: 18, color: AppColors.onBrand),
-                    )
+                    SettingsCategoryIcon(icon: icon!, tint: tint!)
                   else
                     Icon(icon, size: 20, color: colors.textSecondary),
                   const SizedBox(width: AppSpacing.space1 + AppSpacing.half),

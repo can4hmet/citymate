@@ -51,6 +51,7 @@ abstract final class AppIcons {
   /// method, which is what this label means next to Google and Apple.
   static const IconData phone = LucideIcons.phone;
   static const IconData proceed = LucideIcons.arrowRight;
+  static const IconData link = LucideIcons.link;
   static const IconData externalLink = LucideIcons.externalLink;
 
   // Feedback / premium.

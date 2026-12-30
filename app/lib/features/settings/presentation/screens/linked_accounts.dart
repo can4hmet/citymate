@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:citymate/core/utils/context_extensions.dart';
+import 'package:citymate/design_system/icons/app_icons.dart';
+import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
@@ -247,6 +249,10 @@ class _LinkedAccountsState extends ConsumerState<_LinkedAccounts> {
       canPop: !_busy,
       child: SettingsPage(
         title: 'Bağlı hesaplar',
+        emblem: const SettingsCategoryIcon(
+          icon: AppIcons.link,
+          tint: AppColors.settingsIndigo,
+        ),
         children: [
           if (methods != null && methods.isNotEmpty)
             SettingsGroup(
