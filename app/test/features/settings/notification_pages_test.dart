@@ -9,7 +9,9 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/settings/data/notification_device.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
+import 'package:citymate/features/settings/data/quiet_hours.dart';
 import 'package:citymate/features/settings/presentation/screens/preference_pages.dart';
+import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +67,7 @@ class _Notices implements NotificationRepository {
   bool premium = false;
   bool sms = false;
   bool email = true;
+  QuietHours hours = const QuietHours();
   final writes = <(NoticeTopic, NoticeChannel, bool)>[];
   final selections = <(NoticeTopic, NoticeChannel), bool>{};
   Completer<NoticeSettings>? loading;
@@ -72,6 +75,7 @@ class _Notices implements NotificationRepository {
 
   NoticeSettings get settings => NoticeSettings.fromJson({
     'premium': premium,
+    'quiet_hours': hours.toJson(),
     'can_email': email,
     'can_sms': sms,
     'topics': {
@@ -89,6 +93,15 @@ class _Notices implements NotificationRepository {
   Future<NoticeSettings> load(AuthState session) async {
     loads++;
     return loading?.future ?? settings;
+  }
+
+  @override
+  Future<NoticeSettings> saveQuietHours(
+    AuthState session,
+    QuietHours value,
+  ) async {
+    hours = value;
+    return settings;
   }
 
   @override
@@ -320,7 +333,13 @@ void main() {
     await tap(tester, find.text('Anlık bildirim'));
     expect(tile(tester, 0).value, isFalse);
     await tap(tester, back);
-    expect(find.text('Kapalı'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.ancestor(of: appointment, matching: find.byType(SettingsRow)),
+        matching: find.text('Kapalı'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets(

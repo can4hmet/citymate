@@ -97,7 +97,10 @@ def check():
         defaults = {name: {"push": name != "price", "sms": False, "email": False}
                     for name in TOPICS}
         require(get(token) == {"premium": False, "can_email": True, "can_sms": False,
-                               "topics": defaults}, "Defaults or metadata trust error")
+                               "topics": defaults,
+                               "quiet_hours": {"enabled": False, "start_minute": 1320,
+                                               "end_minute": 480, "time_zone": "Europe/Istanbul"}},
+                "Defaults or metadata trust error")
         for topic, values in defaults.items():
             for channel, enabled in values.items():
                 require(allowed(token, topic, channel) is enabled, "Decision differs from UI")

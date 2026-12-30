@@ -138,6 +138,10 @@ private final class TestNotification: NSObject, UNUserNotificationCenterDelegate
     let channel = FlutterMethodChannel(
       name: "citymate/notifications", binaryMessenger: controller.binaryMessenger)
     channel.setMethodCallHandler { call, reply in
+      if call.method == "timeZone" {
+        reply(TimeZone.autoupdatingCurrent.identifier)
+        return
+      }
       guard call.method == "sendTest" else {
         reply(FlutterMethodNotImplemented)
         return

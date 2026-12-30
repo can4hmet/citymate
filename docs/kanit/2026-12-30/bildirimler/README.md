@@ -25,7 +25,7 @@ Görseller uygulamanın Flutter test yüzeyinden alındı. İşletim sisteminin 
 
 Randevu hatırlatmaları, işletme duyuruları, yorum yanıtları ve nöbetçi eczane uyarılarında anlık bildirim açık başlar. E-posta ve SMS ayrı ayrı açılır. Sunucu bu kanallar için doğrulanmış iletişim bilgisi arar. Fiyat ve menü takibi geçerli Premium hakkı gerektirir. Kampanyalar için açık rıza ayrı kalır.
 
-Hesap tercihleri sunucuda saklanır. Gönderim kararı yerel Supabase’de sınandı. Bu aşamada sağlayıcı üzerinden uzaktan bildirim, e-posta veya SMS gönderimi yapılmıyor. Sessiz saatler sonraki geliştirmedir.
+Hesap tercihleri sunucuda saklanır. Gönderim kararı yerel Supabase’de sınandı. Bu aşamada sağlayıcı üzerinden uzaktan bildirim, e-posta veya SMS gönderimi yapılmıyor. [Sessiz saatler](../sessiz-saatler/README.md) açıkken de yerel test çalışır.
 
 ## Kontroller
 

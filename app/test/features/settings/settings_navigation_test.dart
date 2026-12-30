@@ -234,7 +234,7 @@ void main() {
   });
 
   testWidgets(
-    'guest can change theme, see planned services and open help, but cannot give consent',
+    'guest can change theme and open help but quiet hours require sign-in',
     (t) async {
       final prefs = await open(t, guest: true);
       expect(find.text('Giriş yapın'), findsOneWidget);
@@ -245,8 +245,10 @@ void main() {
       await tap(t, find.text('Bildirimler'));
       expect(find.byType(Switch), findsNothing);
       await tap(t, find.text('Sessiz saatler'));
-      expect(find.text('Anladım'), findsOneWidget);
-      await tap(t, find.text('Anladım'));
+      expect(find.text('Anladım'), findsNothing);
+      expect(find.text('Giriş yapın'), findsOneWidget);
+      expect(find.byType(Switch), findsNothing);
+      await tap(t, find.byTooltip('Geri'));
       await tap(t, find.byTooltip('Geri'));
       await tap(t, find.text('Yardım ve destek'));
       await tap(t, find.text('Sık sorulan sorular'));

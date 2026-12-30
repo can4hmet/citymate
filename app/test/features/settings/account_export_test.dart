@@ -48,6 +48,13 @@ class _Api implements ExportApi {
       'owner_id': owner,
       if (offset == 0)
         'notification_preferences': {
+          'quiet_hours': {
+            'enabled': true,
+            'start_minute': 1290,
+            'end_minute': 510,
+            'time_zone': 'Europe/Istanbul',
+            'secret': 'exclude',
+          },
           'premium': false,
           'can_email': true,
           'can_sms': false,
@@ -191,6 +198,12 @@ void main() {
       final data = jsonDecode(contents) as _Json;
       expect((data['profile'] as _Json)['display_name'], 'Çiğdem');
       final preferences = data['notification_preferences'] as _Json;
+      expect(preferences['quiet_hours'], {
+        'enabled': true,
+        'start_minute': 1290,
+        'end_minute': 510,
+        'time_zone': 'Europe/Istanbul',
+      });
       expect((preferences['topics'] as _Json)['reply'], {
         'push': true,
         'email': false,

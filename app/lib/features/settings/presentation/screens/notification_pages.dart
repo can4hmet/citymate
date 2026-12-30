@@ -9,8 +9,8 @@ import 'package:citymate/features/settings/application/notification_controller.d
 import 'package:citymate/features/settings/data/notification_device.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
+import 'package:citymate/features/settings/presentation/screens/quiet_hours_page.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
-import 'package:citymate/features/settings/presentation/widgets/settings_info.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,7 +40,7 @@ List<Widget> notificationSections(BuildContext context, WidgetRef ref) {
   final key = session.sessionKey;
   return [
     const _DeviceTest(),
-    if (canManageNotices(session)) ...[
+    if (canManageNotices(session))
       _preferences(
         ref,
         'Bildirim türleri',
@@ -64,6 +64,8 @@ List<Widget> notificationSections(BuildContext context, WidgetRef ref) {
           ],
         ),
       ),
+    const SettingsGroup(children: [QuietHoursRow()]),
+    if (canManageNotices(session))
       SettingsGroup(
         title: 'İletişim tercihleri',
         children: [
@@ -75,8 +77,8 @@ List<Widget> notificationSections(BuildContext context, WidgetRef ref) {
             child: MarketingConsentRow(key: ObjectKey(key)),
           ),
         ],
-      ),
-    ] else
+      )
+    else
       SettingsGroup(
         children: [
           if (session is AuthGuest)
@@ -89,15 +91,6 @@ List<Widget> notificationSections(BuildContext context, WidgetRef ref) {
             const SettingsRow(label: 'Hesap doğrulaması gerekli'),
         ],
       ),
-    const SettingsGroup(
-      title: 'Yakında',
-      children: [
-        SettingsInfo(
-          'Sessiz saatler',
-          'Bildirimler açıldığında uyarı almak istemediğin saatleri seçebileceksin.',
-        ),
-      ],
-    ),
   ];
 }
 

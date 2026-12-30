@@ -1,4 +1,5 @@
 import 'package:citymate/features/auth/domain/auth_state.dart';
+import 'package:citymate/features/settings/data/quiet_hours.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -24,7 +25,9 @@ class NoticeSettings {
     this.canEmail,
     this.canSms,
     this._selected, {
+    this.quietHours,
     this.saving = false,
+    this.quietHoursUnconfirmed = false,
   });
 
   factory NoticeSettings.fromJson(Map<String, dynamic> data) {
@@ -41,13 +44,20 @@ class NoticeSettings {
       data['can_email'] as bool,
       data['can_sms'] as bool,
       selected,
+      quietHours: data['quiet_hours'] == null
+          ? null
+          : QuietHours.fromJson(data['quiet_hours'] as Map<String, dynamic>),
     );
   }
 
   final bool premium;
   final bool canEmail;
   final bool canSms;
+  // Older deployments can still serve the channel matrix without a schedule.
+  final QuietHours? quietHours;
   final bool saving;
+  // Local only. A server snapshot (including a channel update) clears this flag.
+  final bool quietHoursUnconfirmed;
   final Set<(NoticeTopic, NoticeChannel)> _selected;
 
   bool available(NoticeTopic topic, NoticeChannel channel) =>
@@ -61,13 +71,24 @@ class NoticeSettings {
   bool isOn(NoticeTopic topic, NoticeChannel channel) =>
       available(topic, channel) && _selected.contains((topic, channel));
 
-  NoticeSettings whileSaving() =>
-      NoticeSettings._(premium, canEmail, canSms, _selected, saving: true);
+  NoticeSettings withSaveState({
+    required bool saving,
+    bool? quietHoursUnconfirmed,
+  }) => NoticeSettings._(
+    premium,
+    canEmail,
+    canSms,
+    _selected,
+    quietHours: quietHours,
+    saving: saving,
+    quietHoursUnconfirmed: quietHoursUnconfirmed ?? this.quietHoursUnconfirmed,
+  );
 
   Map<String, dynamic> toJson() => {
     'premium': premium,
     'can_email': canEmail,
     'can_sms': canSms,
+    if (quietHours != null) 'quiet_hours': quietHours!.toJson(),
     'topics': {
       for (final t in NoticeTopic.values)
         t.name: {
@@ -79,6 +100,7 @@ class NoticeSettings {
 
 abstract interface class NotificationRepository {
   Future<NoticeSettings> load(AuthState session);
+  Future<NoticeSettings> saveQuietHours(AuthState session, QuietHours value);
   Future<NoticeSettings> set(
     AuthState session,
     NoticeTopic topic,
@@ -120,6 +142,15 @@ class SupabaseNotificationRepository implements NotificationRepository {
   @override
   Future<NoticeSettings> load(AuthState session) =>
       _call(session, 'get_notification_preferences');
+
+  @override
+  Future<NoticeSettings> saveQuietHours(AuthState session, QuietHours value) =>
+      _call(session, 'set_quiet_hours', {
+        'p_enabled': value.enabled,
+        'p_start_minute': value.startMinute,
+        'p_end_minute': value.endMinute,
+        'p_time_zone': value.timeZone,
+      });
 
   @override
   Future<NoticeSettings> set(

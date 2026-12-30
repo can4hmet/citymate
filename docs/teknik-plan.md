@@ -46,7 +46,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | --- | --- | --- |
 | 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. [Bağlı hesaplar](kanit/2026-12-30/bagli-hesaplar/README.md) için gerçek sağlayıcı denemesi bekliyor. [Oturum listesi ve diğer cihazlardan çıkış](kanit/2026-12-30/oturumlar/README.md) yerelde doğrulandı. |
 | 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) yerel Supabase ve dosya ile doğrulandı. Cihaz testi bekliyor. |
-| 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. Fiziksel telefon kontrolü bekliyor. Sırada sessiz saatler. |
+| 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) hesap ve sunucu kararıyla çalışıyor. Fiziksel telefon kontrolü bekliyor. |
 | 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |
 | 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |
 | 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
@@ -86,11 +86,17 @@ izinleri ve pazarlama rızası ayrıdır. [Gönderim kararı](supabase-kurulum.m
 yerel yığında sınandı. Uzaktan iletim, mağaza hak doğrulaması ve gerçek
 gönderim için sağlayıcı kurulumu ve ayrıca onay gerekir.
 
-**Sıradaki ayar** — Sessiz saatler. Açma ve kapama, başlangıç ve bitiş
-saati, zaman dilimi ve gece yarısını geçen aralığı kullanıcı hesabında
-ele al. Aralık sınırlarını ve saat değişimini sunucu kararında doğrula.
-Kullanıcının elle başlattığı cihaz testi bağımsız kalsın. Hesap değişimini,
-yeniden girişi ve JSON dosyasına aktarımı kontrol et.
+[Sessiz saatler](supabase-kurulum.md#3i-sessiz-saatler) hesapta kapalı başlar.
+Seçilen dilimde başlangıç dakikası dahil, bitiş dakikası hariçtir.
+Saatler ve kanal tercihleri ayrı kaydedilir. Elle başlatılan test bağımsızdır.
+
+### Abonelik ve ödeme
+
+**Sıradaki ayar** — CityMate Premium. Önce mevcut hakkı sunucudan oku.
+Mağaza ürünü, fiyatı ve doğrulama yapılandırması hazır mı kontrol et.
+Geçerli, süresi dolmuş ve iptal edilmiş haklarla hesap değişimini sınayıp
+eksik mağaza adımlarını kaydet. Yalnızca doğrulanmış satın alma hak verebilir.
+Sonraki satır satın alımları geri yüklemedir.
 
 ## İş sırası
 

@@ -6,6 +6,8 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/settings/application/notification_controller.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
+import 'package:citymate/features/settings/data/quiet_hours.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,10 +29,14 @@ class _Auth extends AuthController {
   }
 }
 
-Map<String, dynamic> _response({bool push = true}) => {
+Map<String, dynamic> _response({
+  bool push = true,
+  QuietHours hours = const QuietHours(),
+}) => {
   'premium': false,
   'can_email': true,
   'can_sms': false,
+  'quiet_hours': hours.toJson(),
   'other': 'exclude',
   'topics': {
     for (final t in NoticeTopic.values)
@@ -48,11 +54,26 @@ class _Store implements NotificationRepository {
   int writes = 0;
   bool push = true;
   bool offline = false;
+  QuietHours hours = const QuietHours();
+  bool loseReply = false;
+  @override
+  Future<NoticeSettings> saveQuietHours(
+    AuthState session,
+    QuietHours value,
+  ) async {
+    writes++;
+    if (offline) throw StateError('offline');
+    if (hold != null) return hold!.future;
+    hours = value;
+    if (loseReply) throw StateError('reply lost');
+    return NoticeSettings.fromJson(_response(hours: value, push: push));
+  }
+
   Completer<NoticeSettings>? hold;
   @override
   Future<NoticeSettings> load(AuthState session) async {
     reads++;
-    return NoticeSettings.fromJson(_response(push: push));
+    return NoticeSettings.fromJson(_response(push: push, hours: hours));
   }
 
   @override
@@ -71,6 +92,7 @@ class _Store implements NotificationRepository {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late _Auth auth;
   late _Store store;
   late ProviderContainer container;
@@ -166,5 +188,105 @@ void main() {
     await expectLater(container.read(provider.future), throwsA(anything));
     expect(store.reads, before);
     expect(canManageNotices(const AuthState.guest()), isFalse);
+  });
+
+  const night = QuietHours(
+    enabled: true,
+    startMinute: 1385,
+    endMinute: 20,
+    timeZone: 'Europe/Berlin',
+  );
+  Future<NoticeChange> save(QuietHours value) =>
+      container.read(provider.notifier).saveQuietHours(key(), value);
+
+  test(
+    'midnight, leading zero and the full saved zone survive export',
+    () async {
+      final state = await container.read(provider.future);
+      expect(state.quietHours, const QuietHours());
+      expect(night.startLabel, '23:05');
+      expect(night.endLabel, '00:20');
+      expect(night.crossesMidnight, isTrue);
+      expect(await save(night), NoticeChange.saved);
+      container.invalidate(provider);
+      expect(
+        (await container.read(provider.future)).toJson()['quiet_hours'],
+        night.toJson(),
+      );
+      expect(await save(night.copyWith(enabled: false)), NoticeChange.saved);
+      expect(store.hours.startMinute, 1385);
+      expect(store.hours.timeZone, 'Europe/Berlin');
+    },
+  );
+  test('equal, out-of-range or malformed times cannot reach storage', () async {
+    await container.read(provider.future);
+    for (final bad in [
+      night.copyWith(startMinute: 20),
+      night.copyWith(startMinute: -1),
+      night.copyWith(endMinute: 1440),
+      night.copyWith(timeZone: 'UTC+03:00'),
+    ]) {
+      expect(await save(bad), NoticeChange.denied);
+      expect(() => QuietHours.fromJson(bad.toJson()), throwsFormatException);
+    }
+    expect(store.writes, 0);
+    final legacy = _response()..remove('quiet_hours');
+    expect(NoticeSettings.fromJson(legacy).quietHours, isNull);
+  });
+  test(
+    'a delayed schedule cannot replace a new session or race a channel write',
+    () async {
+      await container.read(provider.future);
+      final pending = store.hold = Completer<NoticeSettings>();
+      final saving = save(night);
+      expect(await change(key()), NoticeChange.busy);
+      auth.login();
+      await container.read(provider.future);
+      pending.complete(NoticeSettings.fromJson(_response(hours: night)));
+      expect(await saving, NoticeChange.changed);
+      expect(
+        (await container.read(provider.future)).quietHours,
+        const QuietHours(),
+      );
+    },
+  );
+  test(
+    'recover a lost response from the account and avoid inventing offline saves',
+    () async {
+      await container.read(provider.future);
+      store.offline = true;
+      expect(await save(night), NoticeChange.failed);
+      expect(
+        (await container.read(provider.future)).quietHours,
+        const QuietHours(),
+      );
+      store
+        ..offline = false
+        ..loseReply = true;
+      expect(await save(night), NoticeChange.saved);
+      expect((await container.read(provider.future)).quietHours, night);
+    },
+  );
+  test('the device supplies a zone identifier, never a raw offset', () async {
+    const bridge = MethodChannel('citymate/notifications');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    addTearDown(() => messenger.setMockMethodCallHandler(bridge, null));
+    for (final example in [
+      ('Asia/Kathmandu', 'Asia/Kathmandu'),
+      ('Etc/GMT+3', 'Etc/GMT+3'),
+      ('GMT', 'UTC'),
+      ('GMT-0330', null),
+      ('Europe/../Test', null),
+    ]) {
+      messenger.setMockMethodCallHandler(bridge, (call) async {
+        expect(call.method, 'timeZone');
+        expect(call.arguments, isNull);
+        return example.$1;
+      });
+      container.invalidate(deviceTimeZoneProvider);
+      expect(await container.read(deviceTimeZoneProvider.future), example.$2);
+      await container.pump();
+    }
   });
 }

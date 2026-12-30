@@ -1,5 +1,23 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Sessiz saatler
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/959843363ffde60442c1555cef0a0d36ce235027) · [Yedi ekran ve deneme adımları](kanit/2026-12-30/sessiz-saatler/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3i-sessiz-saatler)
+
+**Kapsam** — Ayarlar → Bildirimler → Sessiz saatler. Bildirimler içinde “Yakında” kalmadı. Tek anahtar ve Kaydet düğmesi, 24 saatlik seçici, açık ve koyu temada ay ve güneş simgeleri. Saatler hesapta kapalı başlar. Öneri Türkiye saatiyle 22:00–08:00. Cihazın dilimi farklıysa kullanıcı seçebilir. Seyahat, kayıtlı saat dilimini değiştirmez. Uygulama konum izni istemez.
+
+**Veri** — `quiet_hours_page.dart`, `quiet_hours.dart`, bildirim denetleyicisi ve deposu, Android ve iOS saat dilimi bağlantısı ile [veritabanı göçü](../supabase/migrations/20261230161300_quiet_hours.sql) eklendi veya güncellendi. Saat aralığı sunucuda başlangıç dahil, bitiş hariç uygulanır. Kapatma saatleri silmez. Kanal tercihleri, pazarlama rızası ve elle başlatılan test bağımsızdır. Yazma yanıtı kaybolursa uygulama hesabı tekrar okur. Doğrulama yapılamazsa taslak ekranda kalır.
+
+**Yerel kanıt** — Gerçek Flutter ekranından yerel Supabase’e 22:45–08:00 ve Berlin kaydedildi. Yeni oturum ve JSON aktarımı aynı değerleri verdi. Diğer hesap etkilenmedi. Testte cihaz saat dilimi benzetildi. Sunucuda gece yarısı, gündüz aralığı, yaz saati geçişleri, iki adımlı doğrulama, geçersiz girdiler ve kayıt silme kontrol edildi. Dar ekran ve büyük yazı, eşit saatler, değişen oturum ve bağlantı hatası ekran testlerinden geçti.
+
+**İnceleme** — Bağımsız incelemede, yazma yanıtıyla birlikte doğrulama okuması da kaybolduğunda eski ayarın kesin görünmesi saptandı. Durum artık “Doğrulanamadı” olarak gösteriliyor. Kullanıcı sayfayı yeniden açtığında bile önceki değer sunucuya tekrar yazılabiliyor. Hata düzeltmeden önce testte üretildi. Düzeltmeden sonra 19 hedefli test geçti, ikinci incelemede bulgu kapandı. Yerel yığında geçici hesap, oturum ve saat kaydı kalmadı. RLS açık.
+
+**Son kontrol** — Uygulama ağacı `65ec4120431a28cefa7a8a6cfc49aaf4e925d50e` için 842/842 Flutter testi geçti (çıkış 0). Bağımlılık kilidi değişmedi. Biçim kontrolü ve Flutter analizi temiz. İlk tam tur bağlantı hatasının düzeltmesi için durduruldu ve son kodla baştan çalıştırıldı. Yerel Supabase’de hem kanal hem sessiz saat testleri geçti.
+
+**Sınırlar** — Kotlin kaynakları geçici kaynak tanımıyla bağımsız derlendi. Swift sözdizimi incelendi. Fiziksel Android ve iPhone, Xcode ve gerçek uzaktan bildirim, e-posta ve SMS gönderimi sınanmadı. APK derlenmedi. Uzak Supabase’e göç uygulanmadı. Önceki sunucuda sessiz saatler kaydedilemez. İstemci geri alınırsa sunucudaki ayar ve karar korunur.
+
+**Sıradaki iş** — [CityMate Premium](teknik-plan.md#abonelik-ve-ödeme). Altı kategoride 12 “Yakında” satırı kaldı. Önce sunucudaki Premium hakkını ve mağaza yapılandırmasını kontrol et. Gerçek ödeme, mağazaya gönderim ve üretim değişikliği ayrı onay gerektirir.
+
 ## 30 Aralık 2026 · Bildirim türleri ve yerel test
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/7fb7bef72d8451c616fcd8f2f1df0a120bde031c) · [APK’da deneme ve yedi ekran](kanit/2026-12-30/bildirimler/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3h-bildirim-türleri)

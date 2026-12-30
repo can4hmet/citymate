@@ -23,6 +23,7 @@ internal class TestNotification(private val activity: MainActivity) {
         MethodChannel(messenger, "citymate/notifications").setMethodCallHandler { call, reply ->
             try {
                 when (call.method) {
+                    "timeZone" -> reply.success(java.util.TimeZone.getDefault().id)
                     "sendTest" -> reply.success(post())
                     "openChannel" -> reply.success(openChannel())
                     else -> reply.notImplemented()

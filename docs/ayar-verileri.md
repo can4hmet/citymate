@@ -25,6 +25,7 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 | Test bildirimi | Kullanıcı düğmeye dokununca işletim sistemine tek bir yerel istek gider. Ağ, giriş veya yeni veritabanı göçü gerekmez. Sunucuya test kaydı veya cihaz anahtarı yazılmaz. |
 | Bildirim izni ve test kanalının sesi | Telefon yönetir. Hesaptaki anlık bildirim tercihi cihaz iznini değiştirmez. |
 | Tür ve kanal tercihi | `citymate_private.notification_preferences` her hesap, tür ve kanal için ayrı değer tutar. Varsayılanlar kayda gerek duymadan sunucuda hesaplanır. |
+| [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) | `citymate_private.quiet_hours` her hesap için açık/kapalı durumunu, başlangıç ve bitiş dakikasını ve seçilen saat dilimini saklar. Kapatınca saatler korunur. Hesap silinince kayıt da silinir. Konum izni gerekmez. |
 | Fiyat ve menü takibi | Sunucu `citymate_private.premium_entitlements` üzerinden başlamış, bitmemiş ve iptal edilmemiş hak arar. Uygulama kendisine hak tanımlayamaz. |
 | Kampanya ve duyurular | Pazarlama izni ayrı bir açık rıza kaydıdır. Yerel deneme ve hizmet bildirimleri bu kararı değiştirmez. |
 
@@ -34,7 +35,7 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 
 [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) sunucudaki
 profil, iletişim ve hesap tercihlerini, onay geçmişini, açık oturumların
-sınırlı özetini, bildirim türleri için geçerli kanal seçimlerini, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
+sınırlı özetini, bildirim kanallarını ve sessiz saatleri, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
 Dosya seçtiğin konuma kaydedilir. Sunucuda kalıcı bir arşiv veya
 indirme bağlantısı üretilmez. Seçtiğin konum bulutla eşitleniyorsa dosyaya o
 sağlayıcının kuralları uygulanır. Hesabını silmen daha önce indirdiğin

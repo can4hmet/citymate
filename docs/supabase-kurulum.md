@@ -368,12 +368,27 @@ güncel JSON dışa aktarımını kullanmadan önce onaylı hedefe uygulanmalı.
 
 - `get_notification_preferences()` oturum sahibinin geçerli tercihlerini, doğrulanmış e-posta ve telefon uygunluğunu, Premium durumunu döndürür. Adres, telefon numarası veya cihaz anahtarı döndürmez.
 - `set_notification_preference(p_topic, p_channel, p_enabled)` bir anahtarı yazar. Randevu, işletme, yorum ve nöbetçi eczane için anlık bildirim varsayılanı açık, diğer kanallar kapalıdır. Fiyat ve menü takibinde bütün kanallar kapalı başlar.
-- `notification_delivery_allowed(p_topic, p_channel)` çağıran hesabın sunucudaki izin kararını tekrar hesaplar. Fiziksel cihaz izni, mağaza doğrulaması, sessiz saatler ve uzaktan iletim ayrı işlemlerdir. Bu işlev tek başına mesaj göndermez.
+- `notification_delivery_allowed(p_topic, p_channel)` çağıran hesabın sunucudaki izin kararını tekrar hesaplar. Sessiz saatler bir sonraki göçle bu karara eklenir. Fiziksel cihaz izni, mağaza doğrulaması ve uzaktan iletim ayrı işlemlerdir. Bu işlev tek başına mesaj göndermez.
 - Hesap kapsamı `auth.uid()` ile belirlenir. Özel şemadaki iki tabloda RLS açıktır. Hak tablosunu istemciye açma. Gerçek Premium hakkının mağazadan doğrulanması abonelik aşamasında ele alınacak.
 - Yerel yığın boş ve harici projeye bağlanmamışken `pyotp==2.9.0` kurulu ortamda `/workspace/cm-local` içinden `python3 ../citymate/tools/cloud/check_notification_preferences.py` çalıştır. [Test](../tools/cloud/check_notification_preferences.py) gerçek SMS, e-posta veya uzaktan bildirim göndermez.
 
 Geri dönüşte önceki istemci çalışabilir. Mevcut tercihleri silme. Canlı
 göç ve gönderim sağlayıcısı yapılandırması bu geliştirmeye dahil değildir.
+
+## 3i. Sessiz saatler
+
+[Sessiz saatler göçünü](../supabase/migrations/20261230161300_quiet_hours.sql)
+3h sonrasında yalnızca onaylanmış hedefe uygula. Önceki istemci ek alanı
+yok sayabilir. Eski sunucuda saat ayarı kullanılamaz. Kanal seçimleri ve
+cihaz testi çalışmaya devam eder.
+
+- `get_notification_preferences()` ve iki yazma işlemi yanıtta `quiet_hours` döndürür. Kayıt yoksa ayar kapalıdır. Öneri 22:00–08:00 ve `Europe/Istanbul` olur.
+- `set_quiet_hours(p_enabled, p_start_minute, p_end_minute, p_time_zone)` oturum sahibinin seçimini yazar. Dakikalar 0–1439 arasında ve birbirinden farklı olmalıdır. Saat dilimi sunucu kataloğundaki bölge adlarından biri veya `UTC` olabilir. Özel tablonun satır güvenliği açıktır. İstemci tabloya doğrudan yazamaz.
+- `notification_delivery_allowed(p_topic, p_channel)` tür ve kanal uygunluğunu doğrular. Sessiz saatler açıksa sunucu zamanını seçilen saat dilimine çevirir. Başlangıçtan itibaren gönderime izin vermez. Bitiş dakikasında normal tercihler geçerlidir. Bu karar kuyruk oluşturmaz. Pazarlama rızası ve elle başlatılan yerel test değişmez.
+- Boş ve uzak projeye bağlı olmayan yerel yığında 3h ile aynı ortamdan `python3 ../citymate/tools/cloud/check_quiet_hours.py` çalıştır. [Test](../tools/cloud/check_quiet_hours.py) iki hesapla erişimi, geçersiz ayarları, yeniden girişi, hesap silmeyi ve yaz saati geçişlerini kontrol eder.
+
+Geri dönüşte hesap kayıtlarını koru. Önceki uygulamaya dönmek sunucudaki
+sessiz saat kararını kapatmaz.
 
 ## 4. Kontrol listesi
 

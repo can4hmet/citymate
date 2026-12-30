@@ -212,6 +212,12 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 - `data/notification_repository.dart` ve `application/notification_controller.dart` hesaba bağlı sunucu değerlerini okur. Her işlem yalnız ilgili tür ve kanalı günceller. `data/account_export.dart` geçerli tercihleri JSON’a ekler.
 - [Telefonda deneme](kanit/2026-12-30/bildirimler/README.md) · [Veritabanı ve yetkiler](supabase-kurulum.md#3h-bildirim-türleri)
 
+### Sessiz saatler
+
+- `presentation/screens/quiet_hours_page.dart` saat seçimini düzenler. `data/quiet_hours.dart` hesap ayarını doğrular. `citymate/notifications` kanalında `timeZone` telefonun saat dilimini okur. Hesap ayarı kullanıcı kaydedene kadar değişmez.
+- `NotificationController.saveQuietHours` oturumu ve devam eden yazma işlemini kontrol eder. Yanıt kaybolursa sunucuyu tekrar okur. `NoticeSettings` kanalları ve `quiet_hours` alanını birlikte taşır. Aynı alan hesap dışa aktarımına girer.
+- [Ekranlar ve testler](kanit/2026-12-30/sessiz-saatler/README.md) · [Sunucu kararı](supabase-kurulum.md#3i-sessiz-saatler)
+
 ### Hesap verilerinin indirilmesi
 
 - `presentation/screens/account_export_page.dart` Gizlilik ve güvenlik içinden açılır. Oturuma ait ekran değiştiğinde eski işlemin durumu temizlenir.
