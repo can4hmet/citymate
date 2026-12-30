@@ -1,0 +1,45 @@
+# CityMate ayarları nerede saklanıyor?
+
+30 Aralık 2026 · [İncelenen uygulama](https://github.com/can4hmet/citymate/tree/90d950ce9380605bfa1ef9acf6c7b4636f50589f/app) · [Çalışma durumu](calisma-durumu.md)
+
+Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu denetimleri yerel Supabase yığınında, geçici hesaplarla yapıldı. Bu kayıt canlı projeye yeni göçlerin uygulandığı veya tüm dış sağlayıcıların hazır olduğu anlamına gelmez.
+
+## Hesabınla gelen bilgiler
+
+| İşlem | Kalıcı kayıt | Kontrol |
+| --- | --- | --- |
+| Ad, hesap türü ve profil fotoğrafı | PostgreSQL `public.profiles`. Küçültülmüş fotoğraf `avatar_rgb` alanında. Hesap türünü uygulamadan değiştirme yetkisi yok. | [Profil ve fotoğraf denetimleri](../tools/cloud/check_local.py) |
+| E-posta ve parola | Supabase Auth yönetir. Uygulama parolayı profil tablosuna yazmaz. | [E-posta kodları ve parola testi](../tools/cloud/check_local.py) |
+| Telefon | Kod doğrulaması sona erince Supabase Auth güncellenir. | [Yerel denetim](../tools/cloud/check_phone.py) · [SMS sağlayıcısı ve yayım](../supabase/README.md#telefon-ekleme-ve-değiştirme) |
+| Kayıt onayları ve pazarlama izni | PostgreSQL `public.user_consents`. Pazarlama tercihi değiştiğinde yeni karar kaydedilir. | [Onay geçmişi ve hesap yalıtımı](../tools/cloud/check_local.py) |
+| Bağlı hesaplar | Supabase Auth kimlikleri. Google ve Apple için sağlayıcının bağlantıyı tamamlaması gerekir. | [Ekranlar ve sınırlar](kanit/2026-12-30/bagli-hesaplar/README.md) |
+| Oturum açık cihazlar | Supabase Auth oturumları. Uygulama yalnızca kendi oturumlarını listeler, diğer oturumları topluca kapatabilir. | [Oturumlar](kanit/2026-12-30/oturumlar/README.md) |
+| İki adımlı doğrulama | Ana ve varsa yedek doğrulayıcıyı Supabase Auth yönetir. Oturum ve ikinci adım durumu sunucuda da denetlenir. | [Yedekle giriş](kanit/2026-12-30/iki-adim/README.md) · [Yetki testi](../tools/cloud/check_second_factor.py) |
+| Haritada konumumu göster | PostgreSQL `citymate_private.map_preferences`. Hesap kimliği ve tek bir açık/kapalı değeri var. Kayıt yoksa kapalıdır. | [Yeni oturumda okuma ve kapatma](kanit/2026-12-30/konum/README.md) |
+
+## Telefona özgü ayarlar
+
+| Ayar | Nerede saklanıyor? |
+| --- | --- |
+| [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) | Açık/kapalı bilgisi Android güvenli deposunda veya iOS Anahtar Zinciri’nde kalır. Telefonun ekran kilidini, Face ID’yi ve parmak izini işletim sistemi doğrular. |
+| [Oturumu hatırlama](../app/lib/core/auth/secure_session_storage.dart) | Sunucudaki oturumun bu cihazda sürdürülebilmesi için gerekli oturum bilgileri cihazın güvenli deposunda saklanır. |
+| [Tema](../app/lib/core/theme/theme_mode_controller.dart), [seçilen şehir](../app/lib/features/city/application/selected_city_controller.dart) ve [misafir konum tercihi](../app/lib/features/settings/data/location_repository.dart) | Cihazın uygulama tercihleri. Misafirin konum tercihi giriş yaptığı hesaba kopyalanmaz. |
+| Konum ve bildirim izinleri, hareketi azaltma | Telefonun işletim sistemi yönetir. Haritada gösterim tercihi cihaz iznini değiştirmez. Konum geçmişi tutulmaz. |
+
+## Yerel veritabanında ne kontrol edildi?
+
+30 Aralık 2026 denetiminde `profiles`, `user_consents` ve
+`map_preferences` tablolarının üçünde de satır düzeyi güvenlik (RLS) açıktı.
+Konum tercihinin sütunları `user_id` ve `location_enabled` olarak doğrulandı.
+Bir hesabın tercihindeki değişiklik diğer hesabın değerini etkilemedi.
+Yeni girişte tercih korundu. İkinci adımı etkin hesapta kod tamamlanmadan
+veri okuma ve yazma istekleri reddedildi.
+
+Test hesapları silindikten sonra aynı yerel ortamda kullanıcı, oturum,
+ikinci doğrulayıcı ve konum tercihi kayıt sayıları ayrı ayrı sıfırdı.
+
+## Yayım öncesi
+
+1. [Supabase kurulumunda](supabase-kurulum.md#3c-oturum-açık-cihazlar) oturum, ikinci adım ve konum göçlerini sırasıyla kontrol et. TOTP ve telefon işlevinin gereksinimlerini birlikte uygula. Canlı işlem için ayrıca onay gerekir.
+2. Aynı hesapla iki telefonda giriş yap. Haritada gösterim tercihini bir telefonda değiştirip diğer telefonda yenile. Uygulama kilidi ve telefon izinleri her cihazda ayrı kalmalı.
+3. [Teknik plandaki](teknik-plan.md#ayarlardaki-yakında-seçenekleri) bekleyen işlemler bu tablolarda tamamlanmış sayılmaz.

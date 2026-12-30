@@ -40,6 +40,7 @@
 kategori sırası ve sayfadaki satır sırası izlenir. İlgili işlem çalıştığında
 ve test edildiğinde etiketi kaldır. Sağlayıcı ya da mağaza gerektiren
 adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
+[Hangi ayarın nerede tutulduğunu ve hangi testle sınandığını incele.](ayar-verileri.md)
 
 | Sıra | Sayfa | İşler |
 | --- | --- | --- |
@@ -52,6 +53,26 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
 | 8 | Erişilebilirlik | Yüksek kontrast |
 | 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
+
+### Engellenenler için ilk gerçek hedef
+
+30 Aralık 2026 incelemesinde yayımlanmış işletme veya yorum kaydı bulunmadı.
+[Harita altlığı](veri-kaynaklari.md) işletme kataloğu sunmuyor.
+[Veri kararındaki](harita-devralma.md) işletme, menü ve yorum kaynağı
+CityMate’in kendi kayıtları. Bir hesabın türü, işletme sahipliğini kanıtlamaz.
+Özel profilleri, e-postaları ve telefonları aranabilir hale getirme.
+
+1. Mersin’de tek kategoride kullanım hakkı ve güncelliği doğrulanmış ilk
+   işletmeyi belirle. Kaynak, kalıcı işletme kimliği, güncelleme tarihi,
+   yayın izni ve doğrulanmış koordinatı kaydet.
+2. Engeli işletme kartından veya yayımlanmış yorumdan başlat. Sunucu
+   hedefi erişilebilen kayıttan çözsün. İşletmeyi engellemek ve yorum
+   yazarını engellemek ayrı işlemlerdir.
+3. Harita, liste, arama ve yorum sorgularında engeli sunucuda uygula.
+   Kullanıcı yalnız kendi engel listesini okuyabilsin ve engeli kaldırabilsin.
+   İki hesapla görünürlük, tekrar giriş, engeli kaldırma, sayfalama ve
+   hesap silmeyi doğrula. İşlemler uygulamadan tamamlanana dek satırı
+   tamamlandı olarak işaretleme.
 
 ## İş sırası
 

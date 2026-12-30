@@ -1,5 +1,15 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Ayar verileri ve son test
+
+[Doğrulanan uygulama sürümü](https://github.com/can4hmet/citymate/commit/90d950ce9380605bfa1ef9acf6c7b4636f50589f) · [Hangi veri nerede saklanıyor?](ayar-verileri.md) · [Ayarlar sırası](teknik-plan.md#ayarlardaki-yakında-seçenekleri)
+
+**Sonuç** — Oturum açık cihazlar, iki adımlı doğrulama, uygulama kilidi ve konum tercihleri geliştirme dalında. Son uygulama ağacında 758/758 Flutter testi geçti. Kilitli bağımlılıklar çevrimdışı doğrulandı. Paket kilidi değişmedi. Flutter analizi temiz. Yerel veritabanında her üç ayar tablosunda RLS açık. Konum tablosunda yalnız hesap kimliği ve gösterim tercihi var. Son ölçümde test kullanıcısı, oturum, ikinci doğrulayıcı veya tercih kaydı kalmadı.
+
+**Sınırlar** — Hedef Supabase projesine göç, TOTP ayarı veya telefon işlevi yayımlanmadı. Fiziksel cihaz, gerçek SMS ve dış sağlayıcı testleri açık. APK derlenmedi. Bu kayıt yalnız çalışma belgelerini günceller.
+
+**Sıradaki iş** — 16 satır bekliyor. [Engellenenler için ilk gerçek hedef](teknik-plan.md#engellenenler-için-ilk-gerçek-hedef) üzerinde devam et. Depoda kullanılabilir bir işletme kataloğu veya yayımlanmış yorum yok. Mersin pilotunda kullanım hakkı ve güncelliği doğrulanmış bir işletme kaydıyla başla. Özel hesapları aranabilir hale getirme. Engelleme ve kaldırma gerçekten çalışana kadar bu satırı açık tut.
+
 ## 30 Aralık 2026 · Konum tercihleri
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/5fc8a5b7d694cd4dd58d893a3f7f1cc7cd9cea1c) · [Dört Flutter görüntüsü](kanit/2026-12-30/konum/README.md) · [Veritabanı ve yayım](supabase-kurulum.md#3e-konum-tercihleri)
