@@ -10,6 +10,7 @@ import 'package:citymate/features/settings/presentation/screens/account_settings
 import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
 import 'package:citymate/features/settings/presentation/screens/notification_pages.dart';
 import 'package:citymate/features/settings/presentation/screens/premium_section.dart';
+import 'package:citymate/features/settings/presentation/screens/restore_purchases_section.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -128,15 +129,7 @@ class PreferencePage extends ConsumerWidget {
       Preference.notifications => notificationSections(context, ref),
       Preference.subscription => const [
         PremiumSection(),
-        SettingsGroup(
-          title: 'Yakında',
-          children: [
-            SettingsInfo(
-              'Satın alımları geri yükle',
-              'Mağazadan satın alma ve geri yükleme henüz kullanılamıyor.',
-            ),
-          ],
-        ),
+        RestorePurchasesSection(),
       ],
       Preference.appearance => const [
         ThemeChoice(),

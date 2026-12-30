@@ -1,10 +1,12 @@
 import Flutter
+import StoreKit
 import UIKit
 import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private let testNotification = TestNotification()
+  private let purchaseRestore = PurchaseRestore()
   private let accountExport = AccountExportPicker()
 
   override func application(
@@ -15,6 +17,7 @@ import UserNotifications
     if let controller = window?.rootViewController as? FlutterViewController {
       accountExport.register(with: controller)
       testNotification.register(with: controller)
+      purchaseRestore.register(with: controller)
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -186,6 +189,63 @@ private final class TestNotification: NSObject, UNUserNotificationCenterDelegate
       completionHandler([.banner, .list, .sound])
     } else {
       completionHandler([.alert, .sound])
+    }
+  }
+}
+
+// Sync is only requested after a deliberate user action. Never start or
+// finish a purchase here. The server verifies ownership and current status.
+private final class PurchaseRestore {
+  private var busy = false
+
+  func register(with controller: FlutterViewController) {
+    let channel = FlutterMethodChannel(
+      name: "citymate/purchases", binaryMessenger: controller.binaryMessenger)
+    channel.setMethodCallHandler { [weak self] call, reply in
+      guard call.method == "restore" else {
+        reply(FlutterMethodNotImplemented)
+        return
+      }
+      guard #available(iOS 15.0, *) else {
+        reply(FlutterError(code: "unsupported", message: nil, details: nil))
+        return
+      }
+      guard let self = self, !self.busy,
+        let args = call.arguments as? [String: Any],
+        let products = args["products"] as? [String], !products.isEmpty
+      else {
+        reply(FlutterError(code: "unavailable", message: nil, details: nil))
+        return
+      }
+      self.busy = true
+      Task { @MainActor in
+        defer { self.busy = false }
+        do {
+          try await AppStore.sync()
+          var originals = Set<String>()
+          var unverified = false
+          for await entitlement in StoreKit.Transaction.currentEntitlements {
+            switch entitlement {
+            case .verified(let transaction):
+              if transaction.productType == .autoRenewable,
+                products.contains(transaction.productID), transaction.revocationDate == nil {
+                originals.insert(String(transaction.originalID))
+              }
+            case .unverified(let transaction, _):
+              if products.contains(transaction.productID) { unverified = true }
+            }
+          }
+          if unverified && originals.isEmpty {
+            reply(FlutterError(code: "unavailable", message: nil, details: nil))
+          } else {
+            reply(Array(originals))
+          }
+        } catch StoreKitError.userCancelled {
+          reply(FlutterError(code: "cancelled", message: nil, details: nil))
+        } catch {
+          reply(FlutterError(code: "unavailable", message: nil, details: nil))
+        }
+      }
     }
   }
 }

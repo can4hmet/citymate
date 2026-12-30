@@ -1,5 +1,25 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Satın alımları geri yükle
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/a93a902d3ee3adbe7de03b57e2832b04d18da3d2) · [Altı ekran ve deneme](kanit/2026-12-30/geri-yukleme/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum ve eksikler](supabase-kurulum.md#3k-satın-alımları-geri-yükleme)
+
+**Kapsam** — Ayarlar → Abonelik ve ödeme. Premium kartının altında tek satır var. Mağaza ürünleri tanımlıysa kullanıcı dokunduğunda Android'de Google Play Billing 8.3.0, iOS 15 ve üzerinde StoreKit 2 mevcut abonelikleri sorgular. Satın alma başlatılmaz. Hazır olmayan mağaza için açık bilgi gösterilir. Hesap değişimi, iptal, bekleyen işlem, boş sonuç ve doğrulama hatasında başarı bildirilmez.
+
+**Hesap bağı** — `purchase_restore.dart` işlemi açan oturumu korur. `restore-purchases` sunucuda Google Play Developer API veya App Store Server API yanıtını denetler. [Göç](../supabase/migrations/20261230171513_premium_restore.sql) hesap kimliğini, girişim süresini ve son oturumu denetler. İşlem kimliklerinin özeti tutulur. Ham mağaza kanıtları veritabanına veya dışa aktarıma girmez. İstemci hak yazamaz. Kart doğrulanmış aktif erişimi tekrar okuyunca işlem başarılı görünür.
+
+**Yerel kanıt** — Flutter, Edge istemcisi, HTTP işlevi, oturum ve veritabanı birlikte çalıştırıldı. Gerçek mağaza yerine denetimli test yanıtları kullanıldı. Boş sonuç üyelik vermedi. Eşleşen satın alım sonrası erişim yenilendi ve yeni oturumda korundu. İkinci hesap ücretsiz kaldı. Aynı işlem, başka hesap, iki eşzamanlı istek, yetkisiz yazma, geciken yanıt, ikinci faktör ve silme sınandı.
+
+**Uygulama** — Test edilen uygulama ağacı `aa427be0c406bbaf294ec5983d617c7fa76609c0` tam pakette 881/881 Flutter testini geçti (çıkış 0). Biçim, bağımlılık kilidi ve Flutter analizi temiz. Kotlin kaynakları gerçek Billing 8.3.0 kitaplığı ve geçici Android kaynak tanımıyla bağımsız derlendi. Swift sözdizimi kontrol edildi.
+
+**İnceleme** — İlk bağımsız denetim erken sona eren Play dönemini, bir arada gelen iade ve plan değişikliklerini ve bağımsız hakların mağaza erişimini gölgelemesini işaretledi. Son sürüm doğrulanmış işlemleri tek işlemde uzlaştırır. Geçersizleşen eski referanslar yeniden erişim vermez. `effective_premium` görünümü etkin bağımsız haklar ile mağaza dönemlerini birlikte değerlendirir. Premium kartı ve bildirim kanalları aynı kaynağı okur. İkinci bağımsız incelemede üç düzeltme de doğrulandı.
+
+**Sunucu** — Son göçle yerel geri yükleme, Premium, bildirim ve sessiz saat testleri geçti. Edge ve dört mağaza yanıtı testi başarılı. Değişiklikten sonra Flutter ile yerel sunucu denemesi tekrarlandı. Deno 2.9.10 ile kilitli bağımlılıklarda tür denetimi, biçim kontrolü ve lint temiz. Yerel SQL denetimleri geçti. Geçici hesap, oturum, geri yükleme girişimi ve satın alım kayıtları temizlendi.
+
+**Açık koşullar** — Canlı göç veya işlev dağıtımı, gerçek ödeme ve APK derlemesi yapılmadı. Üretim mağaza ürünleri, yetkileri, ilk satışta hesap bağlama, yenileme ve iadeler için sürekli mağaza bildirimleri bağlı değil. Gerçek Play test kanalı, App Store test ortamı, Xcode ve fiziksel cihaz doğrulaması bekliyor. Kurulum tamamlanmadan gerçek satın alım geri yüklenemez. Geri dönüşte mağaza erişimini sunucuda kapat, kayıtlı hakları koru.
+
+**Sıradaki iş** — [Harita teması](teknik-plan.md#görünüm). Beş kategoride 10 “Yakında” satırı kaldı. Mağaza doğrulaması için bekleyen dış koşullar yukarıda ayrı izlendi.
+
 ## 30 Aralık 2026 · CityMate Premium erişimi
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/22000de159c45cfbd8d2eb4d74706c82bd84a448) · [Sekiz ekran ve deneme](kanit/2026-12-30/premium/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3j-premium-erişimi)

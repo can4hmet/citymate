@@ -224,6 +224,13 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 - `features/premium/data/premium_repository.dart` oturumu kontrol ederek `get_premium_status()` çağırır. `domain/premium_access.dart` tarihleri ve durumun tutarlılığını denetler. `application/premium_access_provider.dart` oturum değiştiğinde, uygulama öne geldiğinde ve sıradaki başlangıç veya bitiş anında sunucuyu tekrar okur.
 - [Ekranlar ve testler](kanit/2026-12-30/premium/README.md) · [Sunucu ve veri aktarımı](supabase-kurulum.md#3j-premium-erişimi)
 
+### Mağazadan geri yükleme
+
+- `settings/presentation/screens/restore_purchases_section.dart` abonelik sayfasındaki giriş, yükleme ve sonuç durumunu yönetir. `features/premium/data/purchase_restore.dart` mağaza desteğini okur, kullanıcı dokununca yerel sorguyu başlatır ve sonucu ilk oturumla doğrular.
+- `citymate/purchases` kanalı Android'de `PurchaseRestore.kt` ile Play Billing aboneliklerini, iOS 15 ve üzerinde `Runner/AppDelegate.swift` ile StoreKit 2 haklarını kontrol eder. Satın alma başlatmaz.
+- [Edge işlevi](../supabase/functions/restore-purchases/handler.ts) oturumu ve doğrulama girişimini, [mağaza istemcileri](../supabase/functions/restore-purchases/stores.ts) ürün ve ortam denetimini, [yanıt kuralları](../supabase/functions/restore-purchases/receipts.ts) hesap bağı ve dönem seçimini üstlenir.
+- [Ekranlar ve testler](kanit/2026-12-30/geri-yukleme/README.md) · [Kurulum ve kapsam](supabase-kurulum.md#3k-satın-alımları-geri-yükleme)
+
 ### Hesap verilerinin indirilmesi
 
 - `presentation/screens/account_export_page.dart` Gizlilik ve güvenlik içinden açılır. Oturuma ait ekran değiştiğinde eski işlemin durumu temizlenir.
@@ -287,7 +294,7 @@ görsel ve hareketi sağlar. Tanıtım çizimleri çalışan işletme/transit se
 |---|---|
 | `settings` | Tema, profil adı ve fotoğrafı, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
 | `legal` | Belge modeli, sürümlü metin ve okuma ekranı; hukukçu onayı ayrıca gerekir. |
-| `premium` | Tanıtımda plan önizlemesi, ayarlarda sunucudan okunan erişim durumu. Mağaza satın alma ve makbuz doğrulama bekliyor. |
+| `premium` | Tanıtımda plan önizlemesi, ayarlarda sunucudan okunan erişim durumu. Geri yükleme yerelde doğrulandı. Yeni satış ve gerçek mağaza denemeleri bekliyor. |
 | `showcase` | Debug tasarım vitrini; release'te rota eklenmez. |
 
 Eski `features/home/home_screen.dart` özeti geçersiz; ana deneyim şehir
@@ -322,7 +329,7 @@ Flutter fontlarını kullanır; native harita yazı kaynağı ayrıca stil/MapLi
 
 Sonraki göçler için [kurulum sırasına](supabase-kurulum.md) bak. Pilot yerler,
 yorumlar ve engeller ile bildirim tercihleri ve Premium hakları yerel
-şemada bulunur. Mağaza işlemleri henüz bağlı değildir. Bir göç dosyası,
+şemada bulunur. Mağazadan geri yükleme için sunucu işlevi ve ürün yapılandırması ayrıca gerekir. Bir göç dosyası,
 canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'si
 `INACTIVE` döndürdü. [Backend README](../supabase/README.md) ve
 [inceleme](proje-incelemesi.md) birlikte okunmalı.

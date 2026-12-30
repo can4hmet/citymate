@@ -404,6 +404,44 @@ Uygulanmamış bir sunucuda Premium kartı doğrulama hatası gösterir.
 Önceki uygulamaya dönmek sunucu haklarını değiştirmez. Mağaza ürünleri,
 satın alma kanıtını doğrulayan sunucu ve test mağazası işlemleri ayrıca gerekir.
 
+## 3k. Satın alımları geri yükleme
+
+[Göç](../supabase/migrations/20261230171513_premium_restore.sql) 3j
+sonrasında uygulanır. [Edge işlevi](../supabase/functions/restore-purchases/index.ts)
+`restore-purchases` adıyla ve kullanıcı JWT denetimi açık olarak çalışır.
+Bu kayıt üretime dağıtım yetkisi vermez.
+
+### Mağazaya bağlama
+
+- Uygulama kimliği Android ve iOS için `com.citymate.citymate`. Mağaza panelindeki gerçek kimlikleri derleme yapılandırmasıyla karşılaştır. Sunucu istemciden uygulama kimliği, fiyat veya yetki kabul etmez.
+- Test ve üretim için ayrı Supabase projeleri kullan. `CITYMATE_STORE_ENV` test projesinde `sandbox`, üretimde `production` olmalı. Test hakları üretim hesaplarına yazılmamalı. Varsayılan olarak her iki mağaza da kapalı.
+- Mağaza başına virgülle ayrılmış doğrulanmış Premium abonelik ürünlerini `CITYMATE_GOOGLE_PRODUCTS` ve `CITYMATE_APPLE_PRODUCTS` ile tanımla. Tek seferde en fazla beş ürün desteklenir. Tanıtım ekranı metinlerinden ürün kimliği türetme.
+- Google Play Developer API için yalnız ilgili uygulamanın abonelik bilgilerini okumaya yetkili hizmet hesabını bağla. `CITYMATE_GOOGLE_SERVICE_ACCOUNT` sunucudaki JSON gizlisidir. [Abonelik durumları](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2/get) paket adına ve ürün listesine göre değerlendirilir.
+- [App Store Server API](https://developer.apple.com/documentation/appstoreserverapi/get-all-subscription-statuses) için `CITYMATE_APPLE_SIGNING_KEY` (PEM), `CITYMATE_APPLE_ISSUER_ID`, `CITYMATE_APPLE_KEY_ID` ve sayısal `CITYMATE_APPLE_APP_ID` gerekir. `CITYMATE_APPLE_ROOTS_BASE64` yalnız [Apple kök sertifikalarının](https://www.apple.com/certificateauthority/) DER içeriklerinin Base64 listesidir. Değerler virgülle ayrılır. Sertifika doğrulaması ve çevrimiçi kontroller açık kalır.
+- Kimlik bilgileri yalnız sunucu gizli değerlerinde tutulur. Depoya, mobil derlemeye, destek görüşmesine veya günlüğe yazma. Supabase'in sağladığı `SUPABASE_URL`, `SUPABASE_ANON_KEY` ve `SUPABASE_SERVICE_ROLE_KEY` işlevde kullanılır.
+
+### Satın alım ve hesap bağı
+
+İleride ilk satın alma eklenirken kimliği doğrulanmış kullanıcının
+`begin_premium_restore()` sonucundaki kalıcı `account_token` UUID değeri
+Google Play'de `obfuscatedAccountId`, Apple'da `appAccountToken` olarak
+mağazaya iletilmeli. Google satın alımının ilk onayı satış akışının görevidir.
+Bu bilgi olmadan eski bir satın alımın hangi CityMate hesabına ait olduğu
+varsayılmaz. Bu sürümde yeni satın alma akışı yoktur.
+
+- İstemci mağaza adını göndererek kullanılabilirliği denetler. Kullanıcının komutuyla alınan mağaza kanıtları yalnız doğrulama isteğinde iletilir. Sunucu oturumu ve kayıt kabulünü kontrol eder.
+- Doğrulamaya başlarken hesap başına on saniyede bir yeni girişim açılır. Yalnız son girişim on dakika içinde ve başlatan oturum geçerliyken sonuçlanabilir. Süresi geçen istek tekrar sınanır.
+- Apple için imzalanmış bireysel otomatik yenilenen abonelik, Google için onaylanmış abonelik değerlendirilir. Google plan değişimlerinde önceki hesap bağı da kontrol edilir. Bağlantılı kayıt eksikse veya beş kayıt sınırı aşılırsa erişim verilmez.
+- Yalnız hizmet rolü `apply_premium_restore` çağırabilir. Aynı hesap ve işlem için yinelenen yanıt ek hak oluşturmaz. Aynı hesap için doğrulanmış dönemler, iadeler ve değiştirilen işlem referansları birlikte işlenir. Bağımsız haklar ayrı tutulur. Bildirimler ve Premium kartı aynı geçerli dönemi kullanır.
+- Mağaza sorgusu boşsa mevcut erişim buna dayanarak iptal edilmez. Uygulama kapalıyken yenileme, iade veya iptalleri sürekli işlemek için Google RTDN ve App Store Server Notifications ile sunucu uzlaştırması ayrıca gereklidir.
+
+### Kontrol ve geri dönüş
+
+1. 3h'deki boş yerel ortamda sırayla `python3 ../citymate/tools/cloud/check_store_restore.py` ve `python3 ../citymate/tools/cloud/check_restore_edge.py` çalıştır. İkinci deneme Node 24 ile yerel Supabase ve benzetilmiş mağaza yanıtlarını kullanır.
+2. Depo kökünde `node --test tools/cloud/check_restore_receipts.mjs` çalıştır. İşlev dizininde Deno ile `deno check --lock=deno.lock --frozen index.ts` ve `deno lint` çalıştır.
+3. Test mağazalarında uygulamayı silip yeniden kurma, başka cihaz, iptal, iade, süre sonu, yanlış CityMate hesabı ve yinelemeyi doğrula. İkinci ödeme ekranı açılmamalı. Üretimde bu adımlar doğrulanana kadar mağaza erişimini açma.
+4. Geri dönüşte mağaza ortam seçimini kapat ve önceki istemciyi kullan. Mevcut hakları ve işlem kayıtlarını silme.
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):

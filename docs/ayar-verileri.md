@@ -26,7 +26,7 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 | Bildirim izni ve test kanalının sesi | Telefon yönetir. Hesaptaki anlık bildirim tercihi cihaz iznini değiştirmez. |
 | Tür ve kanal tercihi | `citymate_private.notification_preferences` her hesap, tür ve kanal için ayrı değer tutar. Varsayılanlar kayda gerek duymadan sunucuda hesaplanır. |
 | [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) | `citymate_private.quiet_hours` her hesap için açık/kapalı durumunu, başlangıç ve bitiş dakikasını ve seçilen saat dilimini saklar. Kapatınca saatler korunur. Hesap silinince kayıt da silinir. Konum izni gerekmez. |
-| Fiyat ve menü takibi | Sunucu `citymate_private.premium_entitlements` üzerinden başlamış, bitmemiş ve iptal edilmemiş hak arar. Uygulama kendisine hak tanımlayamaz. |
+| Fiyat ve menü takibi | Sunucu hesap ve mağaza kayıtları arasında başlamış, bitmemiş ve geri alınmamış hak arar. Uygulama kendisine hak tanımlayamaz. |
 | Kampanya ve duyurular | Pazarlama izni ayrı bir açık rıza kaydıdır. Yerel deneme ve hizmet bildirimleri bu kararı değiştirmez. |
 
 [Deneme adımları](kanit/2026-12-30/bildirimler/README.md) · [Sunucu testi](../tools/cloud/check_notification_preferences.py)
@@ -34,12 +34,21 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 ## Abonelik ve ödeme
 
 [CityMate Premium](kanit/2026-12-30/premium/README.md) yalnız oturum
-sahibinin durumunu okur. `citymate_private.premium_entitlements` başlangıç,
+sahibinin durumunu okur. `citymate_private.premium_entitlements` mağaza dışı hakların başlangıç,
 bitiş ve varsa geri alınma zamanını saklar. Kontrol zamanı sunucuda
 hesaplanır. Kayıt yoksa ücretsiz plan görünür. Okuma hatası ayrı gösterilir.
 Uygulama bu tabloya yazamaz. Durum cihaza kalıcı kaydedilmez. Hesap
 silinince ilgili hak kaydı silinir. Mağaza ödemesi ya da otomatik yenileme
 hakkında bu tablodan çıkarım yapılmaz.
+
+[Satın alımları geri yükle](kanit/2026-12-30/geri-yukleme/README.md)
+için özel şemadaki `premium_restore_accounts` mağaza hesap eşleştirme
+kimliğini ve son denemenin oturumunu, zamanını ve sonucunu saklar.
+`premium_store_purchases` mağazayı, işlem kimliğinin SHA-256 özetini ve
+son doğrulanan dönemi tutar. Google Play plan değişimlerinde yerini başka bir satın alıma bırakan eski işlem de işaretlenir. Mağaza kayıtları ile bağımsız haklar arasından en uzun geçerli erişim seçilir. Ham Google satın alma belirteci ve Apple işlem
+kimliği kalıcı olarak yazılmaz. İç eşleştirme kimlikleri ve işlem özetleri
+hesap dosyasına girmez. Premium durumu ve tarihleri dosyada bulunur.
+Hesap silinince ilgili kayıtlar da silinir.
 
 ## Hesabın bir kopyasını indirme
 

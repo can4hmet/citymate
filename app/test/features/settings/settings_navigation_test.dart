@@ -158,7 +158,7 @@ void main() {
     );
   }
 
-  testWidgets('guest can check Premium access and read the restore notice', (
+  testWidgets('guest sees one sign-in action and cannot request store access', (
     tester,
   ) async {
     await open(tester, guest: true);
@@ -166,9 +166,8 @@ void main() {
     expect(find.text('CityMate Premium'), findsOneWidget);
     expect(find.text('Giriş yapın'), findsOneWidget);
     expect(find.text('Ücretsiz'), findsNothing);
-    expect(find.text('YAKINDA'), findsOneWidget);
-    await tap(tester, find.text('Satın alımları geri yükle'));
-    await tap(tester, find.text('Anladım'));
+    expect(find.text('YAKINDA'), findsNothing);
+    expect(find.text('Satın alımları geri yükle'), findsNothing);
     await tap(tester, find.byTooltip('Geri'));
     expect(find.text('Ayarlar'), findsOneWidget);
   });

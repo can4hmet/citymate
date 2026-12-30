@@ -43,8 +43,8 @@ ekran ve büyük yazı ayrıca sınandı.
 
 Mağaza işlemi, fiziksel cihaz testi veya gerçek uzaktan bildirim gönderimi
 yapılmadı. Üretimde kullanım için [veritabanı göçü](../../../supabase-kurulum.md#3j-premium-erişimi)
-gereklidir. Satın alma ve satın alımları geri yükleme için mağaza ürünleri
-ile işlem doğrulamasının ayrıca bağlanması gerekir.
+gereklidir. [Satın alımları geri yükleme](../geri-yukleme/README.md) sonraki adımda yerel olarak sınandı.
+Yeni satış ve gerçek mağaza denemeleri henüz yapılmadı.
 
 ### Tasarım ve testler
 

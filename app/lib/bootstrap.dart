@@ -12,6 +12,7 @@ import 'package:citymate/features/auth/application/second_factor_provider.dart';
 import 'package:citymate/features/auth/data/supabase_auth_repository.dart';
 import 'package:citymate/features/discovery/data/discovery_repository.dart';
 import 'package:citymate/features/premium/data/premium_repository.dart';
+import 'package:citymate/features/premium/data/purchase_restore.dart';
 import 'package:citymate/features/settings/data/account_export.dart';
 import 'package:citymate/features/settings/data/device_sessions_repository.dart';
 import 'package:citymate/features/settings/data/linked_accounts_repository.dart';
@@ -151,6 +152,12 @@ Future<void> bootstrap() async {
         ),
         premiumRepositoryProvider.overrideWith(
           (ref) => PremiumRepository.supabase(
+            Supabase.instance.client,
+            () => ref.read(authControllerProvider),
+          ),
+        ),
+        purchaseRestoreProvider.overrideWith(
+          (ref) => PurchaseRestore.supabase(
             Supabase.instance.client,
             () => ref.read(authControllerProvider),
           ),

@@ -7,6 +7,7 @@ import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/consent_decisions.dart';
 import 'package:citymate/features/onboarding/presentation/widgets/premium_map.dart';
 import 'package:citymate/features/premium/data/premium_repository.dart';
+import 'package:citymate/features/premium/data/purchase_restore.dart';
 import 'package:citymate/features/premium/domain/premium_access.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
 import 'package:citymate/features/settings/data/quiet_hours.dart';
@@ -142,6 +143,7 @@ void main() {
         overrides: [
           authControllerProvider.overrideWith(() => auth),
           premiumRepositoryProvider.overrideWithValue(premium),
+          restoreOfferProvider.overrideWith((_) async => null),
           notificationRepositoryProvider.overrideWithValue(channels),
         ],
         child: MaterialApp(
