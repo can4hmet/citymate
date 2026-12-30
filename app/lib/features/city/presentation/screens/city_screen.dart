@@ -26,6 +26,7 @@ import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/map/data/map_style.dart';
 import 'package:citymate/features/map/data/satellite.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
+import 'package:citymate/features/map/presentation/widgets/map_scale_bar.dart';
 import 'package:citymate/features/settings/application/location_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -122,6 +123,26 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
   bool _ready = false;
   MapViewMode? _temporary;
   int _request = 0;
+
+  // Only the scale listens to camera frames. Rebuilding this whole canvas
+  // would also reconfigure the native surface during every pinch.
+  final _camera = ValueNotifier<CameraPosition?>(null);
+
+  void _cameraMoved(CameraPosition camera) {
+    if (!mounted) return;
+    final previous = _camera.value;
+    if (previous?.zoom == camera.zoom &&
+        previous?.target.latitude == camera.target.latitude) {
+      return;
+    }
+    _camera.value = camera;
+  }
+
+  @override
+  void dispose() {
+    _camera.dispose();
+    super.dispose();
+  }
 
   void _change(MapViewMode? view) {
     setState(() {
@@ -232,6 +253,65 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
     }
   }
 
+  Widget _bottomControls({required bool showHospitals, required bool retry}) {
+    final slug = widget.province.slug;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.space2,
+            0,
+            AppSpacing.space2,
+            AppSpacing.space2,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ValueListenableBuilder<CameraPosition?>(
+                valueListenable: _camera,
+                builder: (_, camera, _) => camera == null
+                    ? const SizedBox.shrink()
+                    : MapScaleBar(camera: camera),
+              ),
+              if (showHospitals || retry)
+                Padding(
+                  // Keep the native attribution corner tappable even when
+                  // the retry label wraps on a narrow phone.
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.space4,
+                    AppSpacing.space1 + AppSpacing.half,
+                    AppSpacing.space4,
+                    0,
+                  ),
+                  child: Center(
+                    child: FilledButton.tonalIcon(
+                      icon: Icon(
+                        retry ? AppIcons.refresh : AppIcons.categoryHospital,
+                      ),
+                      label: Text(
+                        retry ? 'Hastaneleri yeniden yükle' : 'Hastaneler',
+                        textAlign: TextAlign.center,
+                      ),
+                      onPressed: retry
+                          ? () => ref.invalidate(
+                              cityPlacesProvider((city: slug, query: '')),
+                            )
+                          : () => _openPage(HospitalListPage(city: slug)),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -325,6 +405,10 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                         widget.province.bounds,
                         constraints.biggest,
                       );
+                      final initialCamera = CameraPosition(
+                        target: centreOf(widget.province.bounds),
+                        zoom: arrivalZoom,
+                      );
                       final surface = ref.watch(mapSurfaceBuilderProvider)(
                         context,
                         MapSurfaceSpec(
@@ -338,10 +422,8 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                               ? const []
                               : const [cityPlacesLayerId],
                           onFeatureTap: places.isEmpty ? null : _openHospital,
-                          initialCamera: CameraPosition(
-                            target: centreOf(widget.province.bounds),
-                            zoom: arrivalZoom,
-                          ),
+                          initialCamera: initialCamera,
+                          onCameraMove: _cameraMoved,
                           cameraBounds: widget.province.bounds,
                           // A small tolerance below the arrival frame
                           // itself, so rounding never rejects the exact
@@ -356,6 +438,7 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
                           loadColour: colors.voidColor,
                           onReady: () {
                             if (!mounted || _ready) return;
+                            _camera.value ??= initialCamera;
                             setState(() => _ready = true);
                           },
                         ),
@@ -374,29 +457,10 @@ class _CityCanvasState extends ConsumerState<_CityCanvas> {
               ),
             ),
           ),
-          if (_ready && (places.isNotEmpty || (feed?.hasError ?? false)))
-            Positioned(
-              left: AppSpacing.space2,
-              right: AppSpacing.space2,
-              bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.space3,
-              child: Center(
-                child: FilledButton.tonalIcon(
-                  icon: Icon(
-                    places.isEmpty
-                        ? AppIcons.refresh
-                        : AppIcons.categoryHospital,
-                  ),
-                  label: Text(
-                    places.isEmpty ? 'Hastaneleri yeniden yükle' : 'Hastaneler',
-                    textAlign: TextAlign.center,
-                  ),
-                  onPressed: places.isEmpty
-                      ? () => ref.invalidate(
-                          cityPlacesProvider((city: slug, query: '')),
-                        )
-                      : () => _openPage(HospitalListPage(city: slug)),
-                ),
-              ),
+          if (_ready && base.hasValue && geometry.hasValue)
+            _bottomControls(
+              showHospitals: places.isNotEmpty,
+              retry: feed?.hasError ?? false,
             ),
           Positioned(
             top: 0,

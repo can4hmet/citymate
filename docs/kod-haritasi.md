@@ -308,6 +308,18 @@ Sınırlar, stil ve [81 il görüntüsü](../app/assets/map/satellite) yereldir.
 `tools/map/build_satellite.py` ile izlenir. Yol ve etiket karoları ağdan
 gelir. Tam çevrimdışı şehir paketi ve ulaşım katmanları bekliyor.
 
+### Mesafe birimi ve harita ölçeği
+
+`features/map/application/distance_unit.dart` cihazdaki mesafe birimini
+yönetir. Konum ve harita sayfasıyla Görünüm sayfası aynı seçim bileşenini
+kullanır. `MapSurfaceSpec.onCameraMove` verilen yüzeylerde MapLibre
+kamera takibi açılır. `CityScreen` ilk kadrajı, hareketleri ve son kamera
+konumunu dinler. Enlem veya yakınlaştırma değiştiğinde yalnızca ölçek
+yenilenir. `features/city/domain/map_fit.dart` merkezdeki metre/piksel
+oranını hesaplar. `features/map/presentation/widgets/map_scale_bar.dart`
+seçilen birimde sığan en büyük 1, 2 veya 5 katını gösterir.
+[Örnekler ve ölçüm](kanit/2026-12-30/mesafe-birimi/README.md).
+
 ## İlk açılış ve diğer özellikler
 
 `features/onboarding/presentation/screens/first_run_flow_screen.dart`:

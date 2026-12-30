@@ -12,12 +12,15 @@ import 'package:citymate/features/city/data/province_repository.dart';
 import 'package:citymate/features/city/domain/map_fit.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/city/presentation/widgets/province_glyph.dart';
+import 'package:citymate/features/map/application/distance_unit.dart';
 import 'package:citymate/features/map/presentation/widgets/city_map_view.dart';
+import 'package:citymate/features/map/presentation/widgets/map_scale_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_map_surface.dart';
@@ -125,6 +128,7 @@ void main() {
         // A single pump: the fake map's own postFrameCallback has been
         // scheduled but not yet applied, so this is the frame someone
         // actually arrives on.
+        expect(find.byType(MapScaleBar), findsNothing);
         final mersin = testProvinceAtlas.bySlug('mersin')!;
 
         expect(find.byKey(const Key('city-arrival-scene')), findsOneWidget);
@@ -449,6 +453,46 @@ void main() {
         );
       },
     );
+  });
+
+  testWidgets('scale tracks the camera and unit without rebuilding the map', (
+    tester,
+  ) async {
+    final scope = await pumpCityScreen(tester, slug: 'kahramanmaras');
+    await tester.pumpAndSettle();
+    final surface = FakeMapSurface.lastSpec!;
+    final bar = find.byType(MapScaleBar);
+    expect(tester.widget<MapScaleBar>(bar).camera, surface.initialCamera);
+    expect(
+      find.descendant(of: bar, matching: find.textContaining('km')),
+      findsOneWidget,
+    );
+
+    const close = CameraPosition(target: LatLng(37.58, 36.93), zoom: 16);
+    surface.onCameraMove!(close);
+    await tester.pump();
+    expect(tester.widget<MapScaleBar>(bar).camera, close);
+    expect(
+      find.descendant(of: bar, matching: find.textContaining(' m')),
+      findsOneWidget,
+    );
+    expect(FakeMapSurface.lastSpec, same(surface));
+
+    expect(
+      await scope.read(distanceUnitProvider.notifier).save(DistanceUnit.mi),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: bar, matching: find.textContaining('ft')),
+      findsOneWidget,
+    );
+    expect(tester.widget<MapScaleBar>(bar).camera, close);
+    expect(FakeMapSurface.lastSpec, same(surface));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    surface.onCameraMove!(surface.initialCamera);
+    expect(tester.takeException(), isNull);
   });
 
   group('camera zoom range', () {

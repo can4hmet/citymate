@@ -29,6 +29,7 @@ class MapSurfaceSpec {
     required this.initialCamera,
     required this.onReady,
     this.cameraBounds,
+    this.onCameraMove,
     this.minZoom,
     this.maxZoom,
     this.loadColour,
@@ -54,6 +55,9 @@ class MapSurfaceSpec {
 
   /// Where the camera starts.
   final CameraPosition initialCamera;
+
+  /// Opt in to native camera updates only on maps that show a scale.
+  final ValueChanged<CameraPosition>? onCameraMove;
 
   /// The box the camera may not leave. Null leaves it free; §2's promise
   /// that a chosen city cannot be panned out of is enforced by passing the
@@ -351,6 +355,12 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
     widget.spec.onReady();
   }
 
+  // The final position can arrive with the idle event alone.
+  void _cameraIdle() {
+    final position = _controller?.cameraPosition;
+    if (mounted && position != null) widget.spec.onCameraMove?.call(position);
+  }
+
   void _releaseIdleWait() {
     final idle = _firstIdle;
     _firstIdle = null;
@@ -409,6 +419,9 @@ class _MapLibreSurfaceState extends State<_MapLibreSurface> {
           ? CameraTargetBounds.unbounded
           : CameraTargetBounds(spec.cameraBounds),
       onMapCreated: (controller) => _controller = controller,
+      trackCameraPosition: spec.onCameraMove != null,
+      onCameraMove: spec.onCameraMove,
+      onCameraIdle: spec.onCameraMove == null ? null : _cameraIdle,
       onMapClick: _handleTap,
       onStyleLoadedCallback: _handleStyleLoaded,
       onMapIdle: _releaseIdleWait,

@@ -49,7 +49,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) hesap ve sunucu kararıyla çalışıyor. Fiziksel telefon kontrolü bekliyor. |
 | 4 | Abonelik ve ödeme | [CityMate Premium erişimi](kanit/2026-12-30/premium/README.md) yerel hesaplarda doğrulandı. [Satın alımları geri yükleme](kanit/2026-12-30/geri-yukleme/README.md) yerelde test edildi. Gerçek mağaza yapılandırması ve cihaz doğrulaması bekliyor. |
 | 5 | Görünüm | [Harita renkleri](kanit/2026-12-30/harita-renkleri/README.md) uygulamayı izler. [Sokak ve Uydu](kanit/2026-12-30/uydu/README.md) yerelde doğrulandı. [Yazı boyutu](kanit/2026-12-30/yazi-boyutu/README.md) etkin. Bu kategoride bekleyen satır kalmadı. |
-| 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Kullanım hakkı ve güncel tarife doğrulaması bekliyor. Ardından mesafe birimi. |
+| 6 | Konum ve harita | [Toplu taşıma](#konum-ve-harita) için kaynak incelemesi ve teknik ön kontrol yapıldı. Belediye yanıtı bekleniyor. [Mesafe birimi ve ölçek](kanit/2026-12-30/mesafe-birimi/README.md) etkin. |
 | 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
 | 8 | Erişilebilirlik | Yüksek kontrast |
 | 9 | Yardım ve destek | Hata veya sorun bildirme, mağazada değerlendirme |
@@ -125,13 +125,39 @@ VoiceOver ve işletim sisteminin farklı yazı ölçekleriyle kontrol et.
 
 ### Konum ve harita
 
-**Sıradaki ayar** — Toplu taşıma katmanı. [Mersin belediye otobüslerinde](veri-kaynaklari.md#mersin-belediye-otobüsleri--30-aralık-2026)
+**Mesafe birimi** — Kilometre ve Mil cihazda tutulur. Açık ve koyu temada,
+Sokak ve Uydu görünümlerinde kamera ölçeğine bağlandı. [Kayıt ve
+önizlemeler](kanit/2026-12-30/mesafe-birimi/README.md). Gerçek Android ve
+iOS cihazlarında hareket, ekran okuyucu ve kaynak düğmesi erişimini doğrula.
+
+**Belediye yanıtı bekleniyor** — Toplu taşıma katmanı. [Mersin belediye otobüslerinde](veri-kaynaklari.md#mersin-belediye-otobüsleri--30-aralık-2026)
 10M hattının iki yönü incelendi. Tarife günlerinin tamamı, yayın tarihi,
 güncelleme yöntemi ve yeniden dağıtım hakkı henüz doğrulanmadı.
 
 1. [Başvuru](mersin-ulasim-veri-talebi.md) 30 Aralık 2026'da gönderildi. Belediyenin yanıtını aynı yazışmada kontrol et. Ticari kullanım, saklama, çevrimdışı dağıtım, atıf ve güncellik koşullarını belgeleyip kaynak kaydına işle.
 2. Onaylı GTFS paketi varsa [yerel kontrol](../tools/transit/README.md) ile hafta içi, cumartesi, pazar ve istisna tarihlerini birlikte denetle. Sefer olmayan günle tarife dönemi dışındaki günü ayır. Farklı bir resmî format sağlanırsa aynı kontrolleri ona uyarla. Dönüş yönünü gidiş çizgisini ters çevirerek üretme. Durak sırasını ve kalkışları bağımsız doğrula.
-3. [Ürün kapsamını](urun-gereksinimleri.md#5-toplu-taşıma-katmanı) ve [harita kararlarını](harita-devralma.md) izle. Ulaşım aramasını işletmelerden ayrı tut. Gerçek veri, Sokak ve Uydu katmanları, kaynak tarihi, çevrimdışı durum ve kayıtlı tercih birlikte doğrulanana kadar satırı etkinleştirme. Ardından mesafe birimine geç.
+3. [Ürün kapsamını](urun-gereksinimleri.md#5-toplu-taşıma-katmanı) ve [harita kararlarını](harita-devralma.md) izle. Ulaşım aramasını işletmelerden ayrı tut. Gerçek veri, Sokak ve Uydu katmanları, kaynak tarihi, çevrimdışı durum ve kayıtlı tercih birlikte doğrulanana kadar satırı etkinleştirme.
+
+### Veri ve depolama
+
+**Sıradaki bağımsız iş** — [Çevrimdışı şehirler](urun-gereksinimleri.md#9-çevrimdışı-kullanım)
+için Mersin'de indirilebilir içeriğin kapsamını ve boyutunu doğrula.
+[Harita lisanslarını](veri-kaynaklari.md#neden-openfreemap) ve Premium
+yetkisini gözet. Belediye verisini izin gelmeden ekleme.
+
+- 81 ilin sınır dosyası ve uydu görüntüsü uygulamaya gömülü. Mersin için
+  sırasıyla 86.288 ve 717.163 bayt. Bu dosyaları yeni indirme boyutuna
+  tekrar ekleme. Sokaklar ve yer adları için ağ gerekiyor.
+- Web Mercator XYZ düzeyleri 6–12 arasında il çevre dikdörtgeni 871 karoyu,
+  il geometrisi 463 karoyu kapsıyor. 6–14 aralığında bu sayılar 12.970 ve
+  6.056 oluyor. Sayımda iki uç da dahil. İl geometrisi için [Mersin sınırıyla](../app/assets/geo/cities/mersin.geojson)
+  kesişen karolar sayıldı. İndirme yapılmadı. Boyut hesabı için sunucuda
+  gerçekten sunulacak karoların, yazı tiplerinin ve simgelerin boyutları gerekli.
+- MapLibre GL 0.27.0'ın Android ve iOS kaynaklarında bölge indirme,
+  duraklatma, sürdürme, durum okuma ve silme desteği var. Gerçek cihazlarda
+  kesinti, yeniden açılış, güncelleme ve silmeyi sına. Geçici harita
+  önbelleğini temizlerken indirilen bölgeleri koru. Kısmi içeriği tüm şehir
+  çevrimdışı kullanıma hazırmış gibi gösterme.
 
 ## İş sırası
 

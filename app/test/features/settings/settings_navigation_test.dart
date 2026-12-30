@@ -26,6 +26,24 @@ class _DelayedPreference extends MapViewPreference {
       ++attempts == 1 ? write.future : super.save(mode);
 }
 
+class _UnitPreferences extends Fake implements SharedPreferences {
+  final write = Completer<bool>();
+  String value = 'mi';
+  int attempts = 0;
+
+  @override
+  Object? get(String key) => value;
+
+  @override
+  Future<bool> setString(String key, String next) async {
+    value = next;
+    return ++attempts == 1 ? write.future : true;
+  }
+
+  @override
+  Future<void> reload() async => value = 'mi';
+}
+
 void main() {
   setUp(() {
     final still = AmbientMotion.debugStill;
@@ -50,7 +68,7 @@ void main() {
     WidgetTester t, {
     bool dark = false,
     bool guest = false,
-    bool compact = false,
+    double? scale,
     MapViewPreference? mapPreference,
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -70,7 +88,8 @@ void main() {
     } else {
       await auth.signInWithEmail(email: 'a@example.com', password: 'test');
     }
-    final largeType = dark || compact;
+    final textScale = scale ?? (dark ? 1.8 : 1.0);
+    final largeType = textScale > 1;
     await t.binding.setSurfaceSize(
       largeType ? const Size(320, 640) : const Size(390, 844),
     );
@@ -87,7 +106,7 @@ void main() {
           theme: dark ? AppTheme.dark() : AppTheme.light(),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(largeType ? 1.8 : 1),
+              textScaler: TextScaler.linear(textScale),
               disableAnimations:
                   largeType || MediaQuery.disableAnimationsOf(context),
             ),
@@ -188,7 +207,7 @@ void main() {
     testWidgets(
       'default map view persists independently of theme, dark $dark',
       (t) async {
-        final prefs = await open(t, dark: dark, guest: !dark, compact: true);
+        final prefs = await open(t, dark: dark, guest: !dark, scale: 1.8);
         await tap(t, find.text('Görünüm'));
         expect(row(t, 'Sokak').selected, isTrue);
         expect(row(t, 'Uydu').selected, isFalse);
@@ -212,6 +231,66 @@ void main() {
       },
     );
   }
+
+  for (final dark in [false, true]) {
+    testWidgets('distance unit persists on this device, dark $dark', (t) async {
+      final prefs = await open(t, dark: dark, guest: !dark, scale: 2.16);
+      await tap(t, find.text('Konum ve harita'));
+      expect(find.text('MESAFE BİRİMİ'), findsOneWidget);
+      expect(
+        find.text('Harita ölçeği seçtiğin birimle gösterilir.'),
+        findsOneWidget,
+      );
+      expect(row(t, 'Kilometre (km)').selected, isTrue);
+      final miles = find.text('Mil (mi)');
+      await tap(t, miles);
+      await prefs.reload();
+      expect(prefs.getString('distance_unit'), 'mi');
+      expect(row(t, 'Kilometre (km)').selected, isFalse);
+      expect(
+        t.getSemantics(miles),
+        containsSemantics(isSelected: true, hasTapAction: true),
+      );
+      await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(t, meetsGuideline(iOSTapTargetGuideline));
+      await tap(t, find.text('Kilometre (km)'));
+      expect(prefs.getString('distance_unit'), 'km');
+      expect(row(t, 'Mil (mi)').selected, isFalse);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('failed distance unit changes roll back and allow retry', (
+    t,
+  ) async {
+    final prefs = _UnitPreferences();
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const PreferencePage(section: Preference.location),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(row(t, 'Mil (mi)').selected, isTrue);
+    final km = find.text('Kilometre (km)');
+    await t.tap(km);
+    await t.tap(km);
+    await t.pump();
+    expect(prefs.attempts, 1);
+    expect(find.text('Kaydediliyor…'), findsOneWidget);
+    prefs.write.complete(false);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Mesafe birimi kaydedilemedi'), findsOneWidget);
+    expect(row(t, 'Mil (mi)').selected, isTrue);
+    expect(prefs.value, 'mi');
+    await tap(t, km);
+    expect(row(t, 'Kilometre (km)').selected, isTrue);
+    expect(prefs.value, 'km');
+    expect(find.textContaining('Mesafe birimi kaydedilemedi'), findsNothing);
+  });
 
   testWidgets(
     'a failed map preference write keeps the check mark and allows retry',
@@ -333,6 +412,9 @@ void main() {
     await t.enterText(input, 'metin buyut');
     await t.pumpAndSettle();
     expect(find.text('Görünüm'), findsOneWidget);
+    await t.enterText(input, 'harita olcegi');
+    await t.pumpAndSettle();
+    expect(find.text('Konum ve harita'), findsOneWidget);
     await t.enterText(input, 'sifre degistir');
     await t.pumpAndSettle();
     expect(find.text('Hesabım'), findsOneWidget);

@@ -1,4 +1,5 @@
 import 'package:citymate/core/theme/app_theme.dart';
+import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
@@ -10,6 +11,7 @@ import 'package:citymate/features/settings/presentation/widgets/settings_group.d
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _Guest extends AuthController {
   @override
@@ -76,10 +78,13 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 640));
       addTearDown(() => tester.binding.setSurfaceSize(null));
     }
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
     location = _Location(state);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
           authControllerProvider.overrideWith(_Guest.new),
           locationControllerProvider.overrideWith(() => location),
         ],
@@ -100,6 +105,20 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('distance selection never requests or enables location', (
+    tester,
+  ) async {
+    await show(tester, ready, section: Preference.location);
+    await tap(tester, find.text('Mil (mi)'));
+    expect(
+      (await SharedPreferences.getInstance()).getString('distance_unit'),
+      'mi',
+    );
+    expect(location.requests, 0);
+    expect(location.checks, 0);
+    expect(location.changes, isEmpty);
+  });
 
   for (final section in [Preference.privacy, Preference.location]) {
     testWidgets('opens the same preferences from ${section.name} and returns', (

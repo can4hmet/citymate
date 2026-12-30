@@ -26,6 +26,18 @@ const double _tileSize = 512;
 /// zoom and a black screen.
 const double _mercatorLimit = 85.05112878;
 
+/// Ground resolution at the camera centre, per logical pixel. Web Mercator
+/// uses the WGS84 equatorial radius and scales by latitude.
+double metresPerPixel(CameraPosition camera) {
+  const circumference = 2 * math.pi * 6378137;
+  final latitude = camera.target.latitude.clamp(
+    -_mercatorLimit,
+    _mercatorLimit,
+  );
+  final worldPixels = _tileSize * math.pow(2, camera.zoom);
+  return circumference * math.cos(latitude * math.pi / 180) / worldPixels;
+}
+
 /// Where [latitude] falls on the projected world, as 0 (north) to 1 (south).
 double _mercatorY(double latitude) {
   final clamped = latitude.clamp(-_mercatorLimit, _mercatorLimit);

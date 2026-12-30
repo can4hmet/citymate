@@ -1,10 +1,12 @@
 import 'package:citymate/core/routing/app_routes.dart';
+import 'package:citymate/core/utils/device_preference.dart';
 import 'package:citymate/core/utils/reduced_motion.dart';
 import 'package:citymate/design_system/icons/app_icons.dart';
 import 'package:citymate/design_system/tokens/app_colors.dart';
 import 'package:citymate/features/discovery/presentation/blocked_page.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
 import 'package:citymate/features/legal/domain/legal_document.dart';
+import 'package:citymate/features/map/application/distance_unit.dart';
 import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/settings/presentation/screens/account_export_page.dart';
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
@@ -53,7 +55,7 @@ enum Preference {
     'Konum ve harita',
     AppIcons.exploreCity,
     AppColors.settingsGreen,
-    'şehir seçimi değiştir şehirler mesafe il kilometre toplu taşıma izin',
+    'şehir seçimi değiştir şehirler mesafe birimi il kilometre km mil mi metre fit ft ölçeği ölçek toplu taşıma izin',
   ),
   storage(
     'Veri ve depolama',
@@ -133,10 +135,30 @@ class PreferencePage extends ConsumerWidget {
         PremiumSection(),
         RestorePurchasesSection(),
       ],
-      Preference.appearance => const [
-        ThemeChoice(),
-        _MapViewChoice(),
-        TextSizeChoice(),
+      Preference.appearance => [
+        const ThemeChoice(),
+        _DeviceChoice<MapViewMode>(
+          title: 'Varsayılan harita görünümü',
+          footnote:
+              'Uydu görüntüleri 2025 yazına ait. Yol ve yer adları için internet gerekir.',
+          failure: 'Harita görünümü kaydedilemedi. Tekrar dokun.',
+          provider: mapViewModeProvider,
+          options: const [
+            (
+              MapViewMode.street,
+              'Sokak',
+              AppIcons.viewMap,
+              AppColors.settingsBlue,
+            ),
+            (
+              MapViewMode.satellite,
+              'Uydu',
+              AppIcons.globe,
+              AppColors.settingsGreen,
+            ),
+          ],
+        ),
+        const TextSizeChoice(),
       ],
       Preference.location => [
         SettingsGroup(
@@ -148,16 +170,32 @@ class PreferencePage extends ConsumerWidget {
             _location(context, 'Konum izni'),
           ],
         ),
+        _DeviceChoice<DistanceUnit>(
+          title: 'Mesafe birimi',
+          footnote: 'Harita ölçeği seçtiğin birimle gösterilir.',
+          failure: 'Mesafe birimi kaydedilemedi. Tekrar dokun.',
+          provider: distanceUnitProvider,
+          options: const [
+            (
+              DistanceUnit.km,
+              'Kilometre (km)',
+              AppIcons.transitRoute,
+              AppColors.settingsGreen,
+            ),
+            (
+              DistanceUnit.mi,
+              'Mil (mi)',
+              AppIcons.globe,
+              AppColors.settingsBlue,
+            ),
+          ],
+        ),
         const SettingsGroup(
           title: 'Yakında',
           children: [
             SettingsInfo(
               'Toplu taşıma katmanı',
               'Ulaşım verileri eklendiğinde hatları ve durakları haritada gösterebileceksin.',
-            ),
-            SettingsInfo(
-              'Mesafe birimi',
-              'Mesafe bilgileri eklendiğinde kilometre veya mil seçebileceksin.',
             ),
           ],
         ),
@@ -167,7 +205,7 @@ class PreferencePage extends ConsumerWidget {
           children: [
             SettingsInfo(
               'Cihazda tutulan tercihler',
-              'Seçtiğin şehir, tema, yazı boyutu ve varsayılan harita görünümü bu cihazda saklanır. Bunları Ayarlar’dan değiştirebilirsin.',
+              'Seçtiğin şehir, tema, yazı boyutu, varsayılan harita görünümü ve mesafe birimi bu cihazda saklanır. Bunları Ayarlar’dan değiştirebilirsin.',
             ),
             SettingsInfo(
               'Harita verileri',
@@ -318,29 +356,37 @@ class PreferencePage extends ConsumerWidget {
       );
 }
 
-class _MapViewChoice extends ConsumerStatefulWidget {
-  const _MapViewChoice();
+class _DeviceChoice<T extends Enum> extends ConsumerStatefulWidget {
+  const _DeviceChoice({
+    required this.title,
+    required this.footnote,
+    required this.failure,
+    required this.provider,
+    required this.options,
+  });
+
+  final String title;
+  final String footnote;
+  final String failure;
+  final NotifierProvider<DevicePreference<T>, T> provider;
+  final List<(T, String, IconData, Color)> options;
 
   @override
-  ConsumerState<_MapViewChoice> createState() => _MapViewChoiceState();
+  ConsumerState<_DeviceChoice<T>> createState() => _DeviceChoiceState<T>();
 }
 
-class _MapViewChoiceState extends ConsumerState<_MapViewChoice> {
-  static const _options = <(MapViewMode, String, IconData, Color)>[
-    (MapViewMode.street, 'Sokak', AppIcons.viewMap, AppColors.settingsBlue),
-    (MapViewMode.satellite, 'Uydu', AppIcons.globe, AppColors.settingsGreen),
-  ];
+class _DeviceChoiceState<T extends Enum>
+    extends ConsumerState<_DeviceChoice<T>> {
+  T? _saving;
+  T? _failed;
 
-  MapViewMode? _saving;
-  MapViewMode? _failed;
-
-  Future<void> _save(MapViewMode mode) async {
-    if (_saving != null || ref.read(mapViewModeProvider) == mode) return;
+  Future<void> _save(T mode) async {
+    if (_saving != null || ref.read(widget.provider) == mode) return;
     setState(() {
       _saving = mode;
       _failed = null;
     });
-    final saved = await ref.read(mapViewModeProvider.notifier).save(mode);
+    final saved = await ref.read(widget.provider.notifier).save(mode);
     if (!mounted) return;
     setState(() {
       _saving = null;
@@ -350,13 +396,12 @@ class _MapViewChoiceState extends ConsumerState<_MapViewChoice> {
 
   @override
   Widget build(BuildContext context) {
-    final selected = ref.watch(mapViewModeProvider);
+    final selected = ref.watch(widget.provider);
     return SettingsGroup(
-      title: 'Varsayılan harita görünümü',
-      footnote:
-          'Uydu görüntüleri 2025 yazına ait. Yol ve yer adları için internet gerekir.',
+      title: widget.title,
+      footnote: widget.footnote,
       children: [
-        for (final (mode, label, icon, tint) in _options)
+        for (final (mode, label, icon, tint) in widget.options)
           Semantics(
             liveRegion: true,
             child: SettingsRow(
@@ -365,7 +410,7 @@ class _MapViewChoiceState extends ConsumerState<_MapViewChoice> {
               tint: tint,
               selected: selected == mode,
               subtitle: _failed == mode
-                  ? 'Harita görünümü kaydedilemedi. Tekrar dokun.'
+                  ? widget.failure
                   : _saving == mode
                   ? 'Kaydediliyor…'
                   : null,

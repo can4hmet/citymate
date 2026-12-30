@@ -6,9 +6,11 @@ import 'package:citymate/core/theme/theme_mode_controller.dart';
 import 'package:citymate/features/city/presentation/screens/city_screen.dart';
 import 'package:citymate/features/map/application/map_view_mode.dart';
 import 'package:citymate/features/map/data/satellite.dart';
+import 'package:citymate/features/map/presentation/widgets/map_scale_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_map_surface.dart';
@@ -76,6 +78,12 @@ void main() {
       expect(calls, 0);
       final before = FakeMapSurface.lastSpec!;
       final surface = t.state(find.byType(FakeMapSurface));
+      final moved = CameraPosition(
+        target: before.initialCamera.target,
+        zoom: 15,
+      );
+      before.onCameraMove!(moved);
+      await t.pump();
       await t.tap(find.text('Uydu'));
       await t.pump();
       expect(calls, 1);
@@ -84,6 +92,12 @@ void main() {
       await t.pumpAndSettle();
       final after = FakeMapSurface.lastSpec!;
       expect(after.satellite?.province.slug, 'mersin');
+      final bar = find.byType(MapScaleBar);
+      expect(t.widget<MapScaleBar>(bar).camera, moved);
+      expect(
+        t.getRect(bar).overlaps(t.getRect(find.textContaining('Copernicus'))),
+        isFalse,
+      );
       expect(after.initialCamera, before.initialCamera);
       expect(after.cameraBounds, before.cameraBounds);
       expect(after.showLocation, before.showLocation);
@@ -95,6 +109,7 @@ void main() {
       await t.pumpAndSettle();
       expect(FakeMapSurface.lastSpec!.styleJson, before.styleJson);
       expect(t.state(find.byType(FakeMapSurface)), same(surface));
+      expect(t.widget<MapScaleBar>(bar).camera, moved);
       expect(find.textContaining('Copernicus'), findsNothing);
     },
   );

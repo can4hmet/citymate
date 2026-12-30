@@ -1,5 +1,19 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · Mesafe birimi ve harita ölçeği
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/a32ea34b3a2571d18bd67f08e73578495e4ab5c6) · [7 ekran görüntüsü](kanit/2026-12-30/mesafe-birimi/README.md) · [Cihaz tercihleri](ayar-verileri.md#telefona-özgü-ayarlar)
+
+**Kullanım** — Ayarlar → Konum ve harita → Mesafe birimi altında Kilometre veya Mil seçilir. Varsayılan kilometre. Şehir haritasının sol altındaki ölçek Sokak ve Uydu görünümlerinde seçilen birimi kullanır. Yakınlaştırıldığında metre veya fit gösterir. Harita merkezinin enlemi ve yakınlaştırması yeterlidir. Ölçek için telefonun konumu okunmaz.
+
+**Kayıt** — Diğer görünüm ayarlarıyla aynı yöntem kullanılır. `distance_unit` bu cihazda `km` veya `mi` olarak saklanır. Başarısız yazmada önceki seçim korunur. Oturum ve ağ gerekmez. Supabase değişmedi. Önceki uygulama sürümü yeni anahtarı yok sayar.
+
+**Yerleşim ve kontroller** — [Konum grubu](kanit/2026-12-30/konum/acik-02-konum.png), [uydu yüzeyi](kanit/2026-12-30/uydu/koyu-02-uydu.png) ve [büyük metin örneği](kanit/2026-12-30/yazi-boyutu/dar-02-onizleme.png) esas alındı. İki tema, 320 × 640 ekranda %216 yazı, yeniden açma, kayıt hatası, tekrar deneme ve çift dokunma sınandı. Ölçek harita hareketlerini engellemez. Hastane düğmesi ve hata durumunda yeniden yükleme için alan ayrıldı. Kamera hareketinde ölçek güncellenirken harita yüzeyinin yeniden kurulmadığı doğrulandı.
+
+**Testler** — Flutter 3.38.4 ile uygulama ağacı `b524cd8975e93a19d2b630760cf5fbf60e1939fd`. Bağımlılık kilidi, biçim ve analiz temiz. İlk tam çalıştırmada konum sayfasının test ortamında cihaz deposu eksikti. Teste depoyu ekledim ve birim değişiminin konum istemediğini doğruladım. Konum testlerinin sekizi geçti. 890/890 Flutter testi ve 14/14 harita aracı testi geçti (çıkış 0). Bağımsız incelemede 81 ilde 8.748 hesap eşleşti. Linux MapLibre Native ile yedi yatay ölçümde en büyük fark 0,05 mantıksal pikselin altındaydı. Canlı karo servisi, fiziksel Android ve iOS, TalkBack, VoiceOver ve cihaz performansı doğrulanmadı. APK derlenmedi.
+
+**Sıradaki iş** — Dört kategoride altı “Yakında” satırı kaldı. [Belediyeye gönderilen başvuru](mersin-ulasim-veri-talebi.md) için yanıt bekleniyor. Toplu taşıma katmanı kapalı. Kullanıcının önceliği uyarınca [Veri ve depolama → Çevrimdışı şehirler](teknik-plan.md#veri-ve-depolama) için 81 ilin yerel dosyaları ile Mersin karo kapsamı incelendi. Sırada Mersin paketinin indirilecek içeriğini ve boyutunu doğrulamak var.
+
 ## 30 Aralık 2026 · Mersin ulaşım izni için başvuru gönderildi
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/b70e926d28bffb2d28cdd6d91ae96b8eb2cc395f) · [Gönderilen metin](mersin-ulasim-veri-talebi.md) · [Veri kaynağı](veri-kaynaklari.md#mersin-belediye-otobüsleri--30-aralık-2026)
