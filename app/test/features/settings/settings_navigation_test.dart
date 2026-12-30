@@ -158,6 +158,21 @@ void main() {
     );
   }
 
+  testWidgets('guest can check Premium access and read the restore notice', (
+    tester,
+  ) async {
+    await open(tester, guest: true);
+    await tap(tester, find.text('Abonelik ve ödeme'));
+    expect(find.text('CityMate Premium'), findsOneWidget);
+    expect(find.text('Giriş yapın'), findsOneWidget);
+    expect(find.text('Ücretsiz'), findsNothing);
+    expect(find.text('YAKINDA'), findsOneWidget);
+    await tap(tester, find.text('Satın alımları geri yükle'));
+    await tap(tester, find.text('Anladım'));
+    await tap(tester, find.byTooltip('Geri'));
+    expect(find.text('Ayarlar'), findsOneWidget);
+  });
+
   testWidgets('guest profile ring follows live changes to reduced motion', (
     t,
   ) async {

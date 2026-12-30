@@ -9,6 +9,7 @@ import 'package:citymate/features/settings/presentation/screens/account_export_p
 import 'package:citymate/features/settings/presentation/screens/account_settings.dart';
 import 'package:citymate/features/settings/presentation/screens/location_preferences.dart';
 import 'package:citymate/features/settings/presentation/screens/notification_pages.dart';
+import 'package:citymate/features/settings/presentation/screens/premium_section.dart';
 import 'package:citymate/features/settings/presentation/screens/second_factor_settings.dart';
 import 'package:citymate/features/settings/presentation/widgets/app_lock_row.dart';
 import 'package:citymate/features/settings/presentation/widgets/settings_group.dart';
@@ -37,7 +38,7 @@ enum Preference {
     'Abonelik ve ödeme',
     AppIcons.payment,
     AppColors.settingsPurple,
-    'premium satın alımları geri yükle',
+    'premium üyelik satın alımları geri yükle',
   ),
   appearance(
     'Görünüm',
@@ -126,22 +127,13 @@ class PreferencePage extends ConsumerWidget {
       ],
       Preference.notifications => notificationSections(context, ref),
       Preference.subscription => const [
-        SettingsGroup(
-          footnote: 'Şu an uygulama içinde satın alma yapılmıyor.',
-          children: [
-            SettingsRow(label: 'CityMate', value: 'Ücretsiz'),
-          ],
-        ),
+        PremiumSection(),
         SettingsGroup(
           title: 'Yakında',
           children: [
             SettingsInfo(
-              'CityMate Premium',
-              'Premium abonelik açıldığında çevrimdışı şehirler ve özel harita temaları gibi avantajları buradan inceleyebileceksin.',
-            ),
-            SettingsInfo(
               'Satın alımları geri yükle',
-              'Abonelikler açıldığında cihaz değiştirirsen satın alımlarını aynı mağaza hesabıyla geri yükleyebileceksin.',
+              'Mağazadan satın alma ve geri yükleme henüz kullanılamıyor.',
             ),
           ],
         ),

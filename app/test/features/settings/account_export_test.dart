@@ -28,6 +28,8 @@ class _Api implements ExportApi {
   bool valid = true;
   bool changed = false;
   bool incomplete = false;
+  bool legacy = false;
+  bool priceEligible = false;
   void Function()? beforeReply;
   String owner = 'self';
   String? avatar;
@@ -46,6 +48,15 @@ class _Api implements ExportApi {
     if (fail) throw StateError('offline');
     return {
       'owner_id': owner,
+      if (offset == 0 && !legacy)
+        'premium_status': {
+          'status': 'expired',
+          'checked_at': '2026-12-30T20:00:00Z',
+          'starts_at': '2026-11-30T20:00:00Z',
+          'expires_at': '2026-12-30T20:00:00Z',
+          'revoked_at': null,
+          'extra': 'exclude',
+        },
       if (offset == 0)
         'notification_preferences': {
           'quiet_hours': {
@@ -55,7 +66,7 @@ class _Api implements ExportApi {
             'time_zone': 'Europe/Istanbul',
             'secret': 'exclude',
           },
-          'premium': false,
+          'premium': priceEligible,
           'can_email': true,
           'can_sms': false,
           'topics': {
@@ -197,6 +208,13 @@ void main() {
       expect(contents, isNot(contains('exclude')));
       final data = jsonDecode(contents) as _Json;
       expect((data['profile'] as _Json)['display_name'], 'Çiğdem');
+      expect(data['premium_status'], {
+        'status': 'expired',
+        'checked_at': '2026-12-30T20:00:00.000Z',
+        'starts_at': '2026-11-30T20:00:00.000Z',
+        'expires_at': '2026-12-30T20:00:00.000Z',
+        'revoked_at': null,
+      });
       final preferences = data['notification_preferences'] as _Json;
       expect(preferences['quiet_hours'], {
         'enabled': true,
@@ -228,6 +246,23 @@ void main() {
       expect(data['profile'], isNot(contains('avatar_rgb')));
     },
   );
+  test('a legacy export does not invent subscription dates', () async {
+    api.legacy = true;
+    expect(await save(), ExportResult.saved);
+    final data = jsonDecode(utf8.decode(file!)) as _Json;
+    expect(data, isNot(contains('premium_status')));
+    expect((data['notification_preferences'] as _Json)['premium'], isFalse);
+  });
+
+  test(
+    'inconsistent Premium and notification snapshots cannot be exported',
+    () async {
+      api.priceEligible = true;
+      expect(await save(), ExportResult.failed);
+      expect(calls, isEmpty);
+    },
+  );
+
   test('cancelling never writes or reports success', () async {
     cancelled = true;
     expect(await save(), ExportResult.cancelled);

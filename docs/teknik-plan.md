@@ -47,7 +47,7 @@ adımların yerel kanıtını ve yayım eksiğini ayrı kaydet.
 | 1 | Hesabım | [Telefon](kanit/2026-12-29/telefon/README.md) ve [şifre değiştirme](kanit/2026-12-29/sifre/README.md) yerelde doğrulandı. [Bağlı hesaplar](kanit/2026-12-30/bagli-hesaplar/README.md) için gerçek sağlayıcı denemesi bekliyor. [Oturum listesi ve diğer cihazlardan çıkış](kanit/2026-12-30/oturumlar/README.md) yerelde doğrulandı. |
 | 2 | Gizlilik ve güvenlik | [İki adımlı doğrulama ve kurtarma](kanit/2026-12-30/iki-adim/README.md) yerelde doğrulandı. [Uygulama kilidi](kanit/2026-12-30/uygulama-kilidi/README.md) Flutter testlerini geçti. Telefonda doğrulama bekliyor. [Konum tercihleri](kanit/2026-12-30/konum/README.md) yerel hesapla doğrulandı. [Engellenenler](kanit/2026-12-30/engellenenler/README.md) yerelde iki hesapla çalışıyor. Gerçek içerik yayımı bekliyor. [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) yerel Supabase ve dosya ile doğrulandı. Cihaz testi bekliyor. |
 | 3 | Bildirimler | [Bildirim türleri ve cihaz testi](kanit/2026-12-30/bildirimler/README.md) yerelde doğrulandı. [Sessiz saatler](kanit/2026-12-30/sessiz-saatler/README.md) hesap ve sunucu kararıyla çalışıyor. Fiziksel telefon kontrolü bekliyor. |
-| 4 | Abonelik ve ödeme | CityMate Premium, satın alımları geri yükleme |
+| 4 | Abonelik ve ödeme | [CityMate Premium erişimi](kanit/2026-12-30/premium/README.md) yerel hesaplarda doğrulandı. Mağazadan satın alımları geri yükleme bekliyor. |
 | 5 | Görünüm | Harita teması, varsayılan harita görünümü, yazı boyutu |
 | 6 | Konum ve harita | Toplu taşıma katmanı, mesafe birimi |
 | 7 | Veri ve depolama | Çevrimdışı şehirler, önbelleği temizleme |
@@ -92,11 +92,16 @@ Saatler ve kanal tercihleri ayrı kaydedilir. Elle başlatılan test bağımsız
 
 ### Abonelik ve ödeme
 
-**Sıradaki ayar** — CityMate Premium. Önce mevcut hakkı sunucudan oku.
-Mağaza ürünü, fiyatı ve doğrulama yapılandırması hazır mı kontrol et.
-Geçerli, süresi dolmuş ve iptal edilmiş haklarla hesap değişimini sınayıp
-eksik mağaza adımlarını kaydet. Yalnızca doğrulanmış satın alma hak verebilir.
-Sonraki satır satın alımları geri yüklemedir.
+[Premium ekranı](kanit/2026-12-30/premium/README.md) erişim durumunu ve
+tarihleri sunucudan okur. Ödeme, fiyatlandırma ve gerçek mağaza doğrulaması
+hazır değildir. Tanıtımdaki plan tutarları mağaza fiyatı sayılmaz.
+
+**Sıradaki ayar** — Satın alımları geri yükle. Google Play ve App Store
+ürünlerinin, test hesaplarının ve sunucu doğrulamasının hazır olup olmadığını
+kontrol et. Mağazadaki satın alımı doğru CityMate hesabına bağla. İkinci
+defa ücret almadan doğrula. Başka hesaba bağlı, bulunamayan, süresi dolmuş,
+iade edilmiş ve yinelenen işlemleri sına. Sunucudan hakları tekrar okumak
+tek başına mağazadan geri yükleme sayılmaz. Doğrulanmamış işleme hak verme.
 
 ## İş sırası
 

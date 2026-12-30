@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/domain/profile_avatar.dart';
 import 'package:citymate/features/legal/data/legal_documents.dart';
+import 'package:citymate/features/premium/domain/premium_access.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,7 +50,9 @@ class SupabaseExportApi implements ExportApi {
     final page = await _read<_Json>(session, 'export_own_data', {
       'p_offset': offset,
     });
-    if (offset == 0) {
+    // The Premium migration reads both values in one server snapshot.
+    // Earlier servers still need a separate notification request.
+    if (offset == 0 && !page.containsKey('notification_preferences')) {
       page['notification_preferences'] = await _read<_Json>(
         session,
         'get_notification_preferences',
@@ -199,6 +202,7 @@ class _Document {
   };
   late final _Json _profile;
   late final NoticeSettings _notifications;
+  PremiumAccess? _premium;
   late final _Json _totals;
   ProfileAvatar? _photo;
 
@@ -222,9 +226,18 @@ class _Document {
     final totals = page['totals'] as _Json;
     if (offset == 0) {
       _totals = totals;
+      // Older deployments only include the notification eligibility flag.
+      if (page.containsKey('premium_status')) {
+        _premium = PremiumAccess.fromJson(page['premium_status'] as _Json);
+      }
       _notifications = NoticeSettings.fromJson(
         page['notification_preferences'] as _Json,
       );
+      final premium = _premium;
+      if (premium != null &&
+          _notifications.premium != (premium.status == PremiumStatus.active)) {
+        throw const FormatException('Inconsistent account status');
+      }
       final profile = page['profile'] as _Json;
       _profile = _select(
         profile,
@@ -269,6 +282,7 @@ class _Document {
         'exported_at': DateTime.now().toUtc().toIso8601String(),
         'profile': _profile,
         'notification_preferences': _notifications.toJson(),
+        if (_premium case final premium?) 'premium_status': premium.toJson(),
         ..._rows,
       }),
     );

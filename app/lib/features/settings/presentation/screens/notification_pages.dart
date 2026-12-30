@@ -5,6 +5,8 @@ import 'package:citymate/design_system/tokens/app_text_styles.dart';
 import 'package:citymate/features/auth/application/auth_controller.dart';
 import 'package:citymate/features/auth/domain/auth_state.dart';
 import 'package:citymate/features/auth/presentation/widgets/marketing_consent_row.dart';
+import 'package:citymate/features/premium/application/premium_access_provider.dart';
+import 'package:citymate/features/premium/domain/premium_access.dart';
 import 'package:citymate/features/settings/application/notification_controller.dart';
 import 'package:citymate/features/settings/data/notification_device.dart';
 import 'package:citymate/features/settings/data/notification_repository.dart';
@@ -53,13 +55,7 @@ List<Widget> notificationSections(BuildContext context, WidgetRef ref) {
               SettingsRow(
                 label: topic.label,
                 value: topic.summary(settings),
-                onTap: () async {
-                  if (ModalRoute.isCurrentOf(context) != true) return;
-                  await openSettingsPage(
-                    context,
-                    _ChannelsPage(topic: topic, sessionKey: key),
-                  );
-                },
+                onTap: () => openNotificationChannels(context, topic, key),
               ),
           ],
         ),
@@ -184,6 +180,18 @@ Widget _preferences(
       ),
     );
 
+Future<void> openNotificationChannels(
+  BuildContext context,
+  NoticeTopic topic,
+  Object sessionKey,
+) async {
+  if (!context.mounted || ModalRoute.of(context)?.isCurrent != true) return;
+  await openSettingsPage(
+    context,
+    _ChannelsPage(topic: topic, sessionKey: sessionKey),
+  );
+}
+
 class _ChannelsPage extends ConsumerStatefulWidget {
   const _ChannelsPage({required this.topic, required this.sessionKey});
 
@@ -218,11 +226,27 @@ class _ChannelsPageState extends ConsumerState<_ChannelsPage> {
   @override
   Widget build(BuildContext context) {
     final current = _current(ref.watch(authControllerProvider));
+    if (current && widget.topic == NoticeTopic.price) {
+      // The membership card may be offstage or absent when the user comes
+      // from Notifications. Keep its transition and resume checks alive.
+      ref.listen(premiumAccessProvider, (previous, next) {
+        if (!_current(ref.read(authControllerProvider))) return;
+        final settings = ref.read(notificationControllerProvider).asData?.value;
+        final status = next.asData?.value.status;
+        if (next.isLoading ||
+            (status != null &&
+                settings != null &&
+                settings.premium != (status == PremiumStatus.active))) {
+          _result = null;
+          ref.invalidate(notificationControllerProvider);
+        }
+      });
+    }
     return SettingsPage(
       title: widget.topic.label,
       children: [
         if (!current)
-          const _Message('Oturum değişti. Bildirimler ekranına geri dön.')
+          const _Message('Oturum değişti. Geri dönüp tekrar aç.')
         else
           _preferences(ref, 'Bildirim kanalları', _channels),
       ],

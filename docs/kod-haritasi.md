@@ -218,6 +218,12 @@ ile `city_map_view.dart` yalnız görünür rotada `MapSurfaceSpec.showLocation`
 - `NotificationController.saveQuietHours` oturumu ve devam eden yazma işlemini kontrol eder. Yanıt kaybolursa sunucuyu tekrar okur. `NoticeSettings` kanalları ve `quiet_hours` alanını birlikte taşır. Aynı alan hesap dışa aktarımına girer.
 - [Ekranlar ve testler](kanit/2026-12-30/sessiz-saatler/README.md) · [Sunucu kararı](supabase-kurulum.md#3i-sessiz-saatler)
 
+### CityMate Premium
+
+- `settings/presentation/screens/preference_pages.dart` içindeki abonelik bölümünü `premium_section.dart` çizer. Aktif hesaplar fiyat ve menü bildirimlerini `notification_pages.dart` üzerinden yönetir.
+- `features/premium/data/premium_repository.dart` oturumu kontrol ederek `get_premium_status()` çağırır. `domain/premium_access.dart` tarihleri ve durumun tutarlılığını denetler. `application/premium_access_provider.dart` oturum değiştiğinde, uygulama öne geldiğinde ve sıradaki başlangıç veya bitiş anında sunucuyu tekrar okur.
+- [Ekranlar ve testler](kanit/2026-12-30/premium/README.md) · [Sunucu ve veri aktarımı](supabase-kurulum.md#3j-premium-erişimi)
+
 ### Hesap verilerinin indirilmesi
 
 - `presentation/screens/account_export_page.dart` Gizlilik ve güvenlik içinden açılır. Oturuma ait ekran değiştiğinde eski işlemin durumu temizlenir.
@@ -281,7 +287,7 @@ görsel ve hareketi sağlar. Tanıtım çizimleri çalışan işletme/transit se
 |---|---|
 | `settings` | Tema, profil adı ve fotoğrafı, hesap, izin, pazarlama tercihi ve hukuki bağlantılar; bazı satırlar yalnız mesaj gösterir. |
 | `legal` | Belge modeli, sürümlü metin ve okuma ekranı; hukukçu onayı ayrıca gerekir. |
-| `premium` | Teklif/plan önizlemesi; mağaza satın alma ve sunucu doğrulaması yok. |
+| `premium` | Tanıtımda plan önizlemesi, ayarlarda sunucudan okunan erişim durumu. Mağaza satın alma ve makbuz doğrulama bekliyor. |
 | `showcase` | Debug tasarım vitrini; release'te rota eklenmez. |
 
 Eski `features/home/home_screen.dart` özeti geçersiz; ana deneyim şehir
@@ -314,7 +320,9 @@ Flutter fontlarını kullanır; native harita yazı kaynağı ayrıca stil/MapLi
 | `20261221115134_validate_profile_display_name.sql` | Yeni ve değişen profil adlarının sunucuda doğrulanması |
 | `20261222003622_add_private_profile_avatar.sql` | Profil sahibine özel, sabit boyutlu fotoğraf alanı ve sütun güncelleme yetkisi |
 
-İşletme/menü/yorum/randevu/transit/abonelik tabloları yok. Migration dosyası,
+Sonraki göçler için [kurulum sırasına](supabase-kurulum.md) bak. Pilot yerler,
+yorumlar ve engeller ile bildirim tercihleri ve Premium hakları yerel
+şemada bulunur. Mağaza işlemleri henüz bağlı değildir. Bir göç dosyası,
 canlı projeye uygulandığının kanıtı değildir. 17 Eylül'de yönetim API'si
 `INACTIVE` döndürdü. [Backend README](../supabase/README.md) ve
 [inceleme](proje-incelemesi.md) birlikte okunmalı.

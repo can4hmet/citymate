@@ -5,6 +5,7 @@ from uuid import UUID
 
 import check_blocks as pilot
 import check_local as db
+import check_notification_preferences as notifications
 import check_second_factor as mfa
 from check_local import require
 
@@ -23,7 +24,22 @@ def export(token, offset=0, reject=None):
     value = pilot.rpc("export_own_data", token, p_offset=offset, reject=reject)
     if reject:
         return
-    require(set(value) == {"owner_id", "profile", "totals", *FIELDS}, "Unexpected export fields")
+    expected_keys = {"owner_id", "profile", "totals", *FIELDS}
+    if offset == 0:
+        expected_keys.update(("premium_status", "notification_preferences"))
+        settings = value.get("notification_preferences", {})
+        require(set(settings) == {"premium", "can_email", "can_sms", "topics", "quiet_hours"},
+                "Missing or unexpected notification fields")
+        require(settings["premium"] is (value["premium_status"]["status"] == "active"),
+                "Entitlements disagree within the export")
+        require(set(settings["topics"]) == set(notifications.TOPICS)
+                and all(set(row) == {"push", "email", "sms"} for row in settings["topics"].values())
+                and set(settings["quiet_hours"]) == {"enabled", "start_minute", "end_minute", "time_zone"},
+                "Unexpected channel or quiet hour fields")
+        require(set(value["premium_status"]) == {
+            "status", "checked_at", "starts_at", "expires_at", "revoked_at"
+        }, "Unexpected premium fields")
+    require(set(value) == expected_keys, "Unexpected export fields")
     require(set(value["totals"]) == set(FIELDS), "Unexpected totals")
     require(value["profile"] is None if offset else set(value["profile"]) == PROFILE,
             "Unexpected profile fields")
@@ -43,6 +59,9 @@ def check(f):
     avatar = "z9+/" * (db.AVATAR_LENGTH // 4)
     db.request(f"/rest/v1/profiles?id=eq.{uid}", {"avatar_rgb": avatar}, owner, method="PATCH")
     db.request(db.SET_LOCATION, {"p_enabled": True}, owner)
+    notifications.save(owner, "reply", "email", True)
+    preferences = pilot.rpc("set_quiet_hours", owner, p_enabled=True, p_start_minute=1380,
+                            p_end_minute=420, p_time_zone="UTC")
     require(pilot.rpc("block_review_author", owner, p_review_id=f["review_id"]), "Author block")
     places = pilot.rpc("list_city_places", owner, p_city="mersin", p_offset=0)
     for place in places:
@@ -61,6 +80,7 @@ def check(f):
         require(first["owner_id"] == uid and first["totals"] == {
             "consents": 10021, "sessions": 2, "reviews": 1, "blocks": 21,
         }, "Incorrect owner totals")
+        require(first["notification_preferences"] == preferences, "Export lost saved channels")
         p = first["profile"]
         require(p["avatar_rgb"] == avatar and p["email"] == f["login"]["email"]
                 and p["email_confirmed_at"] and not p["phone"] and not p["phone_confirmed_at"]
@@ -82,6 +102,8 @@ def check(f):
         require(export(owner, 10020)["consents"][0]["document_version"] == "fixture-10017"
                 and not export(owner, 10040)["consents"], "Long export truncated")
         peer = export(other)
+        require(peer["notification_preferences"] == notifications.get(other) != preferences,
+                "Exported another user's channels")
         require(peer["owner_id"] == other_id and not peer["blocks"]
                 and not peer["profile"]["map_location_enabled"] and not peer["profile"]["avatar_rgb"]
                 and peer["totals"]["consents"] == 4, "Foreign preference or profile")

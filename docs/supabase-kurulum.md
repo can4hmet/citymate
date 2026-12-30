@@ -390,6 +390,20 @@ cihaz testi çalışmaya devam eder.
 Geri dönüşte hesap kayıtlarını koru. Önceki uygulamaya dönmek sunucudaki
 sessiz saat kararını kapatmaz.
 
+## 3j. Premium erişimi
+
+[Göç](../supabase/migrations/20261230165231_premium_status.sql) önceki
+göçlerden sonra onaylı hedefe uygulanır. Ödeme almaz ve hak tanımlamaz.
+Uygulanmamış bir sunucuda Premium kartı doğrulama hatası gösterir.
+
+- `get_premium_status()` parametre almaz. Kayıt kabulü, geçerli oturum ve gerekiyorsa ikinci faktör aranır. Özel şemadaki hak tablosunun RLS koruması ve doğrudan erişim kısıtları değişmez.
+- `status` alanı kayıt yoksa `free`, başlangıç öncesinde `scheduled`, başlangıç dahil bitiş hariç aralıkta `active`, bitişten itibaren `expired` olur. `revoked_at` doluysa diğer koşullardan önce `revoked` döner. Zamanlar UTC olarak gelir.
+- `export_own_data(0)` ilk sayfada `premium_status` ve `notification_preferences` değerlerini aynı sunucu anına göre döndürür. `premium_status` içinde durum, kontrol, başlangıç, bitiş ve geri alınma zamanları bulunur. Makbuz veya ödeme aracı yoktur.
+- 3h ile aynı yalıtılmış ortamda [Premium testi](../tools/cloud/check_premium_status.py) için `python3 ../citymate/tools/cloud/check_premium_status.py`, [dışa aktarım testi](../tools/cloud/check_account_export.py) için `python3 ../citymate/tools/cloud/check_account_export.py` çalıştır. Her test boş yerel yığın gerektirir. Sadece geçici hesaplara test verisi yazılır.
+
+Önceki uygulamaya dönmek sunucu haklarını değiştirmez. Mağaza ürünleri,
+satın alma kanıtını doğrulayan sunucu ve test mağazası işlemleri ayrıca gerekir.
+
 ## 4. Kontrol listesi
 
 Emülatörde uçtan uca doğrulananlar (16.08.2026):

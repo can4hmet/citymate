@@ -1,5 +1,23 @@
 # Çalışma durumu
 
+## 30 Aralık 2026 · CityMate Premium erişimi
+
+[Önceki kayıt](https://github.com/can4hmet/citymate/commit/22000de159c45cfbd8d2eb4d74706c82bd84a448) · [Sekiz ekran ve deneme](kanit/2026-12-30/premium/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3j-premium-erişimi)
+
+**Kapsam** — Ayarlar → Abonelik ve ödeme. `premium_section.dart` içindeki kıyı görselli kart sabit “Ücretsiz” yazısının yerini aldı. Sunucu ücretsiz, planlanmış, aktif, süresi dolmuş ve geri alınmış erişimi ayırır. Ekran ilgili tarihleri cihazın saat diliminde gösterir. Aktif hesaplar doğrudan fiyat ve menü bildirimi tercihlerine geçebilir. Misafirde giriş, okuma hatasında tekrar deneme sunulur.
+
+**Veri** — [Göç](../supabase/migrations/20261230165231_premium_status.sql) oturum sahibinin var olan hakkını okur. Erişim başlangıçta açılır, bitiş anında kapanır. Geri alma önceliklidir. Flutter tarafında `premium_repository.dart`, `premium_access.dart` ve `premium_access_provider.dart` oturumu, sunucu saatini ve uygulamaya dönüşü denetler. `account_export.dart` aynı sunucu anına ait üyelik ve bildirim tercihlerini alır. Eski sunucular için önceki veri aktarım yolu korunur.
+
+**Doğrulama** — İki geçici hesapla yerel Supabase’de beş durum, zaman sınırları, yetkiler, kayıt onayı, iki adımlı doğrulama, yeniden giriş ve hesap silme sınandı. Flutter ekranında fiyat ve menü takibine anlık bildirim seçildi, yeni oturumda korundu. İkinci hesap ücretsiz kaldı. Erişim geri alındığında sunucu gönderimi engelledi. Gecikmiş yanıtın eski hesap için süre takibi başlatabildiğini bir ekran testi saptadı. Oturumu yanıttan sonra da kontrol edip zamanlayıcıyı kapatan düzeltmeyle test geçti.
+
+**İnceleme** — Bağımsız denetimde, fiyat takibi sayfası açıkken üyeliğin süresi dolduğunda anahtarların etkin kalabildiği görüldü. Hata testte tekrarlandı. Sayfa artık süre değişiminde ve ön plana dönüşte kanal durumunu yeniden alıyor. İlgili 20 ekran testi geçti ve ikinci inceleme bulguyu kapattı. Son yerel denemede beş durumun her biri için JSON dosyası kaydedildi. Üyelik ve bildirim alanları aynı sonucu verdi. Sistem dosya seçicisi testte taklit edildi.
+
+**Son kontrol** — Uygulama ağacı `0aee1b7bfaeadfa32154768053ffb3df02f7462f` tam pakette 860/860 Flutter testini geçti (çıkış 0). Biçim kontrolü, analiz ve bağımlılık kilidi temiz. Yerel Supabase’de Premium ve veri aktarım testleri, SQL denetimi ve bağımsız Premium kontrolü geçti. Yerel yığında geçici hesap, oturum ve Premium hakkı kalmadı. RLS açık.
+
+**Yayım sınırları** — Mağaza satın alma SDK’sı, doğrulanmış ürün kimlikleri ve işlem doğrulayıcısı bu projeye henüz bağlanmamış. Tanıtımdaki fiyatlar mağaza fiyatı olarak kullanılmadı. Mağaza satın alma, deneme başlatma ve geri yükleme açık değil. Fiziksel cihaz, gerçek ödeme veya gerçek bildirim iletimi denenmedi. APK derlenmedi. Canlı Supabase değiştirilmedi. Göç uygulanmayan sunucuda Premium durumu doğrulanamaz. Önceki uygulamaya dönmek hak kayıtlarını değiştirmez.
+
+**Sıradaki iş** — [Satın alımları geri yükle](teknik-plan.md#abonelik-ve-ödeme). Altı kategoride 11 “Yakında” satırı kaldı. Mağaza ve sunucu doğrulama gereksinimleri teknik planda. Gerçek satın alma, üretim değişikliği ve mağazaya gönderim ayrı onay gerektirir.
+
 ## 30 Aralık 2026 · Sessiz saatler
 
 [Önceki kayıt](https://github.com/can4hmet/citymate/commit/959843363ffde60442c1555cef0a0d36ce235027) · [Yedi ekran ve deneme adımları](kanit/2026-12-30/sessiz-saatler/README.md) · [Veri envanteri](ayar-verileri.md) · [Kurulum](supabase-kurulum.md#3i-sessiz-saatler)

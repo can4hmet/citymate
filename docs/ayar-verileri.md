@@ -31,11 +31,21 @@ Hesapla ilgili işlemler için uygulama Supabase kullanır. Aşağıdaki sunucu 
 
 [Deneme adımları](kanit/2026-12-30/bildirimler/README.md) · [Sunucu testi](../tools/cloud/check_notification_preferences.py)
 
+## Abonelik ve ödeme
+
+[CityMate Premium](kanit/2026-12-30/premium/README.md) yalnız oturum
+sahibinin durumunu okur. `citymate_private.premium_entitlements` başlangıç,
+bitiş ve varsa geri alınma zamanını saklar. Kontrol zamanı sunucuda
+hesaplanır. Kayıt yoksa ücretsiz plan görünür. Okuma hatası ayrı gösterilir.
+Uygulama bu tabloya yazamaz. Durum cihaza kalıcı kaydedilmez. Hesap
+silinince ilgili hak kaydı silinir. Mağaza ödemesi ya da otomatik yenileme
+hakkında bu tablodan çıkarım yapılmaz.
+
 ## Hesabın bir kopyasını indirme
 
 [Verilerimi indir](kanit/2026-12-30/verilerimi-indir/README.md) sunucudaki
 profil, iletişim ve hesap tercihlerini, onay geçmişini, açık oturumların
-sınırlı özetini, bildirim kanallarını ve sessiz saatleri, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
+sınırlı özetini, bildirim kanallarını, sessiz saatleri, Premium erişim durumunu, kendi yorumlarını ve hedefi anonimleştirilmiş engelleri alır.
 Dosya seçtiğin konuma kaydedilir. Sunucuda kalıcı bir arşiv veya
 indirme bağlantısı üretilmez. Seçtiğin konum bulutla eşitleniyorsa dosyaya o
 sağlayıcının kuralları uygulanır. Hesabını silmen daha önce indirdiğin
